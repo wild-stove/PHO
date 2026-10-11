@@ -45,6 +45,8 @@ func _ready() -> void:
 	z_index = -100
 	# 列 0 要对准树的左缘，否则整棵树会从屏幕中心往右铺
 	origin = Vector2(-TREE_HALF_W, 0.0)
+	# **压暗**：远景是「远处」，不能和地图抢注意力 —— 这是设计里「靠明暗做远近」的落地。
+	color = Color(0.45, 0.52, 0.45, 0.35)
 	window_for(shown_y)
 
 ## 把窗口重定位到以 center_y 为中心。
