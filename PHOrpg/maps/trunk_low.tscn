@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bao77bj7itxyu" path="res://overworld/map_root.gd" id="1_vqk7m"]
 [ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="2_p51u8"]
 [ext_resource type="Script" uid="uid://d0338xtp2171d" path="res://overworld/portal.gd" id="3_voqu8"]
+[ext_resource type="Script" uid="uid://bke8nuerg2v45" path="res://overworld/scenery.gd" id="4_p51u8"]
 
 [node name="TrunkLow" type="Node2D" unique_id=45384943]
 script = ExtResource("1_vqk7m")
@@ -71,3 +72,10 @@ position = Vector2(390, 358)
 
 [node name="from_branch" type="Marker2D" parent="." unique_id=556237483]
 position = Vector2(240, 738)
+
+[node name="Tree" type="Node2D" parent="." unique_id=563401225]
+position = Vector2(360, 1440)
+script = ExtResource("4_p51u8")
+recipe = 1
+grid_cols = 60
+grid_rows = 80
