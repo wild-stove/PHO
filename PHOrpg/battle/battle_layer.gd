@@ -367,6 +367,17 @@ func _apply_battle_result(reason: int) -> void:
 			if d.understood_on_defeat:
 				Progress.mark_understood(d.id)
 
+## 调试控制台之类的东西盖上来时，把整场战斗停住 —— **不改变战斗状态**，
+## 所以解除时要恢复成「战斗自己认为的样子」（菜单开着就该继续定格）。
+func set_tool_pause(paused: bool) -> void:
+	set_process(not paused)
+	if menu != null:
+		menu.set_process(not paused)
+	if paused:
+		_set_arena_frozen(true)
+	else:
+		_set_arena_frozen(session != null and session.frozen)
+
 func _set_world_frozen(frozen: bool) -> void:
 	for n in world_layers:
 		if n == null:

@@ -16,6 +16,7 @@ const GAME_LAYERS := ["MapLayer", "EntityLayer", "DebugOverlay"]
 @export var battle_layer: BattleLayer
 @export var confirm_dialog: ConfirmDialog
 @export var player_panel: PlayerStatusPanel
+@export var dev_console: DevConsole
 @export var game_root: Node
 
 var phase: int = Phase.MENU
@@ -49,6 +50,8 @@ func _resolve() -> void:
 		confirm_dialog = host.get_node_or_null("UILayer/ConfirmDialog") as ConfirmDialog
 	if player_panel == null:
 		player_panel = host.get_node_or_null("UILayer/PlayerPanel") as PlayerStatusPanel
+	if dev_console == null:
+		dev_console = host.get_node_or_null("UILayer/DevConsole") as DevConsole
 	if world_layers.is_empty():
 		for n in ["MapLayer", "EntityLayer"]:
 			var node := host.get_node_or_null(n)
@@ -73,6 +76,8 @@ func _connect_all() -> void:
 		confirm_dialog.declined.connect(close_confirm)
 	if player_panel != null:
 		player_panel.closed.connect(_on_panel_closed)
+	if dev_console != null:
+		dev_console.closed.connect(_on_console_closed)
 
 # ---------------------------------------------------------------- Esc 退出确认
 
@@ -85,11 +90,18 @@ func _process(_delta: float) -> void:
 	# 闸门**每帧都推**，这样「按键是否按着」始终跟真实一致
 	var esc_edge := _gate.pressed_edge("cancel")
 	var panel_edge := _gate.pressed_edge("open_panel")
+	var console_edge := _gate.pressed_edge("toggle_console")
 
 	if top_just_changed:
 		return
-	# 只在探索中响应：主界面 / 存档窗口 / 玩家面板顶部都是 MENU；战斗顶部是 BATTLE
-	if not (phase == Phase.PLAYING and top == GameState.Mode.OVERWORLD):
+	if phase != Phase.PLAYING:
+		return
+	# 控制台是调试工具：探索与战斗中都要能开
+	if console_edge:
+		show_console()
+		return
+	# 其余只在探索中响应：主界面 / 存档窗口 / 玩家面板顶部都是 MENU；战斗顶部是 BATTLE
+	if top != GameState.Mode.OVERWORLD:
 		return
 	if panel_edge:
 		show_player_panel()
@@ -127,6 +139,26 @@ func set_world_frozen(frozen: bool) -> void:
 		if n == null:
 			continue
 		n.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+
+# ---------------------------------------------------------------- 调试控制台
+
+## ~ 打开。探索和战斗里都能开；战斗会被「工具暂停」停住但状态不变。
+func show_console() -> void:
+	if dev_console == null or dev_console.visible:
+		return
+	set_world_frozen(true)
+	if battle_layer != null and battle_layer.is_active():
+		battle_layer.set_tool_pause(true)
+	if not GameState.has_mode(GameState.Mode.MENU):
+		GameState.push_mode(GameState.Mode.MENU)
+	dev_console.open()
+
+func _on_console_closed() -> void:
+	if battle_layer != null and battle_layer.is_active():
+		battle_layer.set_tool_pause(false)
+	set_world_frozen(false)
+	if GameState.has_mode(GameState.Mode.MENU):
+		GameState.pop_mode()
 
 # ---------------------------------------------------------------- 玩家面板
 

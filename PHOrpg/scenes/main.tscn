@@ -20,6 +20,7 @@
 [ext_resource type="Script" uid="uid://b3cgfsa7y1knx" path="res://ui/confirm_dialog.gd" id="17_0ld40"]
 [ext_resource type="Script" uid="uid://cn0ow4sk1v340" path="res://ui/flow_director.gd" id="17_gqmmt"]
 [ext_resource type="Script" uid="uid://dc8n4m8fw77ii" path="res://ui/hud_panel.gd" id="18_gqmmt"]
+[ext_resource type="Script" uid="uid://be8ctlxynk1ko" path="res://ui/dev_console.gd" id="19_yc10j"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -118,6 +119,11 @@ script = ExtResource("17_0ld40")
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("18_gqmmt")
+
+[node name="DevConsole" type="Control" parent="UILayer" unique_id=2091931713]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("19_yc10j")
 
 [node name="Cutscene" type="CanvasLayer" parent="." unique_id=1054502517]
 script = ExtResource("16_0ld40")

@@ -30,23 +30,10 @@ var _f1_held: bool = false
 var _f2_held: bool = false
 var _f3_held: bool = false
 
+## 这里**不再接按键** —— 所有开关都收进调试控制台（~ 打开）：
+##   overlay / doors / colliders / spawns / agent
+## 这个脚本现在只负责画。
 func _process(_delta: float) -> void:
-	# 自己做上升沿：程序化注入的输入不会设置 just_pressed（见计划里的坑 15）
-	var f1 := Input.is_key_pressed(KEY_F1)
-	if f1 and not _f1_held:
-		enabled = not enabled
-	_f1_held = f1
-
-	var f2 := Input.is_key_pressed(KEY_F2)
-	if f2 and not _f2_held:
-		show_triggers = not show_triggers
-	_f2_held = f2
-
-	var f3 := Input.is_key_pressed(KEY_F3)
-	if f3 and not _f3_held:
-		show_colliders = not show_colliders
-	_f3_held = f3
-
 	queue_redraw()
 
 func _manager() -> Node:
