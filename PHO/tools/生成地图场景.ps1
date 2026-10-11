@@ -21,7 +21,7 @@ $M = @(
   @{ id='lv0_trunk_low'; file='trunk_low.tscn'; root='TrunkLow'; w=720; h=1440; def='from_root'; rec='TRUNK'
      plats=@('250,1360,500,40','470,1160,500,40','250,960,500,40','560,760,320,40','100,760,200,40','250,560,500,40','470,380,500,40')
      doors=@('Down,250,1320,lv0_root,from_trunk_low','Up,470,340,lv0_lower,from_trunk_low','Branch,80,720,lv0_twig_matrix,from_trunk_low')
-     spawns=@('from_root,170,1338','from_lower,390,358','from_branch,160,738') },
+     spawns=@('from_root,170,1338','from_lower,390,358','from_branch,160,738','from_twig_matrix,160,738') },
   @{ id='lv0_lower'; file='tree_lower.tscn'; root='TreeLower'; w=900; h=2160; def='from_root'; rec='CANOPY_SPARSE'
      plats=@('280,2080,460,40','620,1860,440,40','240,1640,420,40','600,1420,440,40','260,1200,420,40','760,1200,200,40','620,980,440,40','260,760,420,40','600,540,440,40','300,320,460,40')
      doors=@('Down,280,2040,lv0_trunk_low,from_lower','Up,300,280,lv0_trunk_mid,from_lower','Branch,820,1160,lv0_twig_grad,from_lower')
@@ -44,48 +44,48 @@ $M = @(
      spawns=@('from_mid,390,1838','from_upper,280,238','from_twig_contour,540,1038') },
   @{ id='lv0_upper'; file='upper.tscn'; root='Upper'; w=1600; h=1440; def='from_root'; rec='CANOPY_SYMBOLS'
      plats=@('240,1300,320,40','560,1120,320,40','900,940,320,40','1220,800,320,40','900,620,320,40','560,460,320,40','800,300,400,40')
-     doors=@('Down,240,1260,lv0_trunk_high,from_upper','Exit,800,190,140,140,,')
+     doors=@('Down,240,1260,lv0_trunk_high,from_upper','Exit,800,190,,,140')
      spawns=@('from_trunk_high,160,1278')
      battles=@('BattleFinal,1220,760,80,140,int_face')
      saves=@('SaveUpper,900,860,60,130') },
   @{ id='lv0_twig_matrix'; file='twig_matrix.tscn'; root='TwigMatrix'; w=1400; h=720; def='from_trunk'; rec='BRANCH'
      plats=@('700,440,1400,80')
      doors=@('Back,120,380,lv0_trunk_low,from_twig_matrix','End,1280,380,lv0_branch_matrix,from_twig_matrix')
-     spawns=@('from_trunk,200,382','from_branch,1200,382') },
+     spawns=@('from_trunk_low,200,382','from_branch,1200,382') },
   @{ id='lv0_twig_grad'; file='twig_grad.tscn'; root='TwigGrad'; w=1400; h=720; def='from_trunk'; rec='BRANCH'
      plats=@('700,440,1400,80')
      doors=@('Back,120,380,lv0_lower,from_twig_grad','End,1280,380,lv0_branch_grad,from_twig_grad')
-     spawns=@('from_trunk,200,382','from_branch,1200,382') },
+     spawns=@('from_lower,200,382','from_branch,1200,382') },
   @{ id='lv0_twig_epsdelta'; file='twig_epsdelta.tscn'; root='TwigEpsDelta'; w=1400; h=720; def='from_trunk'; rec='BRANCH'
      plats=@('700,440,1400,80')
      doors=@('Back,120,380,lv0_mid,from_twig_epsdelta','End,1280,380,lv0_branch_epsdelta,from_twig_epsdelta')
-     spawns=@('from_trunk,200,382','from_branch,1200,382') },
+     spawns=@('from_mid,200,382','from_branch,1200,382') },
   @{ id='lv0_twig_contour'; file='twig_contour.tscn'; root='TwigContour'; w=1400; h=720; def='from_trunk'; rec='BRANCH'
      plats=@('700,440,1400,80')
      doors=@('Back,120,380,lv0_trunk_high,from_twig_contour','End,1280,380,lv0_branch_contour,from_twig_contour')
-     spawns=@('from_trunk,200,382','from_branch,1200,382') },
+     spawns=@('from_trunk_high,200,382','from_branch,1200,382') },
   @{ id='lv0_branch_matrix'; file='branch_matrix.tscn'; root='BranchMatrix'; w=900; h=720; def='from_twig'; rec='BRANCH_END'
      plats=@('450,440,900,80')
      doors=@('Back,140,380,lv0_twig_matrix,from_branch')
-     spawns=@('from_twig,220,382')
+     spawns=@('from_twig_matrix,220,382')
      battles=@('Battle,640,382,80,140,lim')
      saves=@('Save,400,382,60,130') },
   @{ id='lv0_branch_grad'; file='branch_grad.tscn'; root='BranchGrad'; w=900; h=720; def='from_twig'; rec='BRANCH_END'
      plats=@('450,440,900,80')
      doors=@('Back,140,380,lv0_twig_grad,from_branch')
-     spawns=@('from_twig,220,382')
+     spawns=@('from_twig_grad,220,382')
      battles=@('Battle,640,382,80,140,i')
      saves=@('Save,400,382,60,130') },
   @{ id='lv0_branch_epsdelta'; file='branch_epsdelta.tscn'; root='BranchEpsDelta'; w=900; h=720; def='from_twig'; rec='BRANCH_END'
      plats=@('450,440,900,80')
      doors=@('Back,140,380,lv0_twig_epsdelta,from_branch')
-     spawns=@('from_twig,220,382')
+     spawns=@('from_twig_epsdelta,220,382')
      battles=@('Battle,640,382,80,140,int_face')
      saves=@('Save,400,382,60,130') },
   @{ id='lv0_branch_contour'; file='branch_contour.tscn'; root='BranchContour'; w=900; h=720; def='from_twig'; rec='BRANCH_END'
      plats=@('450,440,900,80')
      doors=@('Back,140,380,lv0_twig_contour,from_branch')
-     spawns=@('from_twig,220,382')
+     spawns=@('from_twig_contour,220,382')
      battles=@('Battle,640,382,80,140,lim')
      saves=@('Save,400,382,60,130') }
 )
@@ -139,7 +139,10 @@ function Emit-Scene($m) {
     $L.Add('[node name="' + $v[0] + '" type="Node2D" parent="."]')
     $L.Add('position = Vector2(' + $v[1] + ', ' + $v[2] + ')')
     $L.Add('script = ExtResource("3_portal")')
-    $L.Add('size = Vector2(80, 80)')
+    $dw = 80
+    $dh = 80
+    if ($v.Count -ge 6 -and $v[5] -ne '') { $dw = [int]$v[5]; $dh = [int]$v[5] }
+    $L.Add('size = Vector2(' + $dw + ', ' + $dh + ')')
     if ($v[3] -ne '') {
       $L.Add('target_map = "' + $v[3] + '"')
       $L.Add('target_spawn = "' + $v[4] + '"')

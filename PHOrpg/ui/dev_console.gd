@@ -514,6 +514,9 @@ func _cmd_win(_argv: Array) -> Array:
 		bl.session.perform(BattleSession.Action.ATTACK, {"accuracy": 1.0})
 		hits += 1
 	bl.finish()
+	# 战斗结束了就退出控制台：否则控制台还开着、而战斗的收尾已经解冻了世界，
+	# 玩家会一边看控制台一边在地图里跑。close() 会触发 closed -> 正常解冻。
+	close()
 	return ["暴算 %d 次 -> 结束（%s）" % [hits, "击败" if bl.session.end_reason == BattleSession.Reason.ENEMY_DEFEATED else "未击败"]]
 
 func _cmd_understand(_argv: Array) -> Array:

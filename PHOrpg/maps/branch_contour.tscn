@@ -25,7 +25,7 @@ size = Vector2(80, 80)
 target_map = "lv0_twig_contour"
 target_spawn = "from_branch"
 
-[node name="from_twig" type="Marker2D" parent="."]
+[node name="from_twig_contour" type="Marker2D" parent="."]
 position = Vector2(220, 382)
 
 [node name="Battle" type="Node2D" parent="."]

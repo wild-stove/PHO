@@ -29,7 +29,7 @@ size = Vector2(80, 80)
 target_map = "lv0_branch_grad"
 target_spawn = "from_twig_grad"
 
-[node name="from_trunk" type="Marker2D" parent="."]
+[node name="from_lower" type="Marker2D" parent="."]
 position = Vector2(200, 382)
 
 [node name="from_branch" type="Marker2D" parent="."]

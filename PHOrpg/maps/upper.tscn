@@ -58,9 +58,7 @@ target_spawn = "from_upper"
 [node name="Exit" type="Node2D" parent="."]
 position = Vector2(800, 190)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
-target_map = "140"
-target_spawn = "140"
+size = Vector2(140, 140)
 
 [node name="from_trunk_high" type="Marker2D" parent="."]
 position = Vector2(160, 1278)

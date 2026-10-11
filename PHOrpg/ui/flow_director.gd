@@ -150,9 +150,25 @@ func _on_exit_confirmed() -> void:
 ## 「谁开谁冻、谁关谁解」在来源重叠时必然出错：最后关掉的那个会把别人还需要的冻结一起解掉。
 ## 踩过：控制台里 ⟨fight⟩ 开战、再关控制台，⟨_on_console_closed⟩ 就把战斗需要的冻结解了，
 ## 玩家于是在弹幕里自由走动（bug）。
+## 有没有任何一个弹窗还开着。新增窗口时要加到这里 —— 否则它开着的时候世界会被解冻。
+func any_window_open() -> bool:
+	if dev_console != null and dev_console.visible:
+		return true
+	if player_panel != null and player_panel.visible:
+		return true
+	return false
+
 func set_world_frozen(frozen: bool) -> void:
-	if not frozen and battle_layer != null and battle_layer.is_active():
-		return
+	if not frozen:
+		# 战斗还开着 -> 不能解冻（踩过：控制台里 fight 开战、再关控制台，
+		# _on_console_closed 就把战斗需要的冻结解了，玩家在弹幕里自由走动）。
+		if battle_layer != null and battle_layer.is_active():
+			return
+		# 窗口还开着 -> 也不能解冻。这是上一条的**反方向**：
+		# 控制台里 win 结束战斗，战斗收尾来解冻，而控制台还开着 ——
+		# 于是玩家能一边看控制台一边在地图里跑。
+		if any_window_open():
+			return
 	for n in world_layers:
 		if n == null:
 			continue
