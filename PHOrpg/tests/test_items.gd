@@ -54,6 +54,61 @@ func test_unknown_id_degrades_to_the_id() -> void:
 	assert_eq(ItemLibrary.display_name_of("nonexistent"), "nonexistent", "查不到就退回 id，不该崩")
 	assert_true(ItemLibrary.get_item("nonexistent") == null)
 
+# ---------------------------------------------------------------- 分页（战斗内外共用）
+
+const POOL := ["lim", "i", "matrix", "grad", "epsdelta", "contour",
+	"frag_series", "frag_diff", "frag_remainder", "frag_product"]
+
+func _bag_with(n: int) -> Inventory:
+	var b := _bag()
+	for i in range(mini(n, POOL.size())):
+		b.add(POOL[i])
+	return b
+
+func test_page_size_is_four() -> void:
+	assert_eq(BagView.PAGE_ROWS, 4, "需求：一页不超过四行")
+
+func test_page_math() -> void:
+	var b := _bag_with(9)
+	assert_eq(BagView.total(b), 9)
+	assert_eq(BagView.page_count(b), 3, "9 件 -> 4 + 4 + 1")
+	assert_eq(BagView.page_of(0), 0)
+	assert_eq(BagView.page_of(3), 0)
+	assert_eq(BagView.page_of(4), 1)
+	assert_eq(BagView.page_of(8), 2)
+	assert_eq(BagView.slot_of(4), 0)
+	assert_eq(BagView.slot_of(7), 3)
+	assert_eq(BagView.slot_of(8), 0)
+
+func test_rows_per_page() -> void:
+	var b := _bag_with(9)
+	assert_eq(BagView.rows(b, 0).size(), 4)
+	assert_eq(BagView.rows(b, 1).size(), 4)
+	assert_eq(BagView.rows(b, 2).size(), 1)
+	assert_eq(BagView.rows(b, 9).size(), 1, "越界页码夹到最后一页")
+
+func test_empty_bag_is_one_empty_page() -> void:
+	var b := _bag()
+	assert_eq(BagView.page_count(b), 1)
+	assert_eq(BagView.rows(b, 0).size(), 0)
+	assert_eq(BagView.page_label(b, 0), "", "只有一页就别显示页码")
+
+func test_page_label() -> void:
+	var b := _bag_with(5)
+	assert_eq(BagView.page_label(b, 0), "第 1 / 2 页")
+	assert_eq(BagView.page_label(b, 1), "第 2 / 2 页")
+
+func test_row_text_joins_label_and_value() -> void:
+	var b := _bag_with(1)
+	var row: Dictionary = BagView.rows(b, 0)[0]
+	assert_true(BagView.row_text(row).contains("lim"))
+	assert_true(BagView.row_text(row).contains("×1"))
+
+func test_null_inventory_is_tolerated() -> void:
+	assert_eq(BagView.total(null), 0)
+	assert_eq(BagView.rows(null, 0).size(), 0)
+	assert_eq(BagView.page_count(null), 1)
+
 # ---------------------------------------------------------------- 碎片效果
 
 class FakeTarget:

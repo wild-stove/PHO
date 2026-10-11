@@ -147,6 +147,57 @@ func test_recall_page_lists_items_and_resolves() -> void:
 	m.confirm_current()
 	assert_eq(String((got[0][1] as Dictionary)["item"]), "lim", "背包按 id 排序：cursor 1 是 lim")
 
+func _five_item_menu() -> Array:
+	var s := _session()
+	var bag := Inventory.new()
+	for id in ["lim", "i", "matrix", "grad", "epsdelta"]:
+		bag.add(id)
+	s.inventory = bag
+	var m := _menu(s)
+	m.set_page(WindowsMenu.Page.RECALL)
+	return [m, s]
+
+func test_recall_page_pages_at_four_rows() -> void:
+	var made := _five_item_menu()
+	var m = made[0]
+	assert_eq(m.bag_page_count(), 2)
+	assert_eq(m.bag_rows().size(), 4, "第一页四行")
+	assert_eq(m.row_count(), 5, "四行 + 一行返回")
+	m.move_cursor(1); m.move_cursor(1); m.move_cursor(1)
+	assert_eq(m.cursor, 3, "光标到本页最后一行")
+	m.move_cursor(1)
+	assert_eq(m.bag_page, 1, "再往下就翻页 —— 不需要额外的翻页键")
+	assert_eq(m.cursor, 0)
+	assert_eq(m.bag_rows().size(), 1, "第二页只剩一件")
+	assert_eq(m.row_count(), 2, "一行 + 返回")
+
+func test_recall_page_goes_back_a_page() -> void:
+	var made := _five_item_menu()
+	var m = made[0]
+	m.bag_page = 1
+	m.cursor = 0
+	m.move_cursor(-1)
+	assert_eq(m.bag_page, 0, "往回翻页")
+	assert_eq(m.cursor, 3, "落在上一页最后一行")
+
+func test_battle_menu_rows_use_the_shared_format() -> void:
+	var made := _five_item_menu()
+	var m = made[0]
+	var text := String(m.list_items()[0])
+	assert_true(text.contains("容量"), "装备行要带容量占用，实得 " + text)
+	assert_true(text.contains("×1"), "还要带数量，实得 " + text)
+	assert_eq(text, BagView.row_text(m.bag_rows()[0]), "战斗内外本来就是同一段代码")
+
+func test_recall_confirm_uses_the_page_local_row() -> void:
+	var made := _five_item_menu()
+	var m = made[0]
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append([a, p]))
+	m.bag_page = 1
+	m.cursor = 0
+	m.confirm_current()
+	assert_eq(String((got[0][1] as Dictionary)["item"]), "matrix", "第二页第一件是 matrix（按 id 排序）")
+
 func test_understand_resolves_immediately() -> void:
 	var s := _session()
 	s.enemy.understanding = 0.5

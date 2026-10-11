@@ -145,8 +145,10 @@ func action_rows() -> Array:
 	return out
 
 ## 光标在可操作行之间循环（到头绕回，不停在边界上打转）。
+## 光标在**整个背包**上移动（不是只在本页）—— 页由 ⟨BagView.page_of()⟩ 从光标推出来，
+## 所以走到页尾再往下就自动翻页，不用额外的翻页键。
 func move_focus(delta: int) -> void:
-	var n := action_rows().size()
+	var n := BagView.total(_ps().get("inventory"))
 	if n <= 0:
 		focus_idx = 0
 		return
@@ -159,10 +161,11 @@ func activate_current() -> String:
 	var acts := action_rows()
 	if acts.is_empty():
 		return ""
-	focus_idx = clampi(focus_idx, 0, acts.size() - 1)
-	message = perform(acts[focus_idx]["action"])
+	# acts 只含当前页的行，所以要按「本页第几个」取
+	var slot := clampi(BagView.slot_of(focus_idx), 0, acts.size() - 1)
+	message = perform(acts[slot]["action"])
 	# 做完之后背包可能变了（用掉一个 / 状态翻转），光标要重新夹住
-	focus_idx = clampi(focus_idx, 0, maxi(action_rows().size() - 1, 0))
+	focus_idx = clampi(focus_idx, 0, maxi(BagView.total(_ps().get("inventory")) - 1, 0))
 	relayout()
 	return message
 
@@ -234,32 +237,23 @@ func _section_status() -> Array:
 
 ## 背包。**函数和碎片都是物品**，所以这里是一张统一的清单 ——
 ## 只是各自标出用法（已装备 / 消耗品），不做分区。
+## 背包。与**战斗内菜单**共用 ⟨BagView⟩ —— 同一段代码，格式不会漂。
+## 只画当前页（一页最多 4 行）。
 func _section_bag() -> Array:
 	var inv = _ps().get("inventory")
 	if inv == null:
 		return []
-	var out: Array = []
-	for raw in inv.ids():
-		var id := String(raw)
-		var n := int(inv.count_of(id))
-		var def := ItemLibrary.get_item(id)
-		# 行自己带动作 —— 面板只负责调度，不认识具体物品
-		var action: Dictionary = {}
-		var tag := ""
-		if bool(inv.is_equipped(id)):
-			tag = "已装备"
-			action = {"kind": "unequip", "id": id}
-		elif def != null and def.is_equipment():
-			tag = "未装备"
-			action = {"kind": "equip", "id": id}
-		else:
-			tag = "可用"
-			action = {"kind": "use", "id": id}
-		var value := "%s  ×%d" % [tag, n]
-		if def != null and def.is_equipment():
-			value = "容量%d  %s" % [int(def.capacity_cost), value]
-		out.append({"label": ItemLibrary.display_name_of(id), "value": value, "ratio": -1.0, "action": action})
-	return out
+	return BagView.rows(inv, BagView.page_of(focus_idx))
+
+## 节标题。背包节带上页码 —— 页码写进标题而不是占一行，否则一页就不止四行了。
+func section_title(s: Dictionary) -> String:
+	var t := String(s["title"])
+	if String(s["id"]) == "bag":
+		var inv = _ps().get("inventory")
+		var label := BagView.page_label(inv, BagView.page_of(focus_idx))
+		if label != "":
+			t += "（" + label + "）"
+	return t
 
 ## 只读 understood / defeated 两个字典 —— 面板不依赖 Progress 的具体方法，
 ## 换成别的数据源（或测试替身）时不用改这里。
@@ -310,11 +304,12 @@ func _draw() -> void:
 	Win95.title_bar(self, title_rect(), title)
 
 	var acts := action_rows()
-	var sel: Dictionary = acts[focus_idx] if focus_idx >= 0 and focus_idx < acts.size() else {}
+	var slot := BagView.slot_of(focus_idx)
+	var sel: Dictionary = acts[slot] if slot >= 0 and slot < acts.size() else {}
 	var y := TITLE_H + PAD
 	for si in range(sections.size()):
 		var s: Dictionary = sections[si]
-		draw_string(ThemeDB.fallback_font, Vector2(PAD, y + 14.0), String(s["title"]),
+		draw_string(ThemeDB.fallback_font, Vector2(PAD, y + 14.0), section_title(s),
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0, 12, Win95.TEXT)
 		draw_line(Vector2(PAD, y + 18.0), Vector2(size.x - PAD, y + 18.0), Win95.SHADOW, 1.0)
 		y += HEAD_H

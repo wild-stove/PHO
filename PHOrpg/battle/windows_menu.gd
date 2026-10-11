@@ -65,7 +65,22 @@ var _dragging: bool = false
 var _drag_grab: Vector2 = Vector2.ZERO
 var gate := InputGate.new()
 
+## 背包页的页码。**只影响显示** —— 数据和动作都在 ⟨BagView⟩ 那边，和战斗外面板共用。
+var bag_page: int = 0
+
 const NAV_ACTIONS := ["move_up", "move_down", "confirm", "cancel"]
+
+# ---------------------------------------------------------------- 背包（与战斗外面板共用）
+
+func _inv():
+	return session.inventory if session != null else null
+
+func bag_page_count() -> int:
+	return BagView.page_count(_inv())
+
+## 当前页的背包行。格式与动作都来自 ⟨BagView⟩，两边本来就只有一段代码。
+func bag_rows() -> Array:
+	return BagView.rows(_inv(), bag_page)
 
 var _beat_phase: float = 0.0
 var _step: int = 0
@@ -97,7 +112,8 @@ func header_lines() -> Array:
 		Page.PONDER:
 			return [session.enemy_line()] if session != null else [""]
 		Page.RECALL:
-			return ["背包"]
+			var label := BagView.page_label(_inv(), bag_page)
+			return ["背包"] if label == "" else ["背包（%s）" % label]
 	return []
 
 func list_items() -> Array:
@@ -107,7 +123,10 @@ func list_items() -> Array:
 		Page.PONDER:
 			return session.ponder_options() if session != null else []
 		Page.RECALL:
-			return session.bag_ids() if session != null else []
+			var out: Array = []
+			for r in bag_rows():
+				out.append(BagView.row_text(r))
+			return out
 	return []
 
 ## 总行数：子页 = 内容行（至少一行占位）+ 一行「返回」
@@ -136,7 +155,7 @@ func row_enabled(i: int) -> bool:
 	if page == Page.PONDER:
 		return i < session.ponder_options().size()
 	if page == Page.RECALL:
-		return i < session.bag_ids().size()
+		return i < bag_rows().size()
 	return false
 
 func row_label(i: int) -> String:
@@ -213,6 +232,21 @@ func first_enabled() -> int:
 func move_cursor(step: int) -> void:
 	if step == 0 or page == Page.ATTACK:
 		return
+	# 背包分页：走到本页最后一行再往下 / 第一行再往上，就翻页（不需要额外的翻页键）
+	if page == Page.RECALL and bag_page_count() > 1:
+		var rows := bag_rows().size()
+		if step > 0 and cursor == rows - 1 and bag_page < bag_page_count() - 1:
+			bag_page += 1
+			cursor = 0
+			relayout()
+			queue_redraw()
+			return
+		if step < 0 and cursor == 0 and bag_page > 0:
+			bag_page -= 1
+			cursor = maxi(bag_rows().size() - 1, 0)
+			relayout()
+			queue_redraw()
+			return
 	var n := row_count()
 	if n <= 0:
 		return
@@ -229,6 +263,7 @@ func move_cursor(step: int) -> void:
 func open(s: BattleSession) -> void:
 	session = s
 	page = Page.ROOT
+	bag_page = 0
 	cursor = first_enabled()
 	scale = Vector2(OPEN_SCALE, OPEN_SCALE)
 	visible = true
@@ -370,9 +405,10 @@ func confirm_current() -> void:
 	if page == Page.PONDER:
 		action_resolved.emit(BattleSession.Action.PONDER, {"choice": cursor})
 	elif page == Page.RECALL:
-		var items := session.bag_ids()
-		var item_id := String(items[cursor]) if cursor >= 0 and cursor < items.size() else ""
-		action_resolved.emit(BattleSession.Action.RECALL, {"item": item_id})
+		var rows := bag_rows()
+		if cursor >= 0 and cursor < rows.size():
+			var act: Dictionary = rows[cursor]["action"]
+			action_resolved.emit(BattleSession.Action.RECALL, {"item": String(act.get("id", ""))})
 
 func _enter_page(index: int) -> void:
 	if not is_enabled(index):
@@ -390,6 +426,7 @@ func _enter_page(index: int) -> void:
 				set_page(Page.PONDER)
 		IDX_RECALL:
 			# 背包**永远能打开**，空背包也要显示（里面是占位行 + 返回）
+			bag_page = 0
 			set_page(Page.RECALL)
 		_:
 			action_resolved.emit(BattleSession.Action.UNDERSTAND, {})

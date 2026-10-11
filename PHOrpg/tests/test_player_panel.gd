@@ -201,6 +201,46 @@ func test_unknown_item_degrades_politely() -> void:
 	var p := _panel(3.0, [])
 	assert_true(p.perform({"kind": "equip", "id": "nonexistent"}).contains("容量不够"))
 
+func test_bag_pages_at_four_rows() -> void:
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	assert_eq(_rows_of(p, "bag").size(), BagView.PAGE_ROWS, "一页最多四行")
+	assert_eq(p.action_rows().size(), BagView.PAGE_ROWS)
+
+func test_page_number_lives_in_the_title_not_a_row() -> void:
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	var bag: Dictionary = p.sections[1]
+	assert_true(p.section_title(bag).contains("第 1 / 2 页"), p.section_title(bag))
+	assert_eq(_rows_of(p, "bag").size(), 4, "页码不占行，否则一页就不止四行")
+
+func test_single_page_hides_the_number() -> void:
+	var p := _panel(3.0, ["lim"])
+	assert_false(p.section_title(p.sections[1]).contains("页"))
+
+func test_focus_follows_the_page() -> void:
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	assert_eq(BagView.page_of(p.focus_idx), 0)
+	for _i in range(4):
+		p.move_focus(1)
+	assert_eq(p.focus_idx, 4, "光标走到了第 5 件")
+	assert_eq(BagView.page_of(p.focus_idx), 1, "页跟着光标走")
+	assert_eq(_rows_of(p, "bag").size(), 1, "第二页只剩一件")
+	assert_true(p.section_title(p.sections[1]).contains("第 2 / 2 页"))
+
+func test_activating_on_the_second_page_hits_the_right_item() -> void:
+	# 背包按 id 排序：epsdelta / grad / i / lim / matrix
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	for _i in range(4):
+		p.move_focus(1)
+	assert_eq(p.focus_idx, 4)
+	var msg := p.activate_current()
+	assert_true(msg.contains("矩阵方块"), "第二页那一行才对，实得 " + msg)
+
+func test_wrapping_goes_across_pages() -> void:
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	p.move_focus(-1)
+	assert_eq(p.focus_idx, 4, "往回绕到最后一个，落在第 2 页")
+	assert_eq(BagView.page_of(p.focus_idx), 1)
+
 # ---------------------------------------------------------------- 开关
 
 func test_gate_covers_every_key_the_panel_polls() -> void:
