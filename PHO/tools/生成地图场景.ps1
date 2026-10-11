@@ -19,9 +19,9 @@ $M = @(
      battles=@('IntFaceBattle,1600,382,80,140,int_face')
      saves=@('SaveBeforeIntFace,1250,382,60,130') },
   @{ id='lv0_trunk_low'; file='trunk_low.tscn'; root='TrunkLow'; w=720; h=1440; def='from_root'; rec='TRUNK'
-     plats=@('250,1360,500,40','470,1160,500,40','250,960,500,40','470,760,500,40','140,760,320,40','250,560,500,40','470,380,500,40')
+     plats=@('250,1360,500,40','470,1160,500,40','250,960,500,40','560,760,320,40','100,760,200,40','250,560,500,40','470,380,500,40')
      doors=@('Down,250,1320,lv0_root,from_trunk_low','Up,470,340,lv0_lower,from_trunk_low','Branch,80,720,lv0_twig_matrix,from_trunk_low')
-     spawns=@('from_root,170,1338','from_lower,390,358','from_branch,240,738') },
+     spawns=@('from_root,170,1338','from_lower,390,358','from_branch,160,738') },
   @{ id='lv0_lower'; file='tree_lower.tscn'; root='TreeLower'; w=900; h=2160; def='from_root'; rec='CANOPY_SPARSE'
      plats=@('280,2080,460,40','620,1860,440,40','240,1640,420,40','600,1420,440,40','260,1200,420,40','760,1200,200,40','620,980,440,40','260,760,420,40','600,540,440,40','300,320,460,40')
      doors=@('Down,280,2040,lv0_trunk_low,from_lower','Up,300,280,lv0_trunk_mid,from_lower','Branch,820,1160,lv0_twig_grad,from_lower')

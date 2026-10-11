@@ -26,14 +26,14 @@ script = ExtResource("2_rect")
 size = Vector2(500, 40)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(470, 760)
-script = ExtResource("2_rect")
-size = Vector2(500, 40)
-
-[node name="P5" type="Node2D" parent="."]
-position = Vector2(140, 760)
+position = Vector2(560, 760)
 script = ExtResource("2_rect")
 size = Vector2(320, 40)
+
+[node name="P5" type="Node2D" parent="."]
+position = Vector2(100, 760)
+script = ExtResource("2_rect")
+size = Vector2(200, 40)
 
 [node name="P6" type="Node2D" parent="."]
 position = Vector2(250, 560)
@@ -73,7 +73,7 @@ position = Vector2(170, 1338)
 position = Vector2(390, 358)
 
 [node name="from_branch" type="Marker2D" parent="."]
-position = Vector2(240, 738)
+position = Vector2(160, 738)
 
 [node name="Scenery" type="Node2D" parent="."]
 position = Vector2(360, 1440)
