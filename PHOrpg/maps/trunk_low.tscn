@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://cpuq3ebo88bym"]
+
+[ext_resource type="Script" uid="uid://bao77bj7itxyu" path="res://overworld/map_root.gd" id="1_vqk7m"]
+[ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="2_p51u8"]
+[ext_resource type="Script" uid="uid://d0338xtp2171d" path="res://overworld/portal.gd" id="3_voqu8"]
+
+[node name="TrunkLow" type="Node2D" unique_id=45384943]
+script = ExtResource("1_vqk7m")
+map_id = "lv0_trunk_low"
+default_spawn = "from_root"
+
+[node name="P1" type="Node2D" parent="." unique_id=1287311868]
+position = Vector2(250, 1360)
+script = ExtResource("2_p51u8")
+size = Vector2(500, 40)
+
+[node name="P2" type="Node2D" parent="." unique_id=1626778637]
+position = Vector2(470, 1160)
+script = ExtResource("2_p51u8")
+size = Vector2(500, 40)
+
+[node name="P3" type="Node2D" parent="." unique_id=1394960110]
+position = Vector2(250, 960)
+script = ExtResource("2_p51u8")
+size = Vector2(500, 40)
+
+[node name="P4" type="Node2D" parent="." unique_id=1463815286]
+position = Vector2(470, 760)
+script = ExtResource("2_p51u8")
+size = Vector2(500, 40)
+
+[node name="P4b" type="Node2D" parent="." unique_id=267674752]
+position = Vector2(140, 760)
+script = ExtResource("2_p51u8")
+size = Vector2(320, 40)
+
+[node name="P5" type="Node2D" parent="." unique_id=2146545217]
+position = Vector2(250, 560)
+script = ExtResource("2_p51u8")
+size = Vector2(500, 40)
+
+[node name="P6" type="Node2D" parent="." unique_id=1791943090]
+position = Vector2(470, 380)
+script = ExtResource("2_p51u8")
+size = Vector2(500, 40)
+
+[node name="Down" type="Node2D" parent="." unique_id=1588582757]
+position = Vector2(250, 1320)
+script = ExtResource("3_voqu8")
+target_map = "lv0_root"
+target_spawn = "from_trunk_low"
+size = Vector2(80, 80)
+
+[node name="Up" type="Node2D" parent="." unique_id=872663158]
+position = Vector2(470, 340)
+script = ExtResource("3_voqu8")
+target_map = "lv0_lower"
+target_spawn = "from_trunk_low"
+size = Vector2(80, 80)
+
+[node name="Branch" type="Node2D" parent="." unique_id=1903485543]
+position = Vector2(80, 720)
+script = ExtResource("3_voqu8")
+size = Vector2(80, 80)
+
+[node name="from_root" type="Marker2D" parent="." unique_id=391279604]
+position = Vector2(170, 1338)
+
+[node name="from_lower" type="Marker2D" parent="." unique_id=1797089055]
+position = Vector2(390, 358)
+
+[node name="from_branch" type="Marker2D" parent="." unique_id=556237483]
+position = Vector2(240, 738)

@@ -9,6 +9,10 @@ entries = {
 "scene": "res://maps/tree_root.tscn",
 "spawn": "start"
 },
+"lv0_trunk_low": {
+"scene": "res://maps/trunk_low.tscn",
+"spawn": "from_root"
+},
 "lv0_lower": {
 "scene": "res://maps/tree_lower.tscn",
 "spawn": "from_root"

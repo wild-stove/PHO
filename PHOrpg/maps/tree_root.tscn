@@ -25,7 +25,7 @@ position = Vector2(2180, 382)
 [node name="Up" type="Node2D" parent="." unique_id=1228997650]
 position = Vector2(2260, 380)
 script = ExtResource("2_co32y")
-target_map = "lv0_lower"
+target_map = "lv0_trunk_low"
 target_spawn = "from_root"
 size = Vector2(80, 80)
 
