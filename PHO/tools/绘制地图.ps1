@@ -90,38 +90,54 @@ $MAPS = @(
 )
 
 # World tree: global vertical axis; each map declares which band it shows.
-$TREE_H = 12800
+$TREE_H = 36000
+$ROW_PX = 800
+# Playable bands only. The tree is MUCH taller than these: the space between
+# consecutive bands is "skipped distance" -- not playable, but the far layer
+# slides across it so the player sees it go by.
 $BANDS = @(
-  @{ id='lv0_upper';      y0=560;   y1=2000  },
-  @{ id='lv0_trunk_high'; y0=2000;  y1=4160  },
-  @{ id='lv0_mid';        y0=4160;  y1=6680  },
-  @{ id='lv0_trunk_mid';  y0=6680;  y1=8480  },
-  @{ id='lv0_lower';      y0=8480;  y1=10640 },
-  @{ id='lv0_trunk_low';  y0=10640; y1=12080 },
-  @{ id='lv0_root';       y0=12080; y1=12800 }
+  @{ id='lv0_upper';      y0=1000;  y1=2440  },
+  @{ id='lv0_trunk_high'; y0=5440;  y1=7600  },
+  @{ id='lv0_mid';        y0=10600; y1=13120 },
+  @{ id='lv0_trunk_mid';  y0=16120; y1=17920 },
+  @{ id='lv0_lower';      y0=20920; y1=23080 },
+  @{ id='lv0_trunk_low';  y0=26080; y1=27520 },
+  @{ id='lv0_root';       y0=30520; y1=31240 }
 )
 
-Write-Output ("=== FAR LAYER / WORLD TREE  0-" + $TREE_H + " px  (1 row = 400 px, 1 col = 80 px) ===")
-$shown = -1
-for ($row = 0; $row -lt [int][math]::Ceiling($TREE_H / 400); $row++) {
-  $y = $row * 400
-  $band = $null
-  foreach ($b in $BANDS) { if ($y -ge $b.y0 -and $y -lt $b.y1) { $band = $b } }
+Write-Output ("=== FAR LAYER / WORLD TREE  0-" + $TREE_H + " px  (1 row = " + $ROW_PX + " px) ===")
+Write-Output "      [PLAY] = playable band.  The blank stretches between them are skipped distance:"
+Write-Output "              the far layer slides across them on a map switch, so the player sees them."
+Write-Output ""
+$GAPS = @()
+$sortedBands = $BANDS | Sort-Object y0
+for ($i = 0; $i -lt $sortedBands.Count - 1; $i++) {
+  $GAPS += @{ y0 = $sortedBands[$i].y1; y1 = $sortedBands[$i + 1].y0 }
+}
+$rows = [int][math]::Ceiling($TREE_H / $ROW_PX)
+for ($row = 0; $row -lt $rows; $row++) {
+  $y = $row * $ROW_PX
   $chars = ('                              ').ToCharArray()
-  if ($null -eq $band) {
+  if ($y -lt 1000) {
     for ($c = 7; $c -le 22; $c++) { if ((($c + $row) % 4) -lt 2) { $chars[$c] = '~' } }
   } else {
     $w = 2
-    if ($band.id -eq 'lv0_trunk_low') { $w = 4 }
-    if ($band.id -eq 'lv0_root') { $w = 7 }
+    if ($y -ge 26080) { $w = 4 }
+    if ($y -ge 30520) { $w = 7 }
     for ($c = (15 - $w); $c -le (14 + $w); $c++) { $chars[$c] = '|' }
   }
-  $label = ''
-  if (($null -ne $band) -and ($band.y0 -ne $shown)) {
-    $label = '  <- ' + $band.id + '  ' + $band.y0 + '-' + $band.y1
-    $shown = $band.y0
+  $note = ''
+  foreach ($b in $BANDS) {
+    if ($y -ge $b.y0 -and $y -lt $b.y1) {
+      $note = '  [PLAY] ' + $b.id + '   ' + ($b.y1 - $b.y0) + ' px'
+    }
   }
-  Write-Output (('{0,6} ' -f $y) + (-join $chars) + $label)
+  foreach ($gp in $GAPS) {
+    if ($y -ge $gp.y0 -and $y -lt $gp.y1 -and ($y - $gp.y0) -lt $ROW_PX) {
+      $note = '  .... skipped ' + ($gp.y1 - $gp.y0) + ' px ....'
+    }
+  }
+  Write-Output (('{0,6} ' -f $y) + (-join $chars) + $note)
 }
 Write-Output ''
 
