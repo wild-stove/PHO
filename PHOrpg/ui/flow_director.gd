@@ -15,6 +15,7 @@ const GAME_LAYERS := ["MapLayer", "EntityLayer", "DebugOverlay"]
 @export var cutscene: Cutscene
 @export var battle_layer: BattleLayer
 @export var confirm_dialog: ConfirmDialog
+@export var player_panel: PlayerStatusPanel
 @export var game_root: Node
 
 var phase: int = Phase.MENU
@@ -46,6 +47,8 @@ func _resolve() -> void:
 		battle_layer = host.get_node_or_null("BattleLayer") as BattleLayer
 	if confirm_dialog == null:
 		confirm_dialog = host.get_node_or_null("UILayer/ConfirmDialog") as ConfirmDialog
+	if player_panel == null:
+		player_panel = host.get_node_or_null("UILayer/PlayerPanel") as PlayerStatusPanel
 	if world_layers.is_empty():
 		for n in ["MapLayer", "EntityLayer"]:
 			var node := host.get_node_or_null(n)
@@ -68,6 +71,8 @@ func _connect_all() -> void:
 	if confirm_dialog != null:
 		confirm_dialog.confirmed.connect(_on_exit_confirmed)
 		confirm_dialog.declined.connect(close_confirm)
+	if player_panel != null:
+		player_panel.closed.connect(_on_panel_closed)
 
 # ---------------------------------------------------------------- Esc 退出确认
 
@@ -78,14 +83,18 @@ func _process(_delta: float) -> void:
 	_last_top = top
 
 	# 闸门**每帧都推**，这样「按键是否按着」始终跟真实一致
-	var edge := _gate.pressed_edge("cancel")
+	var esc_edge := _gate.pressed_edge("cancel")
+	var panel_edge := _gate.pressed_edge("open_panel")
 
 	if top_just_changed:
 		return
-	# 只在探索中响应：主界面 / 存档窗口顶部是 MENU；战斗顶部是 BATTLE，Esc 归战斗菜单用
+	# 只在探索中响应：主界面 / 存档窗口 / 玩家面板顶部都是 MENU；战斗顶部是 BATTLE
 	if not (phase == Phase.PLAYING and top == GameState.Mode.OVERWORLD):
 		return
-	if edge:
+	if panel_edge:
+		show_player_panel()
+		return
+	if esc_edge:
 		show_confirm()
 
 ## 弹出「是否退出到主界面」
@@ -118,6 +127,22 @@ func set_world_frozen(frozen: bool) -> void:
 		if n == null:
 			continue
 		n.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+
+# ---------------------------------------------------------------- 玩家面板
+
+## 世界里按 Q 打开。冻结世界并压入 MENU —— 和存档窗口同一套模态做法。
+func show_player_panel() -> void:
+	if player_panel == null or player_panel.visible:
+		return
+	set_world_frozen(true)
+	if not GameState.has_mode(GameState.Mode.MENU):
+		GameState.push_mode(GameState.Mode.MENU)
+	player_panel.open()
+
+func _on_panel_closed() -> void:
+	set_world_frozen(false)
+	if GameState.has_mode(GameState.Mode.MENU):
+		GameState.pop_mode()
 
 # ---------------------------------------------------------------- 界面切换
 

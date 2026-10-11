@@ -26,6 +26,11 @@ var gate := InputGate.new()
 
 const NAV_ACTIONS := ["move_up", "move_down", "confirm", "cancel"]
 
+## 本窗口会**轮询**的所有动作。**必须全覆盖** —— 闸门只对它认识的动作播种，
+## 漏掉的那个会被「打开它的那一次按键」立刻当成新按下（踩过：Q 打开面板又立刻关掉）。
+func gate_actions() -> Array:
+	return NAV_ACTIONS
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# 窗口必须先 open() 才出现 —— 否则会带着空行数据先亮一次
@@ -89,7 +94,7 @@ func relayout() -> void:
 func open() -> void:
 	visible = true
 	cursor = first_enabled()
-	gate.reset(NAV_ACTIONS)
+	gate.reset(gate_actions())
 	relayout()
 	place()
 	_clamp()
@@ -103,6 +108,14 @@ func _clamp() -> void:
 	if not is_inside_tree():
 		return
 	Win95.clamp_position(self, get_viewport_rect().size)
+
+## 关掉窗口。子类可以覆写并调 super() 再加自己的收尾。
+func close() -> void:
+	visible = false
+	_dragging = false
+	_pressed_item = -1
+	_hover_item = -1
+	gate.clear()
 
 func first_enabled() -> int:
 	for i in range(row_count()):

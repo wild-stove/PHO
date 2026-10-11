@@ -1,0 +1,145 @@
+@tool
+extends McpTestSuite
+## 玩家面板：状态 / 背包 / 进度，以及「节」这个扩展点。
+##
+## 面板的数据来源可注入（state_source），所以编辑器里也能测 —— 顺便证明
+## 「换一个数据源不用改面板」。
+
+class FakeState:
+	extends RefCounted
+	var player_max_hp: float = 5.0
+	var player_hp: float = 3.0
+	var collected_functions: Array = ["lim", "i"]
+	var understood: Dictionary = {"lim": true}
+	var defeated: Dictionary = {"int_face": true}
+
+func suite_name() -> String:
+	return "player_panel"
+
+func _panel(hp: float = 3.0, bag: Array = ["lim", "i"]) -> PlayerStatusPanel:
+	var p := track(PlayerStatusPanel.new()) as PlayerStatusPanel
+	var fake := FakeState.new()
+	fake.player_hp = hp
+	fake.collected_functions = bag
+	p.state_source = fake
+	p._ready()
+	return p
+
+func _rows_of(p: PlayerStatusPanel, id: String) -> Array:
+	for s in p.sections:
+		if String(s["id"]) == id:
+			return p.rows_of(s)
+	return []
+
+# ---------------------------------------------------------------- 默认三节
+
+func test_default_sections() -> void:
+	var p := _panel()
+	assert_eq(p.section_ids(), ["status", "bag", "progress"])
+	assert_true(p.has_section("bag"))
+
+func test_status_shows_hp_and_ratio() -> void:
+	var p := _panel(3.0)
+	var rows := _rows_of(p, "status")
+	assert_true(rows.size() >= 2)
+	assert_eq(String(rows[0]["value"]), "3 / 5")
+	assert_true(absf(float(rows[0]["ratio"]) - 0.6) < 0.001)
+
+func test_status_shows_down_when_zero() -> void:
+	var p := _panel(0.0)
+	assert_eq(String(_rows_of(p, "status")[1]["value"]), "倒下")
+
+func test_bag_lists_collected_functions() -> void:
+	var p := _panel(3.0, ["lim", "i"])
+	var rows := _rows_of(p, "bag")
+	assert_eq(rows.size(), 2)
+	assert_eq(String(rows[0]["label"]), "lim")
+
+func test_empty_bag_yields_no_rows() -> void:
+	var p := _panel(3.0, [])
+	assert_eq(_rows_of(p, "bag").size(), 0, "空背包由面板统一画「（空）」")
+
+func test_progress_counts_and_lists() -> void:
+	var p := _panel()
+	var rows := _rows_of(p, "progress")
+	assert_eq(String(rows[0]["value"]), "1", "已理解 1 个")
+	assert_eq(String(rows[1]["value"]), "1", "暴算击败 1 个")
+	# 名单显示的是**显示名**（lim 的显示名就是 lim；int_face 的显示名是 ∫），所以不能按 id 断言
+	assert_eq(String(rows[2]["value"]), "lim")
+	assert_false(String(rows[3]["value"]) == "（无）", "击败过应当有人")
+	assert_false(String(rows[3]["value"]).contains("lim"), "理解过的不列进击败过")
+
+func test_understood_wins_in_the_lists() -> void:
+	var p := track(PlayerStatusPanel.new()) as PlayerStatusPanel
+	var fake := FakeState.new()
+	fake.understood = {"lim": true}
+	fake.defeated = {"lim": true, "int_face": true}
+	p.state_source = fake
+	p._ready()
+	var rows := _rows_of(p, "progress")
+	assert_eq(String(rows[1]["value"]), "1", "两种都发生过的只算在击败里一次")
+	assert_false(String(rows[3]["value"]) == "（无）", "int_face 应出现在「击败过」里")
+	assert_false(String(rows[3]["value"]).contains("lim"), "理解过的不再列进「击败过」")
+
+# ---------------------------------------------------------------- 扩展点
+
+func test_register_section_grows_the_window() -> void:
+	var p := _panel()
+	var before := p.size.y
+	p.register_section("equip", "装备", func(): return [{"label": "空", "value": "", "ratio": -1.0}])
+	assert_eq(p.section_ids().size(), 4)
+	assert_true(p.size.y > before, "加一节应把窗口撑高")
+	p.unregister_section("equip")
+	assert_eq(p.section_ids().size(), 3)
+	assert_true(absf(p.size.y - before) < 0.001, "移除后高度应还原")
+
+func test_register_at_position() -> void:
+	var p := _panel()
+	p.register_section("first", "第一节", func(): return [], 0)
+	assert_eq(String(p.section_ids()[0]), "first")
+	p.unregister_section("first")
+	assert_eq(String(p.section_ids()[0]), "status")
+
+func test_same_id_replaces_instead_of_stacking() -> void:
+	var p := _panel()
+	p.register_section("status", "状态改", func(): return [{"label": "X", "value": "1", "ratio": -1.0}])
+	assert_eq(p.section_ids().size(), 3, "同 id 应替换")
+	assert_eq(String(_rows_of(p, "status")[0]["label"]), "X")
+
+func test_provider_returning_non_array_is_empty() -> void:
+	var p := _panel()
+	p.register_section("bad", "坏节", func(): return 42)
+	assert_eq(p.rows_of(p.sections[p.sections.size() - 1]).size(), 0)
+
+func test_invalid_callable_is_empty() -> void:
+	var p := _panel()
+	p.register_section("dead", "无效", Callable())
+	assert_eq(p.rows_of(p.sections[p.sections.size() - 1]).size(), 0)
+	assert_true(p.total_row_count() >= 3)
+
+func test_provider_is_live_not_cached() -> void:
+	var p := track(PlayerStatusPanel.new()) as PlayerStatusPanel
+	var fake := FakeState.new()
+	fake.player_hp = 5.0
+	p.state_source = fake
+	p._ready()
+	assert_eq(String(_rows_of(p, "status")[0]["value"]), "5 / 5")
+	fake.player_hp = 1.0
+	assert_eq(String(_rows_of(p, "status")[0]["value"]), "1 / 5", "provider 每次调用都重新取，不缓存")
+
+# ---------------------------------------------------------------- 开关
+
+func test_gate_covers_every_key_the_panel_polls() -> void:
+	var p := _panel()
+	var acts: Array = p.gate_actions()
+	assert_true(acts.has("open_panel"), "面板认得的键都要进闸门，否则打开它的那一次按键会立刻关掉它")
+	assert_true(acts.has("cancel"), "Esc 也要认")
+	assert_true(acts.has("move_up"))
+
+func test_close_emits_closed_and_hides() -> void:
+	var p := _panel()
+	var got := [false]
+	p.closed.connect(func(): got[0] = true)
+	p.close()
+	assert_true(got[0])
+	assert_false(p.visible)
