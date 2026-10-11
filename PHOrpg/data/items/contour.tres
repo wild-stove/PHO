@@ -11,4 +11,5 @@ capacity_cost = 1
 effect = 6
 amount = 0.0
 duration = 0.0
+radius = 160.0
 description = "击败敌人时清除该敌人周围一定范围内的弹幕。留数定理——闭合路径走完，内部结算。"

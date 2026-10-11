@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://data/patterns/int_face_line.tres" id="11_muem4"]
 [ext_resource type="Script" uid="uid://cuxyas7tgbwr0" path="res://battle/windows_menu.gd" id="12_dp3eg"]
 [ext_resource type="Script" uid="uid://bim6rnastsina" path="res://battle/health_panel.gd" id="13_trceg"]
+[ext_resource type="Script" uid="uid://cpc3ujj58ojfg" path="res://battle/afterimage_view.gd" id="14_jscy8"]
 [ext_resource type="Script" uid="uid://bdfestbt3wxd5" path="res://ui/main_menu.gd" id="14_muem4"]
 [ext_resource type="Script" uid="uid://ddwm06ewskae3" path="res://ui/save_select.gd" id="15_dp3eg"]
 [ext_resource type="Script" uid="uid://do0ah7nf4xeml" path="res://ui/cutscene.gd" id="16_0ld40"]
@@ -88,6 +89,9 @@ offset_bottom = 93.0
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("13_trceg")
+
+[node name="AfterimageView" type="Node2D" parent="BattleLayer" unique_id=1141501109]
+script = ExtResource("14_jscy8")
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=1029676785]
 

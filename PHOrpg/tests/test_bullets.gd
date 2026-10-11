@@ -172,6 +172,29 @@ func test_recall_lists_bag_items() -> void:
 	assert_true(String(out["line"]).contains("lim"))
 	assert_true(String(out["line"]).contains("i"))
 
+func test_damage_scale_defaults_to_one() -> void:
+	var s := _session()
+	assert_true(absf(s.damage_scale - 1.0) < 0.001, "不穿减伤装备就是原伤害")
+
+func test_damage_scale_reduces_incoming_damage() -> void:
+	var s := _session()
+	s.start()
+	s.damage_scale = 0.5
+	var made := _bullet_at(Vector2.ZERO, 2.0)
+	var f: GlyphField = made[0]
+	var dmg := s.hit_test(Vector2.ZERO, Vector2(7.0, 18.0), f.particles())
+	assert_true(absf(dmg - 1.0) < 0.001, "2 点减半 = 1，实得 %f" % dmg)
+
+func test_damage_scale_zero_makes_you_untouchable() -> void:
+	var s := _session()
+	s.start()
+	s.damage_scale = 0.0
+	var made := _bullet_at(Vector2.ZERO, 2.0)
+	var f: GlyphField = made[0]
+	var dmg := s.hit_test(Vector2.ZERO, Vector2(7.0, 18.0), f.particles())
+	assert_true(absf(dmg) < 0.001, "倍率 0 就不该掉血")
+	assert_false(bool(made[1].alive) if made.size() > 1 else false, "但弹幕照常被吃掉")
+
 # ---------------------------------------------------------------- 伤害
 
 func test_hit_test_damages_and_consumes_bullet() -> void:

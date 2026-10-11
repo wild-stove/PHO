@@ -32,6 +32,8 @@ const DIM_MENU := 0.62
 @export var line_label: Label
 @export var dim: ColorRect
 @export var health_panel: HealthPanel
+## i 的残影画在这里（BattleLayer 是 CanvasLayer，自己没有 _draw）
+@export var afterimage_view: AfterimageView
 @export var world_layers: Array[Node] = []
 
 var session: BattleSession = null
@@ -44,6 +46,15 @@ var _walls: ColliderSet = null
 
 ## 掉落掷骰。默认用 randf()；测试可以注入固定结果。
 var drop_roller: Callable = Callable()
+
+# ---- 装备持续效果的运行时状态（都是这一场的东西）----
+## 装备从哪里读。默认全局 Progress；测试可以注入。
+var inventory_source: Object = null
+
+var _afterimages: Array = []
+var _afterimage_timer: float = 0.0
+var _last_avatar_pos: Vector2 = Vector2.ZERO
+var _last_phase_index: int = -1
 
 func _ready() -> void:
 	_resolve_refs()
@@ -63,6 +74,8 @@ func _resolve_refs() -> void:
 		emitter = get_node_or_null("Emitter") as BulletEmitter
 	if menu == null:
 		menu = get_node_or_null("Menu") as WindowsMenu
+	if afterimage_view == null:
+		afterimage_view = get_node_or_null("AfterimageView") as AfterimageView
 	if line_label == null:
 		line_label = get_node_or_null("Line") as Label
 	if dim == null:
@@ -109,6 +122,12 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	if not session.frozen_changed.is_connected(_on_frozen_changed):
 		session.frozen_changed.connect(_on_frozen_changed)
 	session.start()
+
+	# 每场战斗重置「这一场的东西」——装备效果是现算的，但这些运行时状态要清干净
+	_afterimages.clear()
+	_afterimage_timer = 0.0
+	_last_phase_index = session.enemy.phase_index if session.enemy != null else -1
+	_push_afterimages()
 
 	_build_arena_emitters(definition)
 
@@ -271,6 +290,8 @@ func _process(delta: float) -> void:
 	if session.frozen:
 		return
 
+	_sync_equipment(delta)
+
 	if avatar != null:
 		for f in _fields:
 			if is_instance_valid(f):
@@ -285,11 +306,168 @@ func _process(delta: float) -> void:
 		for e in _emitters:
 			if is_instance_valid(e) and e.phase_index != session.enemy.phase_index:
 				e.phase_index = session.enemy.phase_index
+		# ∮：击败一个「形态」（阶段推进）时清掉周围的弹幕。
+		# 用阶段变化当判据，是因为多阶段 BOSS 的每一次推进就是一次「击败」。
+		if session.enemy.phase_index != _last_phase_index:
+			if _last_phase_index >= 0:
+				_clear_bullets_near(ARENA.get_center(), _equipped_radius(ItemDefinition.Effect.CONTOUR_CLEAR))
+			_last_phase_index = session.enemy.phase_index
 
 	if avatar != null and session.try_pick(avatar.global_position):
 		open_menu()
 
 	_refresh_line()
+
+# ---------------------------------------------------------------- 装备的持续效果
+#
+# 每个效果都**每帧从「已装备」现算**，不做缓存 —— 换装备立刻生效，
+# 也不会多出「缓存和背包不一致」的第二份真相。
+
+## 当前生效的背包。注入优先 —— 效果代码全是纯计算，靠这个才能在编辑器里测。
+func _inv() -> Object:
+	return inventory_source if inventory_source != null else Progress.inventory
+
+func _equipped_amount(effect: int) -> float:
+	var total := 0.0
+	for id in _inv().equipped:
+		var d := ItemLibrary.get_item(String(id))
+		if d != null and int(d.effect) == effect:
+			total += float(d.amount)
+	return total
+
+func _equipped_radius(effect: int) -> float:
+	for id in _inv().equipped:
+		var d := ItemLibrary.get_item(String(id))
+		if d != null and int(d.effect) == effect:
+			return float(d.radius)
+	return 0.0
+
+func _equipped_duration(effect: int) -> float:
+	for id in _inv().equipped:
+		var d := ItemLibrary.get_item(String(id))
+		if d != null and int(d.effect) == effect:
+			return float(d.duration)
+	return 0.0
+
+func _equipped_threshold(effect: int) -> float:
+	for id in _inv().equipped:
+		var d := ItemLibrary.get_item(String(id))
+		if d != null and int(d.effect) == effect:
+			return float(d.threshold)
+	return 0.0
+
+func _player_hp_ratio() -> float:
+	if session == null:
+		return 1.0
+	return clampf(session.player_hp / maxf(session.player_max_hp, 0.001), 0.0, 1.0)
+
+func _sync_equipment(delta: float) -> void:
+	# --- 减伤：矩阵方块常驻，ε-δ 对低血量再叠一层 ---
+	var scale := 1.0 - _equipped_amount(ItemDefinition.Effect.MATRIX_REDUCE)
+	if _player_hp_ratio() <= _equipped_threshold(ItemDefinition.Effect.EPSDELTA_REDUCE):
+		scale *= 1.0 - _equipped_amount(ItemDefinition.Effect.EPSDELTA_REDUCE)
+	session.damage_scale = clampf(scale, 0.0, 1.0)
+
+	# --- ▽：贴危险加速。离最近的弹幕越近越快 ---
+	var haste := 0.0
+	var grad_a := _equipped_amount(ItemDefinition.Effect.GRAD_HASTE)
+	var grad_r := _equipped_radius(ItemDefinition.Effect.GRAD_HASTE)
+	if grad_a > 0.0 and grad_r > 0.0 and avatar != null:
+		# **平方衰减**：判定半径要小、跌落到 0 要快，否则会退化成「全程加速」
+		var t := clampf(1.0 - _nearest_bullet_distance(avatar.global_position) / grad_r, 0.0, 1.0)
+		haste = grad_a * t * t
+	Progress.effects.proximity_haste = haste
+	if avatar != null:
+		avatar.speed_scale = Progress.effects.speed_multiplier()
+
+	# --- lim：玩家附近的弹幕减速 ---
+	var slow_a := _equipped_amount(ItemDefinition.Effect.LIM_SLOW)
+	var slow_r := _equipped_radius(ItemDefinition.Effect.LIM_SLOW)
+	if slow_a > 0.0 and slow_r > 0.0 and avatar != null:
+		_slow_bullets_near(avatar.global_position, slow_r, clampf(1.0 - slow_a, 0.05, 1.0), delta)
+
+	# --- i：移动时留残影，残影吸弹幕 ---
+	_tick_afterimages(delta)
+
+## 离 from 最近的弹幕有多远。没有弹幕时返回 INF（于是加速为 0）。
+func _nearest_bullet_distance(from: Vector2) -> float:
+	var best := INF
+	for f in _fields:
+		if not is_instance_valid(f):
+			continue
+		for p in f.particles():
+			if p.is_bullet and p.alive and p.is_born():
+				best = minf(best, from.distance_to(p.pos))
+	return best
+
+## 让附近的弹幕「这段时间里少走一点」—— 也就是减速。
+##
+## 做法是沿它自己的速度**往回挪**，而不是去改速度：运动栈每帧都会重算 vel，
+## 直接改会被覆盖；往回挪则对任何运动都成立（直线 / 螺旋 / 拖拽都一样）。
+func _slow_bullets_near(center: Vector2, radius: float, keep: float, delta: float) -> int:
+	var n := 0
+	for f in _fields:
+		if not is_instance_valid(f):
+			continue
+		for p in f.particles():
+			if not p.is_bullet or not p.alive or not p.is_born():
+				continue
+			if center.distance_to(p.pos) > radius:
+				continue
+			p.pos -= p.vel * delta * (1.0 - keep)
+			n += 1
+	return n
+
+func _clear_bullets_near(center: Vector2, radius: float) -> int:
+	if radius <= 0.0:
+		return 0
+	var n := 0
+	for f in _fields:
+		if not is_instance_valid(f):
+			continue
+		for p in f.particles():
+			if p.is_bullet and p.alive and p.is_born() and center.distance_to(p.pos) <= radius:
+				p.alive = false
+				n += 1
+	return n
+
+func _tick_afterimages(delta: float) -> void:
+	var interval := _equipped_amount(ItemDefinition.Effect.I_AFTERIMAGE)
+	if interval <= 0.0 or avatar == null:
+		if not _afterimages.is_empty():
+			_afterimages.clear()
+			_push_afterimages()
+		if avatar != null:
+			_last_avatar_pos = avatar.global_position
+		return
+	var life := maxf(_equipped_duration(ItemDefinition.Effect.I_AFTERIMAGE), 0.05)
+	var radius := _equipped_radius(ItemDefinition.Effect.I_AFTERIMAGE)
+	# 只有**真的在动**才留影（站着不动留一串残影很怪）
+	var moved := avatar.global_position.distance_to(_last_avatar_pos) > 1.0
+	_last_avatar_pos = avatar.global_position
+	_afterimage_timer -= delta
+	if moved and _afterimage_timer <= 0.0:
+		_afterimage_timer = maxf(interval, 0.05)
+		_afterimages.append({"pos": avatar.global_position, "life": life, "max_life": life})
+	for i in range(_afterimages.size() - 1, -1, -1):
+		var a: Dictionary = _afterimages[i]
+		a["life"] = float(a["life"]) - delta
+		if float(a["life"]) <= 0.0:
+			_afterimages.remove_at(i)
+			continue
+		if radius > 0.0:
+			_clear_bullets_near(a["pos"], radius)
+	while _afterimages.size() > 12:
+		_afterimages.pop_front()
+	_push_afterimages()
+
+func _push_afterimages() -> void:
+	if afterimage_view != null:
+		afterimage_view.set_images(_afterimages)
+
+## 给控制台 / 测试看：现在场上留了几个残影。
+func afterimage_count() -> int:
+	return _afterimages.size()
 
 func open_menu() -> void:
 	if menu == null or session == null:
@@ -329,6 +507,10 @@ func finish() -> void:
 	_set_dim(0.0)
 	set_active_visuals(false)
 	_set_world_frozen(false)
+	# 装备的持续效果也要收尾 —— ▽ 的贴危险加速不该被带回探索里
+	Progress.effects.proximity_haste = 0.0
+	_afterimages.clear()
+	_push_afterimages()
 	if GameState.has_mode(GameState.Mode.BATTLE):
 		GameState.pop_mode_of(GameState.Mode.BATTLE)
 	battle_finished.emit(reason)

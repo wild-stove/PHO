@@ -41,6 +41,10 @@ enum Effect {
 @export var amount: float = 0.0
 ## 持续时间（秒）。0 = 立即结算或常驻。
 @export var duration: float = 0.0
+## 作用半径（像素）。0 = 不涉及范围。
+@export var radius: float = 0.0
+## 触发阈值。目前给 ε-δ 用：血量比例低于它才生效。
+@export_range(0.0, 1.0) var threshold: float = 0.5
 @export var description: String = ""
 
 func is_equipment() -> bool:

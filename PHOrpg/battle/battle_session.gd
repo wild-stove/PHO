@@ -70,6 +70,9 @@ var frozen: bool = false
 var active_fragment: ActionFragment = null
 var end_reason: int = -1
 
+## 受弹幕伤害的倍率。1.0 = 不减。由战斗层按「已装备」每帧现算写进来。
+var damage_scale: float = 1.0
+
 var _invuln: float = 0.0
 
 func _init(definition: NPCDefinition = null, fragment_positions: Array = []) -> void:
@@ -272,6 +275,9 @@ func hit_test(player_pos: Vector2, half_extent: Vector2, particles: Array) -> fl
 		total += p.damage
 		p.alive = false
 	if total > 0.0:
+		# 装备减伤在这里统一生效 —— 命中结算是**唯一**的伤害入口，
+		# 所以减伤只需要守这一处（矩阵方块常驻 + ε-δ 低血量叠加）
+		total *= damage_scale
 		apply_damage(total)
 	return total
 

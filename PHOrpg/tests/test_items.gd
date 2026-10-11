@@ -54,6 +54,98 @@ func test_unknown_id_degrades_to_the_id() -> void:
 	assert_eq(ItemLibrary.display_name_of("nonexistent"), "nonexistent", "查不到就退回 id，不该崩")
 	assert_true(ItemLibrary.get_item("nonexistent") == null)
 
+# ---------------------------------------------------------------- 装备的持续效果
+#
+# 效果代码全是「从已装备现算」的纯计算，所以不需要开一场真的战斗就能测。
+
+class FakeField:
+	extends RefCounted
+	var list: Array = []
+	func particles() -> Array:
+		return list
+
+func _layer(inv: Inventory) -> BattleLayer:
+	var bl := track(BattleLayer.new()) as BattleLayer
+	bl.inventory_source = inv
+	return bl
+
+func _bullet(pos: Vector2, vel: Vector2, is_bullet: bool = true) -> GlyphParticle:
+	var p := GlyphParticle.new()
+	p.is_bullet = is_bullet
+	p.pos = pos
+	p.vel = vel
+	p.alive = true
+	p.age = 1.0
+	p.lifetime = 10.0
+	return p
+
+func _field_with(list: Array) -> FakeField:
+	var f := FakeField.new()
+	f.list = list
+	return f
+
+func test_equipped_amount_only_counts_what_is_worn() -> void:
+	var inv := _bag()
+	inv.add("matrix")
+	var bl := _layer(inv)
+	assert_true(absf(bl._equipped_amount(ItemDefinition.Effect.MATRIX_REDUCE)) < 0.001, "有但没穿 = 不生效")
+	inv.equip("matrix")
+	assert_true(absf(bl._equipped_amount(ItemDefinition.Effect.MATRIX_REDUCE) - 0.25) < 0.001)
+
+func test_equipped_helpers_read_each_field() -> void:
+	var inv := _bag()
+	inv.add("grad")
+	inv.equip("grad")
+	var bl := _layer(inv)
+	assert_true(absf(bl._equipped_amount(ItemDefinition.Effect.GRAD_HASTE) - 0.6) < 0.001)
+	assert_true(absf(bl._equipped_radius(ItemDefinition.Effect.GRAD_HASTE) - 140.0) < 0.001, "▽ 的判定半径")
+
+func test_nothing_equipped_reads_zero() -> void:
+	var bl := _layer(_bag())
+	assert_true(absf(bl._equipped_amount(ItemDefinition.Effect.MATRIX_REDUCE)) < 0.001)
+	assert_true(absf(bl._equipped_radius(ItemDefinition.Effect.CONTOUR_CLEAR)) < 0.001)
+
+func test_lim_slow_pulls_nearby_bullets_back() -> void:
+	var bl := _layer(_bag())
+	var p := _bullet(Vector2(10.0, 0.0), Vector2(100.0, 0.0))
+	bl._fields = [_field_with([p])]
+	assert_eq(bl._slow_bullets_near(Vector2.ZERO, 90.0, 0.4, 0.1), 1)
+	# 往回挪 vel * dt * (1 - keep) = 100 * 0.1 * 0.6 = 6
+	assert_true(absf(p.pos.x - 4.0) < 0.001, "10 - 6 = 4，实得 %f" % p.pos.x)
+
+func test_lim_slow_ignores_far_and_non_bullets() -> void:
+	var bl := _layer(_bag())
+	var far := _bullet(Vector2(500.0, 0.0), Vector2(100.0, 0.0))
+	var deco := _bullet(Vector2(5.0, 0.0), Vector2.ZERO, false)
+	bl._fields = [_field_with([far, deco])]
+	assert_eq(bl._slow_bullets_near(Vector2.ZERO, 90.0, 0.4, 0.1), 0)
+	assert_eq(far.pos, Vector2(500.0, 0.0), "远的弹幕不减速")
+	assert_eq(deco.pos, Vector2(5.0, 0.0), "不是弹幕的东西不动")
+
+func test_contour_clear_kills_only_what_is_inside() -> void:
+	var bl := _layer(_bag())
+	var near := _bullet(Vector2(10.0, 0.0), Vector2.ZERO)
+	var far := _bullet(Vector2(500.0, 0.0), Vector2.ZERO)
+	bl._fields = [_field_with([near, far])]
+	assert_eq(bl._clear_bullets_near(Vector2.ZERO, 50.0), 1)
+	assert_false(near.alive)
+	assert_true(far.alive)
+
+func test_contour_clear_with_zero_radius_does_nothing() -> void:
+	var bl := _layer(_bag())
+	var p := _bullet(Vector2.ZERO, Vector2.ZERO)
+	bl._fields = [_field_with([p])]
+	assert_eq(bl._clear_bullets_near(Vector2.ZERO, 0.0), 0)
+	assert_true(p.alive, "半径 0 是「没配范围」，不该变成全屏清空")
+
+func test_dead_bullets_are_skipped() -> void:
+	var bl := _layer(_bag())
+	var dead := _bullet(Vector2(5.0, 0.0), Vector2(100.0, 0.0))
+	dead.alive = false
+	bl._fields = [_field_with([dead])]
+	assert_eq(bl._clear_bullets_near(Vector2.ZERO, 50.0), 0)
+	assert_eq(bl._slow_bullets_near(Vector2.ZERO, 50.0, 0.4, 0.1), 0)
+
 # ---------------------------------------------------------------- 分页（战斗内外共用）
 
 const POOL := ["lim", "i", "matrix", "grad", "epsdelta", "contour",
