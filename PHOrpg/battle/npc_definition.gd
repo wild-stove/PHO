@@ -46,6 +46,10 @@ enum Kind { TUTORIAL, MINI_BOSS, BOSS, BRANCH, RANDOM }
 @export var required_understood: Array[String] = []
 ## 战斗胜利后加入函数库的名字（掉落函数碎片）。空 = 不掉落。
 @export var drop_table: Array[String] = []
+## 掉落概率（0~1），**参数挂在小怪类型上**（需求）。
+## drop_table 里**每个条目各掷一次**，所以两件碎片可能只掉一件。
+## 暂定 1.0 = 必掉；以后按小怪类型分别调。
+@export_range(0.0, 1.0) var drop_chance: float = 1.0
 ## **暴算击杀**是否也算「已理解」。默认 false —— 「理解」才叫理解。
 ## 某些单位如果希望两条路都能解锁后续内容，在 .tres 里把它打开。
 @export var understood_on_defeat: bool = false

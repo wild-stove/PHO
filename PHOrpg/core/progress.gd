@@ -47,6 +47,7 @@ var understanding: float = 0.0                  # u：当前战斗的理解进�
 func reset_run() -> void:
 	understood.clear()
 	defeated.clear()
+	resolution_log.clear()
 	collected_functions.clear()
 	reach.clear()
 	ending_weights.clear()
@@ -65,11 +66,35 @@ func reset_run() -> void:
 ## 单位被解决的方式。分叉判断请用 resolution_of()，不要自己拼两个字典。
 enum Resolution { NONE, DEFEATED, UNDERSTOOD }
 
+## **按发生顺序**记下每一次「理解 / 暴算」。
+## 两个字典只回答「现在是什么状态」，这个流水回答「都发生过什么、先后如何」——
+## 结局权重还没定，所以现在先只记录，不做任何计算。
+var resolution_log: Array = []      # [{id: String, kind: int}]
+
+func log_resolution(npc_id: String, kind: int) -> void:
+	resolution_log.append({"id": npc_id, "kind": kind})
+
+func resolution_event_count() -> int:
+	return resolution_log.size()
+
+## 按顺序列出某一种结局的 id（可重复 —— 同一个单位被解决两次就有两条）。
+func resolution_events_of(kind: int) -> Array:
+	var out: Array = []
+	for e in resolution_log:
+		if int(e["kind"]) == kind:
+			out.append(String(e["id"]))
+	return out
+
+func last_resolution() -> Dictionary:
+	return resolution_log.back() if not resolution_log.is_empty() else {}
+
 func mark_understood(npc_id: String) -> void:
 	understood[npc_id] = true
+	log_resolution(npc_id, Resolution.UNDERSTOOD)
 
 func mark_defeated(npc_id: String) -> void:
 	defeated[npc_id] = true
+	log_resolution(npc_id, Resolution.DEFEATED)
 
 ## 只有「理解」才算已理解 —— 「暴算」不算（这是刻意的，见 §2.x 分叉设计）。
 func is_understood(npc_id: String) -> bool:
@@ -152,6 +177,7 @@ func to_dict() -> Dictionary:
 	return {
 		"understood": understood.duplicate(true),
 		"defeated": defeated.duplicate(true),
+		"resolution_log": resolution_log.duplicate(true),
 		"collected_functions": collected_functions.duplicate(),
 		"reach": reach.duplicate(true),
 		"ending_weights": ending_weights.duplicate(true),
@@ -168,6 +194,7 @@ func apply_dict(d: Dictionary) -> void:
 	reset_run()
 	understood = (d.get("understood", {}) as Dictionary).duplicate(true)
 	defeated = (d.get("defeated", {}) as Dictionary).duplicate(true)
+	resolution_log = (d.get("resolution_log", []) as Array).duplicate(true)
 	collected_functions.assign(d.get("collected_functions", []))
 	reach = (d.get("reach", {}) as Dictionary).duplicate(true)
 	ending_weights = (d.get("ending_weights", {}) as Dictionary).duplicate(true)

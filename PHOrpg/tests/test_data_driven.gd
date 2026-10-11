@@ -107,6 +107,27 @@ func test_i_euler_spirals_out_from_the_centre() -> void:
 	assert_true(t.contains("spread_degrees = 270.0"), "四个象限")
 	assert_true(t.contains("emitters = 4"))
 
+# ---------------------------------------------------------------- 掉落概率
+
+func test_drop_chance_defaults_to_always_and_lives_on_the_unit() -> void:
+	var t := _read("res://battle/npc_definition.gd")
+	assert_true(t.contains("var drop_chance: float = 1.0"), "掉落概率暂定 1")
+	assert_true(t.contains("@export_range(0.0, 1.0)"), "要在编辑器里可调")
+
+func test_drop_roll_edges() -> void:
+	var b := track(BattleLayer.new()) as BattleLayer
+	assert_true(b._rolls_drop(1.0), "1 = 必掉")
+	assert_true(b._rolls_drop(2.0), "超过 1 也必掉")
+	assert_false(b._rolls_drop(0.0), "0 = 必不掉")
+	assert_false(b._rolls_drop(-1.0))
+
+func test_drop_roller_is_injectable() -> void:
+	var b := track(BattleLayer.new()) as BattleLayer
+	b.drop_roller = func(_c): return false
+	assert_false(b._rolls_drop(0.5), "中间概率由掷骰决定，可注入")
+	b.drop_roller = func(_c): return true
+	assert_true(b._rolls_drop(0.5))
+
 # ---------------------------------------------------------------- 前置条件（逻辑）
 
 func _rule(required: Array) -> UnderstandingRule:

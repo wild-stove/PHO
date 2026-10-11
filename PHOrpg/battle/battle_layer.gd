@@ -42,6 +42,9 @@ var _fields: Array = []
 var _emitters: Array = []
 var _walls: ColliderSet = null
 
+## 掉落掷骰。默认用 randf()；测试可以注入固定结果。
+var drop_roller: Callable = Callable()
+
 func _ready() -> void:
 	_resolve_refs()
 	if menu != null and not menu.action_resolved.is_connected(_on_action_resolved):
@@ -330,6 +333,16 @@ func finish() -> void:
 		GameState.pop_mode()
 	battle_finished.emit(reason)
 
+## 掷一次掉落。概率 >= 1 必掉、<= 0 必不掉，中间才真的随机 —— 这样「暂定 1.0」是无损的。
+func _rolls_drop(chance: float) -> bool:
+	if chance >= 1.0:
+		return true
+	if chance <= 0.0:
+		return false
+	if drop_roller.is_valid():
+		return bool(drop_roller.call(chance))
+	return randf() < chance
+
 ## 把战斗结果落进全局进度。**通用** —— 不认任何具体单位，只看定义里的数据。
 func _apply_battle_result(reason: int) -> void:
 	if session == null:
@@ -341,7 +354,8 @@ func _apply_battle_result(reason: int) -> void:
 	if not won:
 		return
 	for fn_name in d.drop_table:
-		Progress.add_function(fn_name)
+		if _rolls_drop(d.drop_chance):
+			Progress.add_function(fn_name)
 	# 两种结局**分开记** —— 后续分叉要区分「理解过的」和「暴算掉的」
 	match reason:
 		BattleSession.Reason.UNDERSTOOD:

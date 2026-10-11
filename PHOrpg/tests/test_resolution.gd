@@ -78,6 +78,46 @@ func test_reset_clears_both() -> void:
 	assert_false(p.is_defeated("int_face"))
 	assert_eq(p.resolutions().size(), 0)
 
+# ---------------------------------------------------------------- 结局流水（每一次都记）
+
+func test_log_records_every_event_in_order() -> void:
+	var p := _p()
+	p.mark_defeated("int_face")
+	p.mark_understood("lim")
+	p.mark_understood("i")
+	assert_eq(p.resolution_event_count(), 3)
+	var u: Array = p.resolution_events_of(p.Resolution.UNDERSTOOD)
+	assert_eq(u, ["lim", "i"], "按发生顺序")
+	var d: Array = p.resolution_events_of(p.Resolution.DEFEATED)
+	assert_eq(d, ["int_face"])
+	assert_eq(String(p.last_resolution()["id"]), "i")
+
+func test_same_unit_twice_is_logged_twice() -> void:
+	var p := _p()
+	p.mark_defeated("lim")
+	p.mark_understood("lim")
+	assert_eq(p.resolution_event_count(), 2, "「每一次」都要记 —— 字典只留最终状态")
+	assert_eq(p.resolution_of("lim"), p.Resolution.UNDERSTOOD)
+
+func test_log_survives_save() -> void:
+	var p := _p()
+	p.delete_save(TEST_SLOT)
+	p.mark_understood("lim")
+	p.mark_defeated("int_face")
+	assert_true(p.save_game(TEST_SLOT))
+	var q := _p()
+	assert_true(q.load_game(TEST_SLOT))
+	assert_eq(q.resolution_event_count(), 2)
+	assert_eq(String(q.last_resolution()["id"]), "int_face")
+	q.delete_save(TEST_SLOT)
+
+func test_reset_clears_the_log() -> void:
+	var p := _p()
+	p.mark_understood("lim")
+	p.reset_run()
+	assert_eq(p.resolution_event_count(), 0)
+	assert_true(p.last_resolution().is_empty())
+
 # ---------------------------------------------------------------- 入档
 
 func test_both_are_saved_and_loaded() -> void:
