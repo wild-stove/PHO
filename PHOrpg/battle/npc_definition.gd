@@ -10,6 +10,12 @@ enum Kind { TUTORIAL, MINI_BOSS, BOSS, BRANCH, RANDOM }
 @export var display_name: String = ""
 @export var kind: Kind = Kind.TUTORIAL
 
+@export_group("弹幕")
+## 一套或多套弹幕样式。每套自带的 phase_index 决定它在哪个阶段生效（-1 = 全阶段）。
+## 空 = 用战斗场景里那个 Emitter 节点（老做法）。
+## **每套样式会独占一个 GlyphField** —— 运动栈是按场配置的，多套共用一个场会互相覆盖。
+@export var patterns: Array[BulletPattern] = []
+
 @export_group("数值")
 @export var max_hp: float = 1.0
 @export var attack_damage: float = 1.0
@@ -38,7 +44,11 @@ enum Kind { TUTORIAL, MINI_BOSS, BOSS, BRANCH, RANDOM }
 @export var understand_rule: UnderstandingRule
 @export var phases: Array[BattlePhase] = []
 @export var required_understood: Array[String] = []
+## 战斗胜利后加入函数库的名字（掉落函数碎片）。空 = 不掉落。
 @export var drop_table: Array[String] = []
+## **暴算击杀**是否也算「已理解」。默认 false —— 「理解」才叫理解。
+## 某些单位如果希望两条路都能解锁后续内容，在 .tres 里把它打开。
+@export var understood_on_defeat: bool = false
 @export var special_script: GDScript
 
 func times_to_defeat() -> int:

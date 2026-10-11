@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="4_8gri2"]
 [ext_resource type="Script" uid="uid://dg5jfv72c25c8" path="res://overworld/tree_scenery.gd" id="5_1wg8c"]
 [ext_resource type="Script" uid="uid://oaygqhukbrdb" path="res://overworld/vanishing_field.gd" id="6_1wg8c"]
+[ext_resource type="Script" uid="uid://c5ja46deyep5b" path="res://battle/battle_trigger.gd" id="7_pcjxs"]
+[ext_resource type="Resource" path="res://data/npc/lim.tres" id="8_pinwt"]
 
 [node name="TreeLower" type="Node2D" unique_id=876870416]
 script = ExtResource("1_1hvsy")
@@ -49,3 +51,9 @@ cell_size = Vector2(16, 20)
 
 [node name="Field" type="Node2D" parent="." unique_id=1660388344]
 script = ExtResource("6_1wg8c")
+
+[node name="LimBattle" type="Node2D" parent="." unique_id=1383929267]
+position = Vector2(700, 382)
+script = ExtResource("7_pcjxs")
+definition = ExtResource("8_pinwt")
+size = Vector2(70, 140)

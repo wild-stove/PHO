@@ -75,10 +75,13 @@ func fire() -> int:
 	var origin := global_position + offset
 	var made := 0
 	for d in dirs:
+		var spawn: Vector2 = origin
+		if pattern.emitter_radius > 0.0:
+			spawn = origin + (d as Vector2).normalized() * pattern.emitter_radius
 		var p = field.acquire()
 		p.ch = pattern.glyph_at(_emitted)
-		p.pos = origin
-		p.home = origin
+		p.pos = spawn
+		p.home = spawn
 		p.font_size = pattern.font_size
 		p.color = pattern.color
 		p.lifetime = pattern.lifetime

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="NPCDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/i_euler.tres" id="3_p"]
+
+[sub_resource type="Resource" id="Rule"]
+script = ExtResource("2_rule")
+min_understanding = 0.7
+max_hp_ratio = 1.0
+required_understood = Array[String](["lim"])
+
+[resource]
+script = ExtResource("1_def")
+id = "i"
+display_name = "i"
+kind = 1
+max_hp = 5.0
+attack_damage = 1.0
+ponder_step = 0.2
+patterns = Array[BulletPattern]([ExtResource("3_p")])
+attack_sequence = Array[String](["confirm", "move_right", "move_up", "move_left", "confirm"])
+attack_beat = 0.62
+attack_window = 0.2
+ponder_options = Array[String](["（沉默）", "你在旋转", "复平面"])
+ponder_correct = 1
+intro_lines = Array[String](["你以为只有实数？"])
+ponder_lines = Array[String](["我在旋转，你看不见。", "e^{iθ}……你想起什么了吗？", "你懂了。", "……你到了。"])
+outro_lines = Array[String](["你进入了复平面。"])
+drop_table = Array[String](["i"])
+understand_rule = SubResource("Rule")

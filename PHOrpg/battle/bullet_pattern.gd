@@ -24,6 +24,9 @@ enum GlyphOrder { SEQUENTIAL, RANDOM, FIXED }
 @export var duration: float = -1.0
 ## -1 = 所有阶段都能用
 @export var phase_index: int = -1
+## 发射点相对**战场中心**的偏移。默认在右边缘 (460,0)；
+## 想让弹幕从中心向四周扩散、或从左侧来，就在这里改。
+@export var origin_offset: Vector2 = Vector2(460.0, 0.0)
 
 @export_group("运动")
 @export var preset: MotionPreset = MotionPreset.LINEAR_DRAG
@@ -31,6 +34,10 @@ enum GlyphOrder { SEQUENTIAL, RANDOM, FIXED }
 @export var direction: Vector2 = Vector2.LEFT
 ## 多个发射器之间的角度散布
 @export var spread_degrees: float = 0.0
+## 多个发射器的**出生点**散布半径。0 = 都从同一点发射。
+## 螺旋类运动是把「出生点」当圆心的（Spiral 忽略初速），所以要让它们散开必须改出生点，
+## 光改方向没用。
+@export var emitter_radius: float = 0.0
 ## > 0 时按距离产生「波前」式逐字延迟
 @export var wave_speed: float = 900.0
 @export var drag: float = 0.8

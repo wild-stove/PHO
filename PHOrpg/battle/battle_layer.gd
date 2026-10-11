@@ -2,30 +2,32 @@ class_name BattleLayer
 extends CanvasLayer
 ## 独立战斗层（D2）：探索场景**冻结在背景**，战斗覆盖在这之上。
 ##
-## 8 关共用同一套战场 —— 这里只有「怎么打」，没有「打谁」；打谁由 NPCDefinition 决定。
+## 这里只有「怎么打」，没有「打谁」—— 打谁完全由 NPCDefinition 决定。
 ##
-## 菜单弹出时：**弹幕、玩家、发射器全部暂停**（不是靠判定跳过，是真的 set_process(false)），
-## 同时背景压暗，让窗口成为唯一焦点。
+## 弹幕按 NPCDefinition.patterns 建：**每套样式独占一个 GlyphField**，
+## 因为运动栈是按场配置的，多套共用一个场会互相覆盖（见 §2.3）。
+## patterns 为空时退回用场景里那个 Emitter 节点（老做法）。
+##
+## 菜单弹出时：弹幕、玩家、发射器全部 set_process(false)（真暂停），背景同时压暗。
 
 signal battle_started(definition: NPCDefinition)
 signal battle_finished(reason: int)
 
 const ARENA := Rect2(190.0, 140.0, 900.0, 460.0)
 const WALL := 60.0
-## 碎片摆放比例。**刻意不放在正中央** —— 玩家出生在下方，不然一进战斗就自动吃掉一个。
 const FRAGMENT_SPOTS := [
 	Vector2(0.16, 0.20), Vector2(0.84, 0.20),
 	Vector2(0.16, 0.62), Vector2(0.84, 0.62),
 ]
-## 玩家在战场里的出生比例
 const AVATAR_SPAWN := Vector2(0.5, 0.86)
 const DIM_BATTLE := 0.32
 const DIM_MENU := 0.62
 
 @export var arena_view: ArenaView
+## 场景里预置的弹幕场与发射器 —— 单样式（老做法）或 patterns[0] 复用它们
 @export var field: GlyphField
-@export var avatar: BattleAvatar
 @export var emitter: BulletEmitter
+@export var avatar: BattleAvatar
 @export var menu: WindowsMenu
 @export var line_label: Label
 @export var dim: ColorRect
@@ -34,6 +36,11 @@ const DIM_MENU := 0.62
 
 var session: BattleSession = null
 var active: bool = false
+
+## 本场战斗实际在跑的场与发射器（按 patterns 建，或退回场景里那一个）
+var _fields: Array = []
+var _emitters: Array = []
+var _walls: ColliderSet = null
 
 func _ready() -> void:
 	_resolve_refs()
@@ -70,6 +77,13 @@ func _resolve_refs() -> void:
 func is_active() -> bool:
 	return active
 
+func particle_count() -> int:
+	var n := 0
+	for f in _fields:
+		if is_instance_valid(f):
+			n += f.particle_count()
+	return n
+
 # ---------------------------------------------------------------- 开打
 
 func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> bool:
@@ -87,16 +101,8 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 		session.frozen_changed.connect(_on_frozen_changed)
 	session.start()
 
-	if field != null:
-		field.reset()
-		field.global_position = Vector2.ZERO
-		field.font = ThemeDB.fallback_font
-	if emitter != null:
-		emitter.field = field
-		emitter.phase_index = 0
-		emitter.reset_emitter()
-		emitter.active = true
-		emitter.configure_field()
+	_build_arena_emitters(definition)
+
 	if avatar != null:
 		avatar.global_position = ARENA.position + ARENA.size * AVATAR_SPAWN
 		avatar.velocity = Vector2.ZERO
@@ -109,6 +115,7 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	if health_panel != null:
 		health_panel.set_session(session)
 		health_panel.position = Vector2(20.0, 20.0)
+
 	set_active_visuals(true)
 	_set_arena_frozen(false)
 	_set_dim(DIM_BATTLE)
@@ -119,10 +126,79 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	battle_started.emit(definition)
 	return true
 
-## 竞技场四壁是常量，**只建一次**并缓存。
-## 反复重建正是「第二次战斗崩溃」的根源（旧墙还在排队删除就被收进碰撞集）。
-var _walls: ColliderSet = null
+# ---------------------------------------------------------------- 弹幕装配
 
+func _build_arena_emitters(definition: NPCDefinition) -> void:
+	_clear_arena_emitters()
+	var pats: Array = definition.patterns
+	if pats.is_empty():
+		# 老做法：用场景里那一个
+		if emitter != null and field != null:
+			field.reset()
+			field.global_position = Vector2.ZERO
+			field.font = ThemeDB.fallback_font
+			emitter.field = field
+			emitter.phase_index = 0
+			emitter.reset_emitter()
+			emitter.active = true
+			emitter.configure_field()
+			_emitters.append(emitter)
+			_fields.append(field)
+		return
+
+	# 场景里那个发射器由 patterns 接管，必须停掉，否则它还会按自己的 pattern 发射
+	if emitter != null:
+		emitter.active = false
+
+	for i in range(pats.size()):
+		var pat: BulletPattern = pats[i]
+		var f: GlyphField
+		if i == 0 and field != null:
+			f = field
+		else:
+			f = GlyphField.new()
+			f.name = "Bullets%d" % i
+			add_child(f)
+		f.reset()
+		f.global_position = Vector2.ZERO
+		f.font = ThemeDB.fallback_font
+
+		var e := BulletEmitter.new()
+		e.name = "Emitter%d" % i
+		e.pattern = pat
+		e.field = f
+		e.position = ARENA.get_center() + pat.origin_offset
+		add_child(e)
+		e.reset_emitter()
+		e.active = true
+		e.configure_field()
+		_emitters.append(e)
+		_fields.append(f)
+
+func _clear_arena_emitters() -> void:
+	for e in _emitters:
+		if e == emitter:
+			e.active = false
+			continue
+		if is_instance_valid(e):
+			# 先 remove_child 再 queue_free —— 否则当帧 get_children 里还在（坑 37）
+			remove_child(e)
+			e.queue_free()
+	for f in _fields:
+		if f == field:
+			if is_instance_valid(f):
+				f.reset()
+			continue
+		if is_instance_valid(f):
+			remove_child(f)
+			f.queue_free()
+	_emitters.clear()
+	_fields.clear()
+
+# ---------------------------------------------------------------- 竞技场四壁
+
+## 四壁是常量，**只建一次**并缓存。
+## 反复重建正是「第二次战斗崩溃」的根源（旧墙还在排队删除就被收进碰撞集）。
 func arena_walls() -> ColliderSet:
 	if _walls == null:
 		_walls = _build_walls()
@@ -134,9 +210,6 @@ func _build_walls() -> ColliderSet:
 		holder = Node2D.new()
 		holder.name = "Walls"
 		add_child(holder)
-	# 必须先 remove_child 再 queue_free：queue_free 只是排队，
-	# 孩子在当帧仍然会出现在 get_children() 里，会被 ColliderSet 收进去，
-	# 而 ColliderSet 存的是**节点引用** -> 下一帧就是已释放对象。
 	for c in holder.get_children():
 		holder.remove_child(c)
 		c.queue_free()
@@ -165,14 +238,15 @@ func _on_frozen_changed(frozen: bool) -> void:
 	_set_arena_frozen(frozen)
 	_set_dim(DIM_MENU if frozen else DIM_BATTLE)
 
-## 菜单弹出时真正的暂停：三个战场子系统全部停 _process。
 func _set_arena_frozen(frozen: bool) -> void:
 	if avatar != null:
 		avatar.set_process(not frozen)
-	if field != null:
-		field.set_process(not frozen)
-	if emitter != null:
-		emitter.set_process(not frozen)
+	for f in _fields:
+		if is_instance_valid(f):
+			f.set_process(not frozen)
+	for e in _emitters:
+		if is_instance_valid(e):
+			e.set_process(not frozen)
 
 func _set_dim(a: float) -> void:
 	if dim != null:
@@ -188,15 +262,20 @@ func _process(delta: float) -> void:
 	if session.frozen:
 		return
 
-	if avatar != null and field != null:
-		session.hit_test(avatar.global_position, avatar.half_extent, field.particles())
+	if avatar != null:
+		for f in _fields:
+			if is_instance_valid(f):
+				session.hit_test(avatar.global_position, avatar.half_extent, f.particles())
 
 	if session.is_over():
 		finish()
 		return
 
-	if emitter != null and session.enemy != null and emitter.phase_index != session.enemy.phase_index:
-		emitter.phase_index = session.enemy.phase_index
+	# 阶段推进：所有发射器跟着当前阶段走（每套样式自带的 phase_index 决定它在哪一段生效）
+	if session.enemy != null:
+		for e in _emitters:
+			if is_instance_valid(e) and e.phase_index != session.enemy.phase_index:
+				e.phase_index = session.enemy.phase_index
 
 	if avatar != null and session.try_pick(avatar.global_position):
 		open_menu()
@@ -222,7 +301,7 @@ func _refresh_line() -> void:
 	if line_label != null and session != null:
 		line_label.text = session.enemy_line()
 
-# ---------------------------------------------------------------- 结束
+# ---------------------------------------------------------------- 结束与结算
 
 func finish() -> void:
 	if not active:
@@ -231,12 +310,12 @@ func finish() -> void:
 	var reason := session.end_reason if session != null else -1
 	if menu != null:
 		menu.close()
-	if field != null:
-		field.reset()
-	if emitter != null:
-		emitter.active = false
 	if health_panel != null:
 		health_panel.set_session(null)
+	_apply_battle_result(reason)
+	_clear_arena_emitters()
+	if field != null:
+		field.reset()
 	_set_arena_frozen(false)
 	_set_dim(0.0)
 	set_active_visuals(false)
@@ -244,6 +323,21 @@ func finish() -> void:
 	if GameState.has_mode(GameState.Mode.BATTLE):
 		GameState.pop_mode()
 	battle_finished.emit(reason)
+
+## 把战斗结果落进全局进度。**通用** —— 不认任何具体单位，只看定义里的数据。
+func _apply_battle_result(reason: int) -> void:
+	if session == null:
+		return
+	var d := session.definition()
+	if d == null or d.id == "":
+		return
+	var won := reason == BattleSession.Reason.ENEMY_DEFEATED or reason == BattleSession.Reason.UNDERSTOOD
+	if not won:
+		return
+	for fn_name in d.drop_table:
+		Progress.add_function(fn_name)
+	if reason == BattleSession.Reason.UNDERSTOOD or d.understood_on_defeat:
+		Progress.mark_understood(d.id)
 
 func _set_world_frozen(frozen: bool) -> void:
 	for n in world_layers:
