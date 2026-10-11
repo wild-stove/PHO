@@ -21,6 +21,9 @@ var defeated: Dictionary = {}                   # npc_id -> true
 ## 背包。**函数和碎片都装在这里，都是物品** —— 与理解 / 击败记录无关，
 ## 放这里是只因为它要入档。（设计定稿：物品独立存储，不和进度挂钩。）
 var inventory: Inventory = Inventory.new()
+
+## 碎片换来的临时状态。**刻意不入档** —— 见 ⟨PlayerEffects⟩ 的说明。
+var effects: PlayerEffects = PlayerEffects.new()
 var reach: Dictionary = {}                      # 通用计数器 key -> int
 var ending_weights: Dictionary = {}             # 结局权重累积（最终A/B/C）
 

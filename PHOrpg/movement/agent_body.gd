@@ -15,6 +15,10 @@ var collider_set: ColliderSet = null
 var half_extent: Vector2 = Vector2(7.0, 18.0)
 
 var velocity: Vector2 = Vector2.ZERO
+
+## 外部速度倍率。默认 1 —— 玩家由 ⟨Progress.effects.speed_multiplier()⟩ 每帧写入
+## （微分碎片的限时加速 + ▽ 的贴危险加速都汇总在那里）。
+var speed_scale: float = 1.0
 var is_on_floor: bool = false
 var on_ceiling: bool = false
 var facing: int = 1
@@ -45,13 +49,13 @@ func integrate(delta: float, input: Vector2) -> void:
 
 	# ---- 水平轴：有输入才加速；无输入时只有落地才摩擦，空中保持惯性 ----
 	if not is_zero_approx(input.x):
-		velocity.x = move_toward(velocity.x, signf(input.x) * model.max_speed, model.accel * control * delta)
+		velocity.x = move_toward(velocity.x, signf(input.x) * model.max_speed * speed_scale, model.accel * control * delta)
 	elif has_ground:
 		velocity.x = move_toward(velocity.x, 0.0, model.ground_friction * model.max_speed * delta)
 
 	# ---- 竖直轴：w 在"重力主导"与"输入主导"之间连续插值 ----
 	if w > 0.0 and not is_zero_approx(input.y):
-		velocity.y = move_toward(velocity.y, signf(input.y) * model.max_speed, model.accel * delta * w)
+		velocity.y = move_toward(velocity.y, signf(input.y) * model.max_speed * speed_scale, model.accel * delta * w)
 	elif w >= 1.0:
 		velocity.y = move_toward(velocity.y, 0.0, model.ground_friction * model.max_speed * delta)
 	if w < 1.0 and want_jump and is_on_floor:

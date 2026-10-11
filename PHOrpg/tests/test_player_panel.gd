@@ -10,8 +10,13 @@ class FakeState:
 	var player_max_hp: float = 5.0
 	var player_hp: float = 3.0
 	var inventory: Inventory = Inventory.new()
+	var effects: PlayerEffects = PlayerEffects.new()
 	var understood: Dictionary = {"lim": true}
 	var defeated: Dictionary = {"int_face": true}
+
+	func heal(amount: float) -> float:
+		player_hp = minf(player_hp + amount, player_max_hp)
+		return player_hp
 
 func suite_name() -> String:
 	return "player_panel"
@@ -128,6 +133,73 @@ func test_provider_is_live_not_cached() -> void:
 	assert_eq(String(_rows_of(p, "status")[0]["value"]), "5 / 5")
 	fake.player_hp = 1.0
 	assert_eq(String(_rows_of(p, "status")[0]["value"]), "1 / 5", "provider 每次调用都重新取，不缓存")
+
+# ---------------------------------------------------------------- 回忆面板（可操作）
+
+func test_only_rows_with_actions_are_selectable() -> void:
+	var p := _panel(3.0, ["lim", "i"])
+	assert_eq(p.action_rows().size(), 2, "状态行 / 进度行不可选，只有背包行可选")
+	assert_eq(p.focus_idx, 0)
+
+func test_empty_bag_has_nothing_to_select() -> void:
+	var p := _panel(3.0, [])
+	assert_eq(p.action_rows().size(), 0)
+	p.move_focus(1)
+	assert_eq(p.focus_idx, 0, "没得选时光标不动")
+	assert_eq(p.activate_current(), "", "确认也不该崩")
+
+func test_cursor_wraps_around() -> void:
+	var p := _panel(3.0, ["lim", "i"])
+	p.move_focus(-1)
+	assert_eq(p.focus_idx, 1, "到头绕回最后一行")
+	p.move_focus(1)
+	assert_eq(p.focus_idx, 0)
+
+func test_confirm_equips_then_unequips() -> void:
+	var p := _panel(3.0, ["lim"])
+	p.focus_idx = 0
+	var msg := p.activate_current()
+	assert_true(msg.contains("穿上"), msg)
+	assert_true((p.state_source.get("inventory") as Inventory).is_equipped("lim"))
+	assert_eq(p.message, msg, "结果要留在面板底部")
+	msg = p.activate_current()
+	assert_true(msg.contains("脱下"), msg)
+	assert_false((p.state_source.get("inventory") as Inventory).is_equipped("lim"))
+
+func test_equip_reports_when_capacity_is_full() -> void:
+	var p := _panel(3.0, ["lim", "i"])
+	var inv := p.state_source.get("inventory") as Inventory
+	inv.set_capacity(1)
+	p.focus_idx = 0
+	p.activate_current()
+	p.move_focus(1)
+	var msg := p.activate_current()
+	assert_true(msg.contains("容量不够"), msg)
+	assert_eq(inv.equipped_count(), 1, "失败不能改变状态")
+
+func test_using_a_fragment_consumes_and_starts_the_effect() -> void:
+	var p := _panel(1.0, ["frag_series"])
+	p.focus_idx = 0
+	var msg := p.activate_current()
+	assert_true(msg.contains("回复"), msg)
+	var inv := p.state_source.get("inventory") as Inventory
+	assert_false(inv.has("frag_series"), "用完就消耗掉")
+	var fx = p.state_source.get("effects")
+	assert_true(int(fx.heal_ticks_left) > 0, "回血应该已经排上队")
+
+func test_using_an_equipment_directly_is_rejected() -> void:
+	var p := _panel(3.0, ["lim"])
+	var msg := p.perform({"kind": "use", "id": "lim"})
+	assert_true(msg.contains("穿上才生效"), msg)
+
+func test_using_something_not_in_the_bag() -> void:
+	var p := _panel(3.0, [])
+	var msg := p.perform({"kind": "use", "id": "frag_series"})
+	assert_true(msg.contains("没有"), msg)
+
+func test_unknown_item_degrades_politely() -> void:
+	var p := _panel(3.0, [])
+	assert_true(p.perform({"kind": "equip", "id": "nonexistent"}).contains("容量不够"))
 
 # ---------------------------------------------------------------- 开关
 

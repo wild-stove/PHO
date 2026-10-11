@@ -20,7 +20,7 @@ enum Effect {
 	LIM_SLOW,           # 附近的弹幕减速
 	I_AFTERIMAGE,       # 移动时留下残影
 	MATRIX_REDUCE,      # 受弹幕伤害降低
-	GRAD_HINT,          # 屏幕边缘指向最近的伤害源
+	GRAD_HASTE,         # 越靠近伤害源，移速越高（v7 从「方向提示」改的）
 	EPSDELTA_REDUCE,    # 低血量时进一步减伤
 	CONTOUR_CLEAR,      # 击败敌人时清掉周围的弹幕
 	# ---- 消耗类（使用一次消耗一个）----

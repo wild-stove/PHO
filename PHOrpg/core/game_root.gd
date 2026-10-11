@@ -17,6 +17,12 @@ func _ready() -> void:
 	GameState.top_changed.connect(_on_top_changed)
 	refresh()
 
+func _process(delta: float) -> void:
+	Progress.effects.tick(delta, Progress)
+	var p := get_tree().get_first_node_in_group("player")
+	if p != null and p is AgentBody:
+		(p as AgentBody).speed_scale = Progress.effects.speed_multiplier()
+
 func _on_top_changed(_from: int, _to: int) -> void:
 	refresh()
 

@@ -17,11 +17,20 @@ signal closed()
 const PANEL_ROW_H := 18.0
 const HEAD_H := 20.0
 const SEC_GAP := 8.0
+## 底部：操作提示 + 上一次操作的结果
+const FOOT_H := 30.0
 
 ## 面板数据的来源。默认走 Progress 全局；测试可以注入（编辑器的 autoload 是占位实例）。
 var state_source: Object = null
 
 var sections: Array = []
+
+## 光标位置：索引到 ⟨action_rows()⟩，不是索引到某一行 —— 因为只有带 action 的行可选。
+## **不叫 cursor**：父类 ⟨Win95ListWindow⟩ 已经有 ⟨cursor⟩ / ⟨move_cursor()⟩ / ⟨confirm_current()⟩，
+## 盖掉会 Parse Error（Godot 不允许遮蔽父类成员）。
+var focus_idx: int = 0
+## 上一次操作的结果，画在底部。
+var message: String = ""
 
 func _ps() -> Object:
 	return state_source if state_source != null else Progress
@@ -83,6 +92,8 @@ func gate_actions() -> Array:
 	return a
 
 func open() -> void:
+	focus_idx = 0
+	message = ""
 	relayout()
 	super()
 
@@ -99,7 +110,7 @@ func relayout() -> void:
 	var h := TITLE_H + PAD
 	for s in sections:
 		h += HEAD_H + float(maxi(rows_of(s).size(), 1)) * PANEL_ROW_H + SEC_GAP
-	h += PAD - SEC_GAP
+	h += PAD - SEC_GAP + FOOT_H
 	size = Vector2(width, maxf(h, 80.0))
 	if is_inside_tree():
 		_clamp()
@@ -108,9 +119,93 @@ func relayout() -> void:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
-	# Q 再按一次、或 Esc，都关闭。基类的行导航这里不需要，所以不调 super。
+	# Q 再按一次、或 Esc，都关闭。基类的行导航不适用（这里是「节」不是列表），所以不调 super。
 	if _pressed_edge("open_panel") or _pressed_edge("cancel"):
 		close()
+		return
+	if _pressed_edge("move_down"):
+		move_focus(1)
+	elif _pressed_edge("move_up"):
+		move_focus(-1)
+	if _pressed_edge("confirm"):
+		activate_current()
+
+# ---------------------------------------------------------------- 回忆面板（可操作）
+
+## 当前**可操作**的行，顺序和画出来的顺序一致。
+## 只有带 ⟨action⟩ 的行进来 —— 状态行、进度行都不可选。
+func action_rows() -> Array:
+	var out: Array = []
+	for si in range(sections.size()):
+		var rows := rows_of(sections[si])
+		for ri in range(rows.size()):
+			var row = rows[ri]
+			if row is Dictionary and not (row.get("action", {}) as Dictionary).is_empty():
+				out.append({"section": si, "row": ri, "action": row["action"]})
+	return out
+
+## 光标在可操作行之间循环（到头绕回，不停在边界上打转）。
+func move_focus(delta: int) -> void:
+	var n := action_rows().size()
+	if n <= 0:
+		focus_idx = 0
+		return
+	focus_idx = posmod(focus_idx + delta, n)
+	message = ""
+	queue_redraw()
+
+## 执行光标所在行的动作，返回结果说明（同时记进 message 供绘制）。
+func activate_current() -> String:
+	var acts := action_rows()
+	if acts.is_empty():
+		return ""
+	focus_idx = clampi(focus_idx, 0, acts.size() - 1)
+	message = perform(acts[focus_idx]["action"])
+	# 做完之后背包可能变了（用掉一个 / 状态翻转），光标要重新夹住
+	focus_idx = clampi(focus_idx, 0, maxi(action_rows().size() - 1, 0))
+	relayout()
+	return message
+
+## 回忆面板就做两件事：**穿上 / 脱下**函数、**使用**碎片。
+## 具体是什么由行自己带过来（provider 决定），所以加新物品不用改这里。
+func perform(action: Dictionary) -> String:
+	var inv = _ps().get("inventory")
+	if inv == null:
+		return "（没有背包）"
+	var id := String(action.get("id", ""))
+	var name := ItemLibrary.display_name_of(id)
+	match String(action.get("kind", "")):
+		"equip":
+			if inv.equip(id):
+				return "穿上 %s（容量 %d / %d）" % [name, int(inv.used_capacity()), int(inv.equip_capacity)]
+			return "容量不够：已用 %d / %d，%s 要 %d —— 先脱下别的" % [
+				int(inv.used_capacity()), int(inv.equip_capacity), name, Inventory.cost_of(id)]
+		"unequip":
+			inv.unequip(id)
+			return "脱下 %s（容量 %d / %d）" % [name, int(inv.used_capacity()), int(inv.equip_capacity)]
+		"use":
+			return _use_item(inv, id)
+	return ""
+
+func _use_item(inv, id: String) -> String:
+	var name := ItemLibrary.display_name_of(id)
+	var def := ItemLibrary.get_item(id)
+	if def == null:
+		return "没有这件物品"
+	if def.is_equipment():
+		return "%s 是装备，穿上才生效" % name
+	if not inv.has(id):
+		return "背包里没有 %s" % name
+	var fx = _ps().get("effects")
+	if fx == null:
+		return "（没有效果系统）"
+	# 先算效果，再扣物品 —— 效果里可能读「连乘」这类状态
+	var what: String = fx.apply(int(def.effect), float(def.amount), float(def.duration), _ps())
+	inv.remove(id)
+	var left := int(inv.count_of(id))
+	if left > 0:
+		return "%s：%s（剩 %d 个）" % [name, what, left]
+	return "%s：%s（用完了）" % [name, what]
 
 # ---------------------------------------------------------------- 默认各节
 
@@ -147,18 +242,23 @@ func _section_bag() -> Array:
 	for raw in inv.ids():
 		var id := String(raw)
 		var n := int(inv.count_of(id))
+		var def := ItemLibrary.get_item(id)
+		# 行自己带动作 —— 面板只负责调度，不认识具体物品
+		var action: Dictionary = {}
 		var tag := ""
 		if bool(inv.is_equipped(id)):
 			tag = "已装备"
-		var def := ItemLibrary.get_item(id)
-		if tag == "" and def != null and def.is_consumable():
-			tag = "消耗品"
-		var value := "×%d" % n
-		if tag != "":
-			value = "%s  ×%d" % [tag, n]
+			action = {"kind": "unequip", "id": id}
+		elif def != null and def.is_equipment():
+			tag = "未装备"
+			action = {"kind": "equip", "id": id}
+		else:
+			tag = "可用"
+			action = {"kind": "use", "id": id}
+		var value := "%s  ×%d" % [tag, n]
 		if def != null and def.is_equipment():
 			value = "容量%d  %s" % [int(def.capacity_cost), value]
-		out.append({"label": ItemLibrary.display_name_of(id), "value": value, "ratio": -1.0})
+		out.append({"label": ItemLibrary.display_name_of(id), "value": value, "ratio": -1.0, "action": action})
 	return out
 
 ## 只读 understood / defeated 两个字典 —— 面板不依赖 Progress 的具体方法，
@@ -209,8 +309,11 @@ func _draw() -> void:
 	Win95.raised(self, Rect2(Vector2.ZERO, size))
 	Win95.title_bar(self, title_rect(), title)
 
+	var acts := action_rows()
+	var sel: Dictionary = acts[focus_idx] if focus_idx >= 0 and focus_idx < acts.size() else {}
 	var y := TITLE_H + PAD
-	for s in sections:
+	for si in range(sections.size()):
+		var s: Dictionary = sections[si]
 		draw_string(ThemeDB.fallback_font, Vector2(PAD, y + 14.0), String(s["title"]),
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0, 12, Win95.TEXT)
 		draw_line(Vector2(PAD, y + 18.0), Vector2(size.x - PAD, y + 18.0), Win95.SHADOW, 1.0)
@@ -222,11 +325,25 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Win95.TEXT_DISABLED)
 			y += PANEL_ROW_H
 		else:
-			for row in rows:
+			for ri in range(rows.size()):
+				var row = rows[ri]
 				if row is Dictionary:
+					if int(sel.get("section", -1)) == si and int(sel.get("row", -1)) == ri:
+						draw_rect(Rect2(PAD - 4.0, y, size.x - PAD * 2.0 + 8.0, PANEL_ROW_H), Color(0.0, 0.0, 0.5, 0.16), true)
+						draw_rect(Rect2(PAD - 5.0, y + 2.0, 3.0, PANEL_ROW_H - 4.0), Color("000080"), true)
 					_draw_row(row, y)
 				y += PANEL_ROW_H
 		y += SEC_GAP
+
+	# 底部：操作提示 + 上一次的结果
+	var fy := size.y - PAD - FOOT_H
+	draw_line(Vector2(PAD, fy), Vector2(size.x - PAD, fy), Win95.SHADOW, 1.0)
+	draw_string(ThemeDB.fallback_font, Vector2(PAD, fy + 12.0),
+		"上下键 选择   ·   回车 使用 / 穿脱   ·   Q 或 Esc 关闭",
+		HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0, 10, Win95.TEXT_DISABLED)
+	if message != "":
+		draw_string(ThemeDB.fallback_font, Vector2(PAD, fy + 25.0), message,
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0, 11, Win95.TEXT)
 
 func _draw_row(row: Dictionary, y: float) -> void:
 	var label := String(row.get("label", ""))

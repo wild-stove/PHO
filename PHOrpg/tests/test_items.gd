@@ -54,6 +54,92 @@ func test_unknown_id_degrades_to_the_id() -> void:
 	assert_eq(ItemLibrary.display_name_of("nonexistent"), "nonexistent", "查不到就退回 id，不该崩")
 	assert_true(ItemLibrary.get_item("nonexistent") == null)
 
+# ---------------------------------------------------------------- 碎片效果
+
+class FakeTarget:
+	extends RefCounted
+	var healed: float = 0.0
+	func heal(amount: float) -> float:
+		healed += amount
+		return healed
+
+func _fx() -> PlayerEffects:
+	return track(PlayerEffects.new()) as PlayerEffects
+
+func test_heal_over_time_ticks_into_the_target() -> void:
+	var fx := _fx()
+	var t := FakeTarget.new()
+	fx.apply(ItemDefinition.Effect.HEAL_OVER_TIME, 1.0, 3.0, t)
+	assert_eq(fx.heal_ticks_left, 3)
+	fx.tick(1.0, t)
+	assert_true(absf(t.healed - 1.0) < 0.001)
+	fx.tick(1.0, t)
+	fx.tick(1.0, t)
+	assert_true(absf(t.healed - 3.0) < 0.001)
+	assert_eq(fx.heal_ticks_left, 0)
+	fx.tick(1.0, t)
+	assert_true(absf(t.healed - 3.0) < 0.001, "结算完就停，不会一直回")
+
+func test_speed_effect_expires() -> void:
+	var fx := _fx()
+	fx.apply(ItemDefinition.Effect.SPEED_UP, 0.5, 2.0, null)
+	assert_true(absf(fx.speed_multiplier() - 1.5) < 0.001)
+	fx.tick(2.1, null)
+	assert_true(absf(fx.speed_multiplier() - 1.0) < 0.001, "到点要归位")
+
+func test_next_attack_bonus_is_one_shot() -> void:
+	var fx := _fx()
+	fx.apply(ItemDefinition.Effect.NEXT_ATTACK_UP, 2.0, 0.0, null)
+	assert_true(absf(fx.peek_attack_bonus() - 2.0) < 0.001, "可以反复看")
+	assert_true(absf(fx.take_attack_bonus() - 2.0) < 0.001)
+	assert_true(absf(fx.take_attack_bonus()) < 0.001, "取走就没了")
+
+func test_next_recall_double_doubles_exactly_once() -> void:
+	var fx := _fx()
+	var t := FakeTarget.new()
+	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, t)
+	assert_true(fx.next_recall_double)
+	var msg := fx.apply(ItemDefinition.Effect.HEAL_OVER_TIME, 1.0, 2.0, t)
+	assert_true(msg.contains("4"), "翻倍：1 × 2 × 2 次 = 4，实得 " + msg)
+	assert_false(fx.next_recall_double, "连乘自己会被用掉")
+	var msg2 := fx.apply(ItemDefinition.Effect.HEAL_OVER_TIME, 1.0, 2.0, t)
+	assert_true(msg2.contains("2"), "第二次不翻倍，实得 " + msg2)
+
+func test_double_does_not_double_itself() -> void:
+	var fx := _fx()
+	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, null)
+	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, null)
+	assert_true(fx.next_recall_double, "连乘叠连乘还是「下一次翻倍」，不是翻两番")
+
+func test_proximity_haste_feeds_speed() -> void:
+	var fx := _fx()
+	fx.proximity_haste = 0.25
+	assert_true(absf(fx.speed_multiplier() - 1.25) < 0.001, "▽ 的贴危险加速进同一个倍率")
+
+func test_speed_multiplier_is_clamped() -> void:
+	var fx := _fx()
+	fx.proximity_haste = 99.0
+	assert_true(fx.speed_multiplier() <= 4.0, "再快也要有上限")
+	fx.clear()
+	fx.speed_bonus = -99.0
+	assert_true(fx.speed_multiplier() >= 0.1, "再慢也不能倒着走")
+
+func test_clear_and_lines() -> void:
+	var fx := _fx()
+	assert_true(fx.is_idle())
+	fx.apply(ItemDefinition.Effect.SPEED_UP, 0.5, 3.0, null)
+	fx.apply(ItemDefinition.Effect.NEXT_ATTACK_UP, 1.0, 0.0, null)
+	assert_eq(fx.lines().size(), 2)
+	fx.clear()
+	assert_true(fx.is_idle())
+	assert_eq(fx.lines().size(), 0)
+
+func test_unimplemented_effect_says_so() -> void:
+	var fx := _fx()
+	var msg := fx.apply(ItemDefinition.Effect.MATRIX_REDUCE, 1.0, 0.0, null)
+	assert_true(msg.contains("还没实现"), msg)
+	assert_false(fx.next_recall_double, "连乘也要被用掉，不能白留")
+
 # ---------------------------------------------------------------- 背包
 
 func _bag() -> Inventory:
