@@ -42,9 +42,9 @@ func _int_face() -> String:
 func test_lim_numbers_match_the_table() -> void:
 	var t := _lim()
 	assert_true(t.contains('id = "lim"'), "lim.tres 必须存在且 id 正确")
+	# 注意：编辑器保存 .tres 时会**删掉等于默认值的属性**，
+	# 所以这里只能断言非默认值；依赖的默认值另有一条测试钉住脚本声明。
 	assert_true(t.contains("max_hp = 3.0"), "lim = 3 次暴算击杀")
-	assert_true(t.contains("attack_damage = 1.0"))
-	assert_true(t.contains("ponder_step = 0.2"))
 	assert_true(t.contains("min_understanding = 0.5"), "约 2-3 次寻思")
 	assert_true(t.contains('drop_table = Array[String](["lim"])'), "掉落函数碎片")
 
@@ -70,7 +70,17 @@ func test_i_mounts_one_pattern() -> void:
 
 func test_int_face_uses_the_same_mechanism() -> void:
 	assert_eq(_count_lines(_int_face(), "data/patterns/"), 1, "∫面也走 patterns，没有特例路径")
-	assert_true(_int_face().contains("patterns = Array[BulletPattern]"))
+	# 编辑器会把 Array[BulletPattern] 改写成 Array[ExtResource(...)]，所以只验前缀
+	assert_true(_int_face().contains("patterns = Array["))
+
+## 编辑器会把等于默认值的属性从 .tres 里省掉，所以数据实际依赖「脚本里的默认值」。
+## 这条测试把这些默认值钉死 —— 改默认值会立刻红。
+func test_defaults_that_the_data_relies_on() -> void:
+	var t := _read("res://battle/npc_definition.gd")
+	assert_true(t.contains("var max_hp: float = 1.0"), "max_hp 默认 1.0")
+	assert_true(t.contains("var attack_damage: float = 1.0"), "lim/i 的 1 点伤害靠这个默认值")
+	assert_true(t.contains("var ponder_step: float = 0.2"), "寻思步长靠这个默认值")
+	assert_true(t.contains("var understood_on_defeat: bool = false"), "暴算击杀默认不算已理解")
 
 func test_pattern_ids_are_unique_and_present() -> void:
 	var paths := ["lim_approach.tres", "lim_fragments.tres", "i_euler.tres", "int_face_line.tres"]

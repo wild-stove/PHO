@@ -97,6 +97,10 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 			spots.append(ARENA.position + ARENA.size * (s as Vector2))
 
 	session = BattleSession.new(definition, spots)
+	# 必须把全局进度喂进来 —— 否则 can_understand() 看不到已收集函数与前置单位，
+	# 「i 需要先理解 lim」这类前置永远不会解锁。
+	session.functions = Progress.collected_functions.duplicate()
+	session.understood = Progress.understood.keys()
 	if not session.frozen_changed.is_connected(_on_frozen_changed):
 		session.frozen_changed.connect(_on_frozen_changed)
 	session.start()
@@ -336,8 +340,16 @@ func _apply_battle_result(reason: int) -> void:
 		return
 	for fn_name in d.drop_table:
 		Progress.add_function(fn_name)
-	if reason == BattleSession.Reason.UNDERSTOOD or d.understood_on_defeat:
-		Progress.mark_understood(d.id)
+	# 两种结局**分开记** —— 后续分叉要区分「理解过的」和「暴算掉的」
+	match reason:
+		BattleSession.Reason.UNDERSTOOD:
+			Progress.mark_understood(d.id)
+			Progress.bump("understood_count")
+		BattleSession.Reason.ENEMY_DEFEATED:
+			Progress.mark_defeated(d.id)
+			Progress.bump("defeated_count")
+			if d.understood_on_defeat:
+				Progress.mark_understood(d.id)
 
 func _set_world_frozen(frozen: bool) -> void:
 	for n in world_layers:

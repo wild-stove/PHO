@@ -12,7 +12,12 @@ const SLOT_COUNT := 3
 
 # ------------------------------------------------ 持久事实（入档）
 
+## 分叉要用到「这个单位是怎么被解决的」，所以两种结局**分开记**：
+##   understood —— 选了「理解」（唯一算「已理解」的）
+##   defeated   —— 用「暴算」打掉的
+## 两者可以同时为真（先暴算、后来又打赢一次并选择理解），查询时「理解」优先。
 var understood: Dictionary = {}                 # npc_id -> true
+var defeated: Dictionary = {}                   # npc_id -> true
 var collected_functions: Array[String] = []     # 已收集的函数碎片名
 var reach: Dictionary = {}                      # 通用计数器 key -> int
 var ending_weights: Dictionary = {}             # 结局权重累积（最终A/B/C）
@@ -35,6 +40,7 @@ var understanding: float = 0.0                  # u：当前战斗的理解进�
 
 func reset_run() -> void:
 	understood.clear()
+	defeated.clear()
 	collected_functions.clear()
 	reach.clear()
 	ending_weights.clear()
@@ -48,11 +54,51 @@ func reset_run() -> void:
 
 # ------------------------------------------------ 理解
 
+## 单位被解决的方式。分叉判断请用 resolution_of()，不要自己拼两个字典。
+enum Resolution { NONE, DEFEATED, UNDERSTOOD }
+
 func mark_understood(npc_id: String) -> void:
 	understood[npc_id] = true
 
+func mark_defeated(npc_id: String) -> void:
+	defeated[npc_id] = true
+
+## 只有「理解」才算已理解 —— 「暴算」不算（这是刻意的，见 §2.x 分叉设计）。
 func is_understood(npc_id: String) -> bool:
 	return understood.has(npc_id)
+
+func is_defeated(npc_id: String) -> bool:
+	return defeated.has(npc_id)
+
+func is_resolved(npc_id: String) -> bool:
+	return is_understood(npc_id) or is_defeated(npc_id)
+
+## 「理解」优先于「暴算」。
+func resolution_of(npc_id: String) -> int:
+	if is_understood(npc_id):
+		return Resolution.UNDERSTOOD
+	if is_defeated(npc_id):
+		return Resolution.DEFEATED
+	return Resolution.NONE
+
+## 给分叉用的一张表：npc_id -> Resolution。
+func resolutions() -> Dictionary:
+	var out: Dictionary = {}
+	for id in defeated:
+		out[id] = Resolution.DEFEATED
+	for id in understood:
+		out[id] = Resolution.UNDERSTOOD
+	return out
+
+## 按解决方式筛出 id 列表（分叉条件常写成「理解过的有哪几个」）。
+func ids_with_resolution(want: int) -> Array:
+	var out: Array = []
+	var table := resolutions()
+	for id in table:
+		if int(table[id]) == want:
+			out.append(id)
+	out.sort()
+	return out
 
 # ------------------------------------------------ 函数库
 
@@ -97,6 +143,7 @@ func map_state(map_id: String) -> Dictionary:
 func to_dict() -> Dictionary:
 	return {
 		"understood": understood.duplicate(true),
+		"defeated": defeated.duplicate(true),
 		"collected_functions": collected_functions.duplicate(),
 		"reach": reach.duplicate(true),
 		"ending_weights": ending_weights.duplicate(true),
@@ -110,6 +157,7 @@ func to_dict() -> Dictionary:
 func apply_dict(d: Dictionary) -> void:
 	reset_run()
 	understood = (d.get("understood", {}) as Dictionary).duplicate(true)
+	defeated = (d.get("defeated", {}) as Dictionary).duplicate(true)
 	collected_functions.assign(d.get("collected_functions", []))
 	reach = (d.get("reach", {}) as Dictionary).duplicate(true)
 	ending_weights = (d.get("ending_weights", {}) as Dictionary).duplicate(true)
