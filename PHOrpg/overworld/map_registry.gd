@@ -1,3 +1,4 @@
+@tool
 class_name MapRegistry
 extends Resource
 ## map_id -> 场景路径 + 默认落点。地图之间只引用 id。

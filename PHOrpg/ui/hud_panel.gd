@@ -128,11 +128,26 @@ func _section_status() -> Array:
 		{"label": "状态", "value": "倒下" if hp <= 0.0 else "正常", "ratio": -1.0},
 	]
 
+## 背包。**函数和碎片都是物品**，所以这里是一张统一的清单 ——
+## 只是各自标出用法（已装备 / 消耗品），不做分区。
 func _section_bag() -> Array:
+	var inv = _ps().get("inventory")
+	if inv == null:
+		return []
 	var out: Array = []
-	for fn_name in ( _ps().get("collected_functions") as Array ):
-		var id := String(fn_name)
-		out.append({"label": id, "value": _display_name(id), "ratio": -1.0})
+	for raw in inv.ids():
+		var id := String(raw)
+		var n := int(inv.count_of(id))
+		var tag := ""
+		if bool(inv.is_equipped(id)):
+			tag = "已装备"
+		var def := ItemLibrary.get_item(id)
+		if tag == "" and def != null and def.is_consumable():
+			tag = "消耗品"
+		var value := "×%d" % n
+		if tag != "":
+			value = "%s  ×%d" % [tag, n]
+		out.append({"label": ItemLibrary.display_name_of(id), "value": value, "ratio": -1.0})
 	return out
 
 ## 只读 understood / defeated 两个字典 —— 面板不依赖 Progress 的具体方法，

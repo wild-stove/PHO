@@ -53,10 +53,10 @@ func ponder() -> int:
 	refresh_phase()
 	return ponder_count
 
-func can_understand(functions: Array, understood: Array) -> bool:
+func can_understand(understood: Array) -> bool:
 	if definition == null or definition.understand_rule == null:
 		return false
-	return definition.understand_rule.is_satisfied(understanding, hp_ratio(), functions, understood)
+	return definition.understand_rule.is_satisfied(understanding, hp_ratio(), understood)
 
 # ---------------------------------------------------------------- 台词与阶段
 

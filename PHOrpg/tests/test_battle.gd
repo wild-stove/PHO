@@ -20,18 +20,19 @@ func test_rule_gates_on_all_four_conditions() -> void:
 	var r := UnderstandingRule.new()
 	r.min_understanding = 0.6
 	r.max_hp_ratio = 0.5
-	r.required_functions = ["lim"]
+	# 物品不参与理解判定（设计定稿）：判定式只有 f(u, h)。
 	r.required_understood = ["lim"]
-	assert_false(r.is_satisfied(0.5, 0.4, ["lim"], ["lim"]), "理解进度不够")
-	assert_false(r.is_satisfied(0.7, 0.6, ["lim"], ["lim"]), "血量太高")
-	assert_false(r.is_satisfied(0.7, 0.4, [], ["lim"]), "缺函数")
-	assert_false(r.is_satisfied(0.7, 0.4, ["lim"], []), "缺前置")
-	assert_true(r.is_satisfied(0.7, 0.4, ["lim"], ["lim"]), "四个条件齐了才算满足")
+	assert_false(r.is_satisfied(0.5, 0.4, ["lim"]), "理解进度不够")
+	assert_false(r.is_satisfied(0.7, 0.6, ["lim"]), "血量太高")
+	# **物品不能帮助理解**：判定式里没有 s 项 —— 手里有什么都不影响解锁
+	assert_true(r.is_satisfied(0.7, 0.4, ["lim"]), "身上没有函数也照样能解锁")
+	assert_false(r.is_satisfied(0.7, 0.4, []), "缺前置")
+	assert_true(r.is_satisfied(0.7, 0.4, ["lim"]), "三个条件齐了才算满足")
 
 func test_rule_default_allows_any_hp() -> void:
 	var r := UnderstandingRule.new()
 	r.min_understanding = 0.2
-	assert_true(r.is_satisfied(0.2, 1.0, [], []), "max_hp_ratio 默认 1.0 = 不限血量")
+	assert_true(r.is_satisfied(0.2, 1.0, []), "max_hp_ratio 默认 1.0 = 不限血量")
 
 # ---------------------------------------------------------------- 血量口径
 
@@ -100,13 +101,13 @@ func test_understand_requires_progress_and_prerequisite() -> void:
 	r.required_understood = ["lim"]
 	d.understand_rule = r
 	var a := BattleActor.new(d)
-	assert_false(a.can_understand([], []), "进度不够")
+	assert_false(a.can_understand([]), "进度不够")
 	a.ponder()
 	a.ponder()
 	a.ponder()
 	assert_true(absf(a.understanding - 0.6) < 0.0001)
-	assert_false(a.can_understand([], []), "还没理解 lim")
-	assert_true(a.can_understand([], ["lim"]), "条件齐了")
+	assert_false(a.can_understand([]), "还没理解 lim")
+	assert_true(a.can_understand(["lim"]), "条件齐了")
 
 func test_phases_advance_with_hp() -> void:
 	var d := _def("fusion", 7.0)

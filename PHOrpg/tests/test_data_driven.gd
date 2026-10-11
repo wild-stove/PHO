@@ -138,9 +138,9 @@ func _rule(required: Array) -> UnderstandingRule:
 
 func test_i_requires_lim_understood() -> void:
 	var r := _rule(["lim"])
-	assert_false(r.is_satisfied(1.0, 1.0, [], []), "没理解 lim 之前不解锁")
-	assert_true(r.is_satisfied(1.0, 1.0, [], ["lim"]), "理解 lim 之后解锁")
-	assert_false(r.is_satisfied(0.5, 1.0, [], ["lim"]), "前置满足但进度不够也不行")
+	assert_false(r.is_satisfied(1.0, 1.0, []), "没理解 lim 之前不解锁")
+	assert_true(r.is_satisfied(1.0, 1.0, ["lim"]), "理解 lim 之后解锁")
+	assert_false(r.is_satisfied(0.5, 1.0, ["lim"]), "前置满足但进度不够也不行")
 
 func test_i_resource_declares_the_prerequisite() -> void:
 	assert_true(_i().contains('required_understood = Array[String](["lim"])'), "i 的前置写在数据里，不是代码里")
@@ -148,7 +148,7 @@ func test_i_resource_declares_the_prerequisite() -> void:
 func test_lim_has_no_prerequisite() -> void:
 	assert_false(_lim().contains("required_understood"), "lim 没有前置")
 	var r := _rule([])
-	assert_true(r.is_satisfied(1.0, 1.0, [], []))
+	assert_true(r.is_satisfied(1.0, 1.0, []))
 
 # ---------------------------------------------------------------- 台词
 

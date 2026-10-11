@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "i"
+display_name = "i"
+kind = 0
+effect = 2
+amount = 0.0
+duration = 0.0
+description = "移动时身后留下短暂残影，残影可吸走 / 迷惑经过的弹幕。复平面的旋转——多了一个维度，多了一个自己。"

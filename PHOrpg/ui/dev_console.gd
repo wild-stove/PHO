@@ -268,6 +268,8 @@ func _register_default_commands() -> void:
 	register_command("hp", "<n>", "设置玩家血量", _cmd_hp)
 	register_command("heal", "", "回满血", _cmd_heal)
 	register_command("give", "<函数名>", "把函数加入函数库", _cmd_give)
+	register_command("equip", "<物品 id> [换下的 id]", "穿上装备（槽位 3）", _cmd_equip)
+	register_command("unequip", "<物品 id>", "脱下装备", _cmd_unequip)
 	register_command("resolve", "<understood|defeated> <npc_id>", "标记某个单位的结局", _cmd_resolve)
 	register_command("unresolve", "<npc_id>", "清掉某个单位的结局", _cmd_unresolve)
 	register_command("fight", "<npc_id>", "直接开一场战斗", _cmd_fight)
@@ -325,7 +327,8 @@ func _cmd_flags(_argv: Array) -> Array:
 	var out: Array = []
 	out.append("理解过   %s" % str(ps.get("understood")))
 	out.append("击败过   %s" % str(ps.get("defeated")))
-	out.append("函数库   %s" % str(ps.get("collected_functions")))
+	var inv = ps.get("inventory")
+	out.append("背包     %s" % (str(inv.ids()) if inv != null else "（无背包）"))
 	var log: Array = ps.get("resolution_log")
 	out.append("流水     %d 条" % log.size())
 	for e in log:
@@ -396,12 +399,44 @@ func _cmd_heal(_argv: Array) -> Array:
 
 func _cmd_give(argv: Array) -> Array:
 	if argv.is_empty():
-		return ["用法：give <函数名>"]
-	var ps := _ps()
-	if not ps.has_method("add_function"):
-		return ["（当前数据源不支持）"]
-	var added: bool = ps.call("add_function", String(argv[0]))
-	return ["%s %s" % ["加入" if added else "已存在", String(argv[0])]]
+		return ["用法：give <物品 id>（可用：%s）" % str(ItemLibrary.all_ids())]
+	var inv = _ps().get("inventory")
+	if inv == null:
+		return ["（当前数据源没有背包）"]
+	var id := String(argv[0])
+	if not ItemLibrary.has_item(id):
+		return ["没有这件物品：%s（可用：%s）" % [id, str(ItemLibrary.all_ids())]]
+	var before := int(inv.count_of(id))
+	inv.add(id)
+	return ["%s  ×%d -> ×%d" % [ItemLibrary.display_name_of(id), before, int(inv.count_of(id))]]
+
+func _cmd_equip(argv: Array) -> Array:
+	if argv.is_empty():
+		return ["用法：equip <物品 id> [换下的 id]"]
+	var inv = _ps().get("inventory")
+	if inv == null:
+		return ["（当前数据源没有背包）"]
+	var id := String(argv[0])
+	if not inv.has(id):
+		return ["背包里没有 %s（可用：%s）" % [id, str(inv.ids())]]
+	if inv.is_equipped(id):
+		return ["%s 已经穿上了" % ItemLibrary.display_name_of(id)]
+	if inv.has_free_slot():
+		inv.equip(id)
+	elif argv.size() >= 2:
+		inv.equip_replacing(id, String(argv[1]))
+	else:
+		return ["槽位满了（%d 个）：%s —— 用 equip %s <换下的 id>" % [Inventory.EQUIP_SLOTS, str(inv.equipped), id]]
+	return ["已装备 %s（%d/%d）" % [str(inv.equipped), int(inv.equipped_count()), Inventory.EQUIP_SLOTS]]
+
+func _cmd_unequip(argv: Array) -> Array:
+	if argv.is_empty():
+		return ["用法：unequip <物品 id>"]
+	var inv = _ps().get("inventory")
+	if inv == null:
+		return ["（当前数据源没有背包）"]
+	var ok: bool = inv.unequip(String(argv[0]))
+	return ["脱下 %s：%s" % [String(argv[0]), "成功" if ok else "它没在身上"]]
 
 func _cmd_resolve(argv: Array) -> Array:
 	if argv.size() < 2:
@@ -461,9 +496,14 @@ func _cmd_win(_argv: Array) -> Array:
 	var bl := _bl()
 	if bl == null or not bl.is_active():
 		return ["（当前没有战斗）"]
-	bl.session.enemy.hp = 0.0
+	# 必须走**真正的胜利路径**：⟨finish()⟩ 读的是 ⟨session.end_reason⟩，
+	# 直接改 hp 不会设置它，于是结算（解锁 / 掉落 / 记结局）全被跳过。
+	var hits := 0
+	while bl.session.running and hits < 64:
+		bl.session.perform(BattleSession.Action.ATTACK, {"accuracy": 1.0})
+		hits += 1
 	bl.finish()
-	return ["已按暴算击败结束"]
+	return ["暴算 %d 次 -> 结束（%s）" % [hits, "击败" if bl.session.end_reason == BattleSession.Reason.ENEMY_DEFEATED else "未击败"]]
 
 func _cmd_understand(_argv: Array) -> Array:
 	var bl := _bl()

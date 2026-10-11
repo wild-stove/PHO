@@ -9,7 +9,7 @@ class FakeState:
 	extends RefCounted
 	var player_max_hp: float = 5.0
 	var player_hp: float = 3.0
-	var collected_functions: Array = ["lim", "i"]
+	var inventory: Inventory = Inventory.new()
 	var understood: Dictionary = {"lim": true}
 	var defeated: Dictionary = {"int_face": true}
 
@@ -20,7 +20,8 @@ func _panel(hp: float = 3.0, bag: Array = ["lim", "i"]) -> PlayerStatusPanel:
 	var p := track(PlayerStatusPanel.new()) as PlayerStatusPanel
 	var fake := FakeState.new()
 	fake.player_hp = hp
-	fake.collected_functions = bag
+	for id in bag:
+		fake.inventory.add(String(id))
 	p.state_source = fake
 	p._ready()
 	return p
@@ -49,11 +50,12 @@ func test_status_shows_down_when_zero() -> void:
 	var p := _panel(0.0)
 	assert_eq(String(_rows_of(p, "status")[1]["value"]), "倒下")
 
-func test_bag_lists_collected_functions() -> void:
+func test_bag_lists_items() -> void:
 	var p := _panel(3.0, ["lim", "i"])
 	var rows := _rows_of(p, "bag")
-	assert_eq(rows.size(), 2)
-	assert_eq(String(rows[0]["label"]), "lim")
+	assert_eq(rows.size(), 2, "函数和碎片在背包里是同一张清单")
+	assert_eq(String(rows[0]["label"]), "i", "按物品 id 排序：i 在 lim 前")
+	assert_eq(String(rows[1]["label"]), "lim")
 
 func test_empty_bag_yields_no_rows() -> void:
 	var p := _panel(3.0, [])

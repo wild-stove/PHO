@@ -27,5 +27,4 @@ ponder_correct = 1
 intro_lines = Array[String](["你以为只有实数？"])
 ponder_lines = Array[String](["我在旋转，你看不见。", "e^{iθ}……你想起什么了吗？", "你懂了。", "……你到了。"])
 outro_lines = Array[String](["你进入了复平面。"])
-drop_table = Array[String](["i"])
 understand_rule = SubResource("Rule")

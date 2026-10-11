@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "frag_series"
+display_name = "级数碎片"
+kind = 1
+effect = 7
+amount = 0.0
+duration = 0.0
+description = "在若干次等间隔的结算中分次回复生命。级数的累加——每一项都不大，但加起来可观。"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "frag_remainder"
+display_name = "余项碎片"
+kind = 1
+effect = 9
+amount = 0.0
+duration = 0.0
+description = "下一次「暴算」的伤害提升，用完即失效。泰勒余项——近似和真实之间的差值，补上它就更接近真实。"

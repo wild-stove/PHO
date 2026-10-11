@@ -102,9 +102,9 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	session = BattleSession.new(definition, spots)
 	# 玩家血量的真源在 Progress —— 于是血量全局化、入档、跨战斗延续
 	session.player_state = Progress
-	# 必须把全局进度喂进来 —— 否则 can_understand() 看不到已收集函数与前置单位，
+	# 必须把全局进度喂进来 —— 否则 can_understand() 看不到前置单位，
 	# 「i 需要先理解 lim」这类前置永远不会解锁。
-	session.functions = Progress.collected_functions.duplicate()
+	session.inventory = Progress.inventory
 	session.understood = Progress.understood.keys()
 	if not session.frozen_changed.is_connected(_on_frozen_changed):
 		session.frozen_changed.connect(_on_frozen_changed)
@@ -353,9 +353,14 @@ func _apply_battle_result(reason: int) -> void:
 	var won := reason == BattleSession.Reason.ENEMY_DEFEATED or reason == BattleSession.Reason.UNDERSTOOD
 	if not won:
 		return
-	for fn_name in d.drop_table:
+	# 击败**或**理解都解锁这个单位的函数（设计：函数不走掉落，见 PHO/物品/0.md）
+	var fn_id: String = d.unlocked_item_id()
+	if fn_id != "":
+		Progress.inventory.add(fn_id)
+	# 掉落物才是碎片 / 货币，按各自的概率 —— 函数不在这里
+	for item_id in d.drop_table:
 		if _rolls_drop(d.drop_chance):
-			Progress.add_function(fn_name)
+			Progress.inventory.add(String(item_id))
 	# 两种结局**分开记** —— 后续分叉要区分「理解过的」和「暴算掉的」
 	match reason:
 		BattleSession.Reason.UNDERSTOOD:

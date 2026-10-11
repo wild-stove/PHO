@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "grad"
+display_name = "▽"
+kind = 0
+effect = 4
+amount = 0.0
+duration = 0.0
+description = "周围存在伤害源时，屏幕边缘出现指向最近伤害源的方向提示（只给方向，不给距离与身份）。梯度指向变化最快的方向——危险感知。"

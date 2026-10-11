@@ -18,7 +18,9 @@ const SLOT_COUNT := 3
 ## 两者可以同时为真（先暴算、后来又打赢一次并选择理解），查询时「理解」优先。
 var understood: Dictionary = {}                 # npc_id -> true
 var defeated: Dictionary = {}                   # npc_id -> true
-var collected_functions: Array[String] = []     # 已收集的函数碎片名
+## 背包。**函数和碎片都装在这里，都是物品** —— 与理解 / 击败记录无关，
+## 放这里是只因为它要入档。（设计定稿：物品独立存储，不和进度挂钩。）
+var inventory: Inventory = Inventory.new()
 var reach: Dictionary = {}                      # 通用计数器 key -> int
 var ending_weights: Dictionary = {}             # 结局权重累积（最终A/B/C）
 
@@ -48,7 +50,7 @@ func reset_run() -> void:
 	understood.clear()
 	defeated.clear()
 	resolution_log.clear()
-	collected_functions.clear()
+	inventory.clear()
 	reach.clear()
 	ending_weights.clear()
 	map_states.clear()
@@ -135,14 +137,12 @@ func ids_with_resolution(want: int) -> Array:
 
 # ------------------------------------------------ 函数库
 
-func add_function(fn_name: String) -> bool:
-	if collected_functions.has(fn_name):
-		return false
-	collected_functions.append(fn_name)
-	return true
+## 往背包里加东西。函数与碎片走同一条路 —— 都是物品。
+func add_item(item_id: String, n: int = 1) -> int:
+	return inventory.add(item_id, n)
 
-func has_function(fn_name: String) -> bool:
-	return collected_functions.has(fn_name)
+func has_item(item_id: String, n: int = 1) -> bool:
+	return inventory.has(item_id, n)
 
 # ------------------------------------------------ 权重与计数
 
@@ -178,7 +178,7 @@ func to_dict() -> Dictionary:
 		"understood": understood.duplicate(true),
 		"defeated": defeated.duplicate(true),
 		"resolution_log": resolution_log.duplicate(true),
-		"collected_functions": collected_functions.duplicate(),
+		"inventory": inventory.to_dict(),
 		"reach": reach.duplicate(true),
 		"ending_weights": ending_weights.duplicate(true),
 		"map_states": map_states.duplicate(true),
@@ -195,7 +195,7 @@ func apply_dict(d: Dictionary) -> void:
 	understood = (d.get("understood", {}) as Dictionary).duplicate(true)
 	defeated = (d.get("defeated", {}) as Dictionary).duplicate(true)
 	resolution_log = (d.get("resolution_log", []) as Array).duplicate(true)
-	collected_functions.assign(d.get("collected_functions", []))
+	inventory.apply_dict(d.get("inventory", {}))
 	reach = (d.get("reach", {}) as Dictionary).duplicate(true)
 	ending_weights = (d.get("ending_weights", {}) as Dictionary).duplicate(true)
 	map_states = (d.get("map_states", {}) as Dictionary).duplicate(true)
@@ -241,7 +241,7 @@ func has_save(slot: int = -1) -> bool:
 
 ## 给「存档选择」界面用的摘要。不存在时 exists = false。
 func slot_summary(slot: int) -> Dictionary:
-	var info := {"slot": slot, "exists": false, "map": "", "understood": 0, "functions": 0, "saved_at": ""}
+	var info := {"slot": slot, "exists": false, "map": "", "understood": 0, "items": 0, "saved_at": ""}
 	var path := slot_path(slot)
 	if not FileAccess.file_exists(path):
 		return info
@@ -252,7 +252,9 @@ func slot_summary(slot: int) -> Dictionary:
 	info["exists"] = true
 	info["map"] = String(d.get("last_map", ""))
 	info["understood"] = (d.get("understood", {}) as Dictionary).size()
-	info["functions"] = (d.get("collected_functions", []) as Array).size()
+	var inv := Inventory.new()
+	inv.apply_dict(d.get("inventory", {}))
+	info["items"] = inv.total_count()
 	info["saved_at"] = String(cfg.get_value("meta", "saved_at", ""))
 	return info
 

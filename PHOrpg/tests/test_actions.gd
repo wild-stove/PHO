@@ -64,10 +64,12 @@ func test_ponder_correct_choice_advances() -> void:
 	assert_true(bool(out["correct"]))
 	assert_true(absf(s.enemy.understanding - 0.2) < 0.0001)
 
-func test_recall_with_function_name() -> void:
+func test_recall_with_item_id() -> void:
 	var s := _session()
-	s.functions = ["lim"]
-	var out := s.perform(BattleSession.Action.RECALL, {"function": "lim"})
+	var bag1 := Inventory.new()
+	bag1.add("lim")
+	s.inventory = bag1
+	var out := s.perform(BattleSession.Action.RECALL, {"item": "lim"})
 	assert_true(String(out["line"]).contains("lim"))
 
 # ---------------------------------------------------------------- 多层窗口
@@ -130,9 +132,12 @@ func test_ponder_page_lists_options_and_resolves() -> void:
 	assert_eq(int(got[0][0]), BattleSession.Action.PONDER)
 	assert_eq(int((got[0][1] as Dictionary)["choice"]), 1)
 
-func test_recall_page_lists_functions_and_resolves() -> void:
+func test_recall_page_lists_items_and_resolves() -> void:
 	var s := _session()
-	s.functions = ["lim", "i"]
+	var bag2 := Inventory.new()
+	bag2.add("lim")
+	bag2.add("i")
+	s.inventory = bag2
 	var m := _menu(s)
 	m.set_page(WindowsMenu.Page.RECALL)
 	assert_eq(m.row_count(), 3, "两个函数 + 一行返回")
@@ -140,7 +145,7 @@ func test_recall_page_lists_functions_and_resolves() -> void:
 	m.action_resolved.connect(func(a, p): got.append([a, p]))
 	m.cursor = 1
 	m.confirm_current()
-	assert_eq(String((got[0][1] as Dictionary)["function"]), "i")
+	assert_eq(String((got[0][1] as Dictionary)["item"]), "lim", "背包按 id 排序：cursor 1 是 lim")
 
 func test_understand_resolves_immediately() -> void:
 	var s := _session()

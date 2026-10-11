@@ -21,9 +21,9 @@ func test_roundtrip_in_a_scratch_slot() -> void:
 	var p := _progress()
 	p.delete_save(TEST_SLOT)
 	p.reset_run()
-	# 走正规 API：collected_functions 是 Array[String]，直接赋无类型数组会报错（坑 25 同族）
+	# 走正规 API 往背包里加东西
 	p.mark_understood("int_face")
-	p.add_function("lim")
+	p.add_item("lim")
 	p.last_map = "lv0_root"
 	p.last_spawn = "start"
 	assert_true(p.save_game(TEST_SLOT), "存档应成功")
@@ -32,13 +32,13 @@ func test_roundtrip_in_a_scratch_slot() -> void:
 	assert_true(bool(s["exists"]))
 	assert_eq(String(s["map"]), "lv0_root")
 	assert_eq(int(s["understood"]), 1)
-	assert_eq(int(s["functions"]), 1)
+	assert_eq(int(s["items"]), 1)
 	assert_true(String(s["saved_at"]) != "", "应记下时间戳")
 
 	p.reset_run()
 	assert_true(p.load_game(TEST_SLOT))
 	assert_true(p.is_understood("int_face"))
-	assert_true(p.has_function("lim"))
+	assert_true(p.has_item("lim"))
 	assert_eq(p.last_map, "lv0_root")
 	assert_eq(p.current_slot, TEST_SLOT)
 	p.delete_save(TEST_SLOT)

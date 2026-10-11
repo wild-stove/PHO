@@ -107,7 +107,7 @@ func list_items() -> Array:
 		Page.PONDER:
 			return session.ponder_options() if session != null else []
 		Page.RECALL:
-			return session.functions if session != null else []
+			return session.bag_ids() if session != null else []
 	return []
 
 ## 总行数：子页 = 内容行（至少一行占位）+ 一行「返回」
@@ -136,7 +136,7 @@ func row_enabled(i: int) -> bool:
 	if page == Page.PONDER:
 		return i < session.ponder_options().size()
 	if page == Page.RECALL:
-		return i < session.functions.size()
+		return i < session.bag_ids().size()
 	return false
 
 func row_label(i: int) -> String:
@@ -370,9 +370,9 @@ func confirm_current() -> void:
 	if page == Page.PONDER:
 		action_resolved.emit(BattleSession.Action.PONDER, {"choice": cursor})
 	elif page == Page.RECALL:
-		var items := session.functions
-		var name := String(items[cursor]) if cursor >= 0 and cursor < items.size() else ""
-		action_resolved.emit(BattleSession.Action.RECALL, {"function": name})
+		var items := session.bag_ids()
+		var item_id := String(items[cursor]) if cursor >= 0 and cursor < items.size() else ""
+		action_resolved.emit(BattleSession.Action.RECALL, {"item": item_id})
 
 func _enter_page(index: int) -> void:
 	if not is_enabled(index):

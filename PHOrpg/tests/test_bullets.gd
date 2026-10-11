@@ -161,10 +161,13 @@ func test_understand_needs_condition_then_ends_as_understood() -> void:
 	assert_true(bool(good["ended"]))
 	assert_eq(int(good["reason"]), BattleSession.Reason.UNDERSTOOD)
 
-func test_recall_lists_collected_functions() -> void:
+func test_recall_lists_bag_items() -> void:
 	var s := _session()
 	s.start()
-	s.functions = ["lim", "i"]
+	var bag := Inventory.new()
+	bag.add("lim")
+	bag.add("i")
+	s.inventory = bag
 	var out := s.perform(BattleSession.Action.RECALL)
 	assert_true(String(out["line"]).contains("lim"))
 	assert_true(String(out["line"]).contains("i"))

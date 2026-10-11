@@ -1,3 +1,4 @@
+@tool
 class_name BulletPattern
 extends Resource
 ## 一条弹幕样式：发什么字符、多久发一次、往哪飞、打不打人。

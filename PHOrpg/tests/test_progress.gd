@@ -15,11 +15,11 @@ func setup() -> void:
 func teardown() -> void:
 	p = null
 
-func test_function_library_is_idempotent() -> void:
-	assert_true(p.add_function("lim"))
-	assert_false(p.add_function("lim"), "重复收集应返回 false")
-	assert_eq(p.collected_functions.size(), 1)
-	assert_true(p.has_function("lim"))
+func test_inventory_stacks_counts() -> void:
+	assert_eq(p.add_item("lim"), 1)
+	assert_eq(p.add_item("lim"), 2, "再加一件是叠数量，不是去重 —— 背包是计数的")
+	assert_eq(p.inventory.total_count(), 2)
+	assert_true(p.has_item("lim"))
 
 func test_understood_flag() -> void:
 	assert_false(p.is_understood("int_face"))
@@ -41,7 +41,7 @@ func test_weight_accumulates() -> void:
 
 func test_dict_roundtrip() -> void:
 	p.mark_understood("lim")
-	p.add_function("i")
+	p.add_item("i")
 	p.bump("ponder", 4)
 	p.add_weight("C", 2.0)
 	var snap: Dictionary = p.to_dict()
@@ -49,19 +49,19 @@ func test_dict_roundtrip() -> void:
 	assert_false(p.is_understood("lim"))
 	p.apply_dict(snap)
 	assert_true(p.is_understood("lim"))
-	assert_true(p.has_function("i"))
+	assert_true(p.has_item("i"))
 	assert_eq(p.count("ponder"), 4)
 	assert_true(is_equal_approx(p.weight("C"), 2.0))
 
 func test_reset_run_clears_everything() -> void:
 	p.mark_understood("x")
-	p.add_function("y")
+	p.add_item("y")
 	p.bump("z")
 	p.add_weight("w", 1.0)
 	p.understanding = 0.9
 	p.reset_run()
 	assert_true(p.understood.is_empty())
-	assert_true(p.collected_functions.is_empty())
+	assert_true(p.inventory.is_empty())
 	assert_true(p.reach.is_empty())
 	assert_true(p.ending_weights.is_empty())
 	assert_true(is_equal_approx(p.understanding, 0.0))

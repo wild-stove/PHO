@@ -1,3 +1,4 @@
+@tool
 class_name NPCDefinition
 extends Resource
 ## 一个战斗单位的全部数据。第0关 13 个单位 = 13 个 .tres（M5 按 Lv2-0 汇总表填）。
@@ -45,6 +46,11 @@ enum Kind { TUTORIAL, MINI_BOSS, BOSS, BRANCH, RANDOM }
 @export var phases: Array[BattlePhase] = []
 @export var required_understood: Array[String] = []
 ## 战斗胜利后加入函数库的名字（掉落函数碎片）。空 = 不掉落。
+## 击败或理解后解锁的物品 id。
+## **空 = 按单位 id 取** —— 约定「这个单位的函数就是它自己」（lim -> lim、矩阵方块 -> matrix）。
+## 单位 id 在物品表里查不到时视为不掉东西（教学单位 ∫面 / ∂面 / Σ 就是这种）。
+@export var unlock_item: String = ""
+## 击败或理解后掉落的碎片 / 货币 id（**函数不走掉落**，那是 unlock_item 的事）。
 @export var drop_table: Array[String] = []
 ## 掉落概率（0~1），**参数挂在小怪类型上**（需求）。
 ## drop_table 里**每个条目各掷一次**，所以两件碎片可能只掉一件。
@@ -54,6 +60,11 @@ enum Kind { TUTORIAL, MINI_BOSS, BOSS, BRANCH, RANDOM }
 ## 某些单位如果希望两条路都能解锁后续内容，在 .tres 里把它打开。
 @export var understood_on_defeat: bool = false
 @export var special_script: GDScript
+
+## 这个单位解锁哪件物品。查不到定义就返回空串（等于不掉东西）。
+func unlocked_item_id() -> String:
+	var want := unlock_item if unlock_item != "" else id
+	return want if ItemLibrary.has_item(want) else ""
 
 func times_to_defeat() -> int:
 	return int(ceil(max_hp / maxf(attack_damage, 0.001)))

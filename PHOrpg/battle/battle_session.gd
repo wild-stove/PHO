@@ -23,7 +23,13 @@ enum Action { NONE, ATTACK, PONDER, RECALL, UNDERSTAND }
 
 var enemy: BattleActor
 var fragments: Array = []
-var functions: Array = []
+## 背包。**物品就是物品** —— 函数与碎片都在里面，靠 ⟨ItemDefinition.kind⟩ 区分用法。
+## 为 null 时按空背包处理（不注入也能跑）。
+var inventory: Object = null
+
+## 背包里所有物品的 id（回忆页列的就是它）。
+func bag_ids() -> Array:
+	return inventory.ids() if inventory != null else []
 var understood: Array = []
 
 ## 玩家血量的**真源**。null = 自己存一份（单元测试用，不碰 autoload）；
@@ -165,7 +171,7 @@ func ponder_correct() -> int:
 func can_understand() -> bool:
 	if enemy == null or not running:
 		return false
-	return enemy.can_understand(functions, understood)
+	return enemy.can_understand(understood)
 
 # ---------------------------------------------------------------- 四个行动
 
@@ -195,9 +201,9 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 				enemy.ponder()
 			out["line"] = enemy.ponder_line()
 		Action.RECALL:
-			var fn_name := String(payload.get("function", ""))
-			out["function"] = fn_name
-			out["line"] = recall_line(fn_name)
+			var item_id := String(payload.get("item", ""))
+			out["item"] = item_id
+			out["line"] = recall_line(item_id)
 		Action.UNDERSTAND:
 			if can_understand():
 				out["line"] = enemy.outro_line()
@@ -215,15 +221,19 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 	close_menu()
 	return out
 
-func recall_line(fn_name: String) -> String:
-	if fn_name == "":
+func recall_line(item_id: String) -> String:
+	if item_id == "":
 		return recall_text()
-	return "使用了「%s」（效果待定）" % fn_name
+	return "使用了「%s」（效果待定）" % ItemLibrary.display_name_of(item_id)
 
 func recall_text() -> String:
-	if functions.is_empty():
-		return "（还没有可回忆的函数）"
-	return "回忆：" + "、".join(functions)
+	var bag := bag_ids()
+	if bag.is_empty():
+		return "（背包是空的）"
+	var names: Array = []
+	for id in bag:
+		names.append(ItemLibrary.display_name_of(String(id)))
+	return "回忆：" + "、".join(names)
 
 # ---------------------------------------------------------------- 伤害
 

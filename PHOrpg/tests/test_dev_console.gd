@@ -8,7 +8,7 @@ class FakeState:
 	extends RefCounted
 	var player_max_hp: float = 5.0
 	var player_hp: float = 3.0
-	var collected_functions: Array = []
+	var inventory: Inventory = Inventory.new()
 	var understood: Dictionary = {}
 	var defeated: Dictionary = {}
 	var resolution_log: Array = []
@@ -16,12 +16,6 @@ class FakeState:
 
 	func restore_hp() -> void:
 		player_hp = player_max_hp
-
-	func add_function(n: String) -> bool:
-		if collected_functions.has(n):
-			return false
-		collected_functions.append(n)
-		return true
 
 	func mark_understood(id: String) -> void:
 		understood[id] = true
@@ -35,7 +29,7 @@ class FakeState:
 		understood.clear()
 		defeated.clear()
 		resolution_log.clear()
-		collected_functions.clear()
+		inventory.clear()
 		player_hp = player_max_hp
 
 	func save_game(_s: int) -> bool:
@@ -193,8 +187,9 @@ func test_unresolve_clears_state_but_keeps_the_log() -> void:
 
 func test_give_command() -> void:
 	var c := _console()
-	assert_true(String(c.submit("give lim")[0]).contains("加入"))
-	assert_true(String(c.submit("give lim")[0]).contains("已存在"))
+	assert_true(String(c.submit("give lim")[0]).contains("×1"), "给一件就该是 1 个")
+	assert_true(String(c.submit("give lim")[0]).contains("×2"), "再给一件是叠加")
+	assert_true(String(c.submit("give nonexistent")[0]).contains("没有这件物品"))
 
 func test_commands_needing_the_world_say_so() -> void:
 	var c := _console()
