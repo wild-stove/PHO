@@ -1,0 +1,99 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+
+[node name="TrunkHigh" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv0_trunk_high"
+default_spawn = "from_root"
+
+[node name="P1" type="Node2D" parent="."]
+position = Vector2(250, 2060)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P2" type="Node2D" parent="."]
+position = Vector2(470, 1860)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P3" type="Node2D" parent="."]
+position = Vector2(250, 1660)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P4" type="Node2D" parent="."]
+position = Vector2(470, 1460)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P5" type="Node2D" parent="."]
+position = Vector2(250, 1260)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P6" type="Node2D" parent="."]
+position = Vector2(470, 1060)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P7" type="Node2D" parent="."]
+position = Vector2(250, 860)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P8" type="Node2D" parent="."]
+position = Vector2(470, 660)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P9" type="Node2D" parent="."]
+position = Vector2(250, 460)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P10" type="Node2D" parent="."]
+position = Vector2(470, 260)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="Down" type="Node2D" parent="."]
+position = Vector2(470, 1820)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_mid"
+target_spawn = "from_trunk_high"
+
+[node name="Up" type="Node2D" parent="."]
+position = Vector2(360, 220)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_upper"
+target_spawn = "from_trunk_high"
+
+[node name="Branch" type="Node2D" parent="."]
+position = Vector2(620, 1020)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_twig_contour"
+target_spawn = "from_trunk_high"
+
+[node name="from_mid" type="Marker2D" parent="."]
+position = Vector2(390, 1838)
+
+[node name="from_upper" type="Marker2D" parent="."]
+position = Vector2(280, 238)
+
+[node name="from_twig_contour" type="Marker2D" parent="."]
+position = Vector2(540, 1038)
+
+[node name="Scenery" type="Node2D" parent="."]
+position = Vector2(360, 2160)
+script = ExtResource("4_scen")
+recipe = 1
+grid_cols = 60
+grid_rows = 120
+cell_size = Vector2(12, 18)

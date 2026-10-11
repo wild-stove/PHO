@@ -1,0 +1,79 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+
+[node name="TrunkMid" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv0_trunk_mid"
+default_spawn = "from_root"
+
+[node name="P1" type="Node2D" parent="."]
+position = Vector2(470, 1720)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P2" type="Node2D" parent="."]
+position = Vector2(250, 1520)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P3" type="Node2D" parent="."]
+position = Vector2(470, 1320)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P4" type="Node2D" parent="."]
+position = Vector2(250, 1120)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P5" type="Node2D" parent="."]
+position = Vector2(470, 920)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P6" type="Node2D" parent="."]
+position = Vector2(250, 720)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P7" type="Node2D" parent="."]
+position = Vector2(470, 520)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="P8" type="Node2D" parent="."]
+position = Vector2(250, 320)
+script = ExtResource("2_rect")
+size = Vector2(500, 40)
+
+[node name="Down" type="Node2D" parent="."]
+position = Vector2(250, 1480)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_lower"
+target_spawn = "from_trunk_mid"
+
+[node name="Up" type="Node2D" parent="."]
+position = Vector2(470, 280)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_mid"
+target_spawn = "from_trunk_mid"
+
+[node name="from_lower" type="Marker2D" parent="."]
+position = Vector2(330, 1498)
+
+[node name="from_mid" type="Marker2D" parent="."]
+position = Vector2(390, 298)
+
+[node name="Scenery" type="Node2D" parent="."]
+position = Vector2(360, 1800)
+script = ExtResource("4_scen")
+recipe = 1
+grid_cols = 60
+grid_rows = 100
+cell_size = Vector2(12, 18)

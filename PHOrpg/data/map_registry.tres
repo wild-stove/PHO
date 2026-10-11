@@ -1,14 +1,10 @@
-[gd_resource type="Resource" script_class="MapRegistry" format=3 uid="uid://b2jbouxkwlrex"]
+[gd_resource type="Resource" script_class="MapRegistry" load_steps=2 format=3]
 
-[ext_resource type="Script" uid="uid://dkrlqfxyxac0i" path="res://overworld/map_registry.gd" id="1_mapreg"]
+[ext_resource type="Script" path="res://overworld/map_registry.gd" id="1_mapreg"]
 
 [resource]
 script = ExtResource("1_mapreg")
 entries = {
-"lv0_lower": {
-"scene": "res://maps/tree_lower.tscn",
-"spawn": "from_root"
-},
 "lv0_root": {
 "scene": "res://maps/tree_root.tscn",
 "spawn": "start"
@@ -16,5 +12,57 @@ entries = {
 "lv0_trunk_low": {
 "scene": "res://maps/trunk_low.tscn",
 "spawn": "from_root"
+},
+"lv0_lower": {
+"scene": "res://maps/tree_lower.tscn",
+"spawn": "from_root"
+},
+"lv0_trunk_mid": {
+"scene": "res://maps/trunk_mid.tscn",
+"spawn": "from_root"
+},
+"lv0_mid": {
+"scene": "res://maps/mid.tscn",
+"spawn": "from_root"
+},
+"lv0_trunk_high": {
+"scene": "res://maps/trunk_high.tscn",
+"spawn": "from_root"
+},
+"lv0_upper": {
+"scene": "res://maps/upper.tscn",
+"spawn": "from_root"
+},
+"lv0_twig_matrix": {
+"scene": "res://maps/twig_matrix.tscn",
+"spawn": "from_trunk"
+},
+"lv0_twig_grad": {
+"scene": "res://maps/twig_grad.tscn",
+"spawn": "from_trunk"
+},
+"lv0_twig_epsdelta": {
+"scene": "res://maps/twig_epsdelta.tscn",
+"spawn": "from_trunk"
+},
+"lv0_twig_contour": {
+"scene": "res://maps/twig_contour.tscn",
+"spawn": "from_trunk"
+},
+"lv0_branch_matrix": {
+"scene": "res://maps/branch_matrix.tscn",
+"spawn": "from_twig"
+},
+"lv0_branch_grad": {
+"scene": "res://maps/branch_grad.tscn",
+"spawn": "from_twig"
+},
+"lv0_branch_epsdelta": {
+"scene": "res://maps/branch_epsdelta.tscn",
+"spawn": "from_twig"
+},
+"lv0_branch_contour": {
+"scene": "res://maps/branch_contour.tscn",
+"spawn": "from_twig"
 }
 }

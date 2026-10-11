@@ -1,0 +1,48 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
+[ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc0"]
+
+[node name="BranchGrad" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv0_branch_grad"
+default_spawn = "from_twig"
+
+[node name="P1" type="Node2D" parent="."]
+position = Vector2(450, 440)
+script = ExtResource("2_rect")
+size = Vector2(900, 80)
+
+[node name="Back" type="Node2D" parent="."]
+position = Vector2(140, 380)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_twig_grad"
+target_spawn = "from_branch"
+
+[node name="from_twig" type="Marker2D" parent="."]
+position = Vector2(220, 382)
+
+[node name="Battle" type="Node2D" parent="."]
+position = Vector2(640, 382)
+script = ExtResource("5_battle")
+definition = ExtResource("7_npc0")
+size = Vector2(80, 140)
+
+[node name="Save" type="Node2D" parent="."]
+position = Vector2(400, 382)
+script = ExtResource("6_save")
+size = Vector2(60, 130)
+
+[node name="Scenery" type="Node2D" parent="."]
+position = Vector2(450, 720)
+script = ExtResource("4_scen")
+recipe = 6
+grid_cols = 75
+grid_rows = 40
+cell_size = Vector2(12, 18)

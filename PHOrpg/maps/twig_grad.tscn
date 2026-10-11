@@ -1,0 +1,44 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+
+[node name="TwigGrad" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv0_twig_grad"
+default_spawn = "from_trunk"
+
+[node name="P1" type="Node2D" parent="."]
+position = Vector2(700, 440)
+script = ExtResource("2_rect")
+size = Vector2(1400, 80)
+
+[node name="Back" type="Node2D" parent="."]
+position = Vector2(120, 380)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_lower"
+target_spawn = "from_twig_grad"
+
+[node name="End" type="Node2D" parent="."]
+position = Vector2(1280, 380)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_branch_grad"
+target_spawn = "from_twig_grad"
+
+[node name="from_trunk" type="Marker2D" parent="."]
+position = Vector2(200, 382)
+
+[node name="from_branch" type="Marker2D" parent="."]
+position = Vector2(1200, 382)
+
+[node name="Scenery" type="Node2D" parent="."]
+position = Vector2(700, 720)
+script = ExtResource("4_scen")
+recipe = 5
+grid_cols = 117
+grid_rows = 40
+cell_size = Vector2(12, 18)

@@ -1,0 +1,85 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
+[ext_resource type="Resource" path="res://data/npc/int_face.tres" id="7_npc0"]
+
+[node name="Upper" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv0_upper"
+default_spawn = "from_root"
+
+[node name="P1" type="Node2D" parent="."]
+position = Vector2(240, 1300)
+script = ExtResource("2_rect")
+size = Vector2(320, 40)
+
+[node name="P2" type="Node2D" parent="."]
+position = Vector2(560, 1120)
+script = ExtResource("2_rect")
+size = Vector2(320, 40)
+
+[node name="P3" type="Node2D" parent="."]
+position = Vector2(900, 940)
+script = ExtResource("2_rect")
+size = Vector2(320, 40)
+
+[node name="P4" type="Node2D" parent="."]
+position = Vector2(1220, 800)
+script = ExtResource("2_rect")
+size = Vector2(320, 40)
+
+[node name="P5" type="Node2D" parent="."]
+position = Vector2(900, 620)
+script = ExtResource("2_rect")
+size = Vector2(320, 40)
+
+[node name="P6" type="Node2D" parent="."]
+position = Vector2(560, 460)
+script = ExtResource("2_rect")
+size = Vector2(320, 40)
+
+[node name="P7" type="Node2D" parent="."]
+position = Vector2(800, 300)
+script = ExtResource("2_rect")
+size = Vector2(400, 40)
+
+[node name="Down" type="Node2D" parent="."]
+position = Vector2(240, 1260)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "lv0_trunk_high"
+target_spawn = "from_upper"
+
+[node name="Exit" type="Node2D" parent="."]
+position = Vector2(800, 190)
+script = ExtResource("3_portal")
+size = Vector2(80, 80)
+target_map = "140"
+target_spawn = "140"
+
+[node name="from_trunk_high" type="Marker2D" parent="."]
+position = Vector2(160, 1278)
+
+[node name="BattleFinal" type="Node2D" parent="."]
+position = Vector2(1220, 760)
+script = ExtResource("5_battle")
+definition = ExtResource("7_npc0")
+size = Vector2(80, 140)
+
+[node name="SaveUpper" type="Node2D" parent="."]
+position = Vector2(900, 860)
+script = ExtResource("6_save")
+size = Vector2(60, 130)
+
+[node name="Scenery" type="Node2D" parent="."]
+position = Vector2(800, 1440)
+script = ExtResource("4_scen")
+recipe = 4
+grid_cols = 133
+grid_rows = 80
+cell_size = Vector2(12, 18)
