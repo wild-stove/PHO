@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://bsdk21j44glp7"]
+
+[ext_resource type="Script" uid="uid://bao77bj7itxyu" path="res://overworld/map_root.gd" id="1_uyq8j"]
+[ext_resource type="Script" uid="uid://d0338xtp2171d" path="res://overworld/portal.gd" id="2_co32y"]
+[ext_resource type="Resource" uid="uid://bwaiipgw166ug" path="res://data/model_side.tres" id="2_tb1nq"]
+[ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="4_22l8v"]
+[ext_resource type="Script" uid="uid://dg5jfv72c25c8" path="res://overworld/tree_scenery.gd" id="5_bt661"]
+[ext_resource type="Script" uid="uid://oaygqhukbrdb" path="res://overworld/vanishing_field.gd" id="6_bt661"]
+[ext_resource type="Script" uid="uid://c5ja46deyep5b" path="res://battle/battle_trigger.gd" id="7_te6qw"]
+[ext_resource type="Resource" uid="uid://cba0u6bnr70qg" path="res://data/npc/int_face.tres" id="8_whp1m"]
+[ext_resource type="Script" uid="uid://vyj0748p40y7" path="res://overworld/save_point.gd" id="9_whp1m"]
+
+[node name="TreeRoot" type="Node2D" unique_id=1424500136]
+script = ExtResource("1_uyq8j")
+map_id = "lv0_root"
+movement_model = ExtResource("2_tb1nq")
+transition_duration = 0.35
+
+[node name="start" type="Marker2D" parent="." unique_id=1113330856]
+position = Vector2(160, 320)
+
+[node name="from_lower" type="Marker2D" parent="." unique_id=1261009860]
+position = Vector2(1100, 320)
+
+[node name="Up" type="Node2D" parent="." unique_id=1228997650]
+position = Vector2(1180, 340)
+script = ExtResource("2_co32y")
+target_map = "lv0_lower"
+target_spawn = "from_root"
+size = Vector2(40, 80)
+
+[node name="SolidGround" type="Node2D" parent="." unique_id=1579111199]
+position = Vector2(600, 440)
+script = ExtResource("4_22l8v")
+size = Vector2(1800, 80)
+
+[node name="LedgeA" type="Node2D" parent="." unique_id=2042848045]
+position = Vector2(330, 330)
+script = ExtResource("4_22l8v")
+size = Vector2(180, 20)
+
+[node name="LedgeB" type="Node2D" parent="." unique_id=17220261]
+position = Vector2(760, 250)
+script = ExtResource("4_22l8v")
+size = Vector2(180, 20)
+
+[node name="Tree" type="Node2D" parent="." unique_id=478912142]
+position = Vector2(600, 400)
+script = ExtResource("5_bt661")
+cell_size = Vector2(16, 20)
+
+[node name="Field" type="Node2D" parent="." unique_id=17574760]
+script = ExtResource("6_bt661")
+
+[node name="IntFaceBattle" type="Node2D" parent="." unique_id=619016492]
+position = Vector2(400, 382)
+script = ExtResource("7_te6qw")
+definition = ExtResource("8_whp1m")
+size = Vector2(70, 140)
+
+[node name="SavePointBeforeIntFace" type="Node2D" parent="." unique_id=691341837]
+position = Vector2(300, 382)
+script = ExtResource("9_whp1m")
+size = Vector2(60, 130)

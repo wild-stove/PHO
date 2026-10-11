@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://xkvpq75ptp6i"]
+
+[ext_resource type="Script" uid="uid://bibddabd08nmu" path="res://glyph/glyph_lab.gd" id="1_7v1bb"]
+
+[node name="GlyphLab" type="Node2D" unique_id=404487561]
+script = ExtResource("1_7v1bb")

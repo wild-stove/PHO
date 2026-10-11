@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MapRegistry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_registry.gd" id="1_mapreg"]
+
+[resource]
+script = ExtResource("1_mapreg")
+entries = {
+"lv0_root": {
+"scene": "res://maps/tree_root.tscn",
+"spawn": "start"
+},
+"lv0_lower": {
+"scene": "res://maps/tree_lower.tscn",
+"spawn": "from_root"
+}
+}

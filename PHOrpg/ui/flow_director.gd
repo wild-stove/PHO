@@ -1,0 +1,242 @@
+class_name FlowDirector
+extends Node
+## 游戏流程导演（§2.10）：主界面 -> 片头 -> 游戏 -> 死亡演出 -> 存档选择。
+##
+## 它不认识地图、不认识战斗规则，只认识「现在该显示哪个界面」和「Progress 里有什么」。
+## 这样流程改动不会渗进战斗层或地图层。
+
+enum Phase { MENU, INTRO, PLAYING, DEATH, SAVE_SELECT }
+
+## 进游戏时要显示 / 隐藏的层
+const GAME_LAYERS := ["MapLayer", "EntityLayer", "DebugOverlay"]
+
+@export var main_menu: MainMenu
+@export var save_select: SaveSelect
+@export var cutscene: Cutscene
+@export var battle_layer: BattleLayer
+@export var confirm_dialog: ConfirmDialog
+@export var game_root: Node
+
+var phase: int = Phase.MENU
+## 进游戏时要冻结 / 解冻的层（主界面与确认框都是模态）
+var world_layers: Array[Node] = []
+var _gate := InputGate.new()
+## 上一帧的模式栈顶。用来识别「这一帧有窗口刚打开 / 关闭」——
+## 那种情况下同一次 Esc 按键不能被当成新输入，否则"关掉一个窗口"会立刻"弹出另一个"。
+var _last_top: int = -1
+
+func _ready() -> void:
+	_resolve()
+	_connect_all()
+	show_main_menu()
+
+func _resolve() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	if game_root == null:
+		game_root = host
+	if main_menu == null:
+		main_menu = host.get_node_or_null("UILayer/MainMenu") as MainMenu
+	if save_select == null:
+		save_select = host.get_node_or_null("UILayer/SaveSelect") as SaveSelect
+	if cutscene == null:
+		cutscene = host.get_node_or_null("Cutscene") as Cutscene
+	if battle_layer == null:
+		battle_layer = host.get_node_or_null("BattleLayer") as BattleLayer
+	if confirm_dialog == null:
+		confirm_dialog = host.get_node_or_null("UILayer/ConfirmDialog") as ConfirmDialog
+	if world_layers.is_empty():
+		for n in ["MapLayer", "EntityLayer"]:
+			var node := host.get_node_or_null(n)
+			if node != null:
+				world_layers.append(node)
+
+func _connect_all() -> void:
+	if main_menu != null:
+		main_menu.new_game_requested.connect(_on_new_game)
+		main_menu.continue_requested.connect(_on_continue)
+		main_menu.load_requested.connect(show_save_select)
+		main_menu.quit_requested.connect(_on_quit)
+	if save_select != null:
+		save_select.slot_chosen.connect(_on_slot_chosen)
+		save_select.cancelled.connect(show_main_menu)
+	if cutscene != null:
+		cutscene.finished.connect(_on_cutscene_finished)
+	if battle_layer != null:
+		battle_layer.battle_finished.connect(_on_battle_finished)
+	if confirm_dialog != null:
+		confirm_dialog.confirmed.connect(_on_exit_confirmed)
+		confirm_dialog.declined.connect(close_confirm)
+
+# ---------------------------------------------------------------- Esc 退出确认
+
+func _process(_delta: float) -> void:
+	var top := GameState.top()
+	# 有窗口刚开或刚关的那一帧不吃 Esc —— 见 _last_top 的说明
+	var top_just_changed := top != _last_top
+	_last_top = top
+
+	# 闸门**每帧都推**，这样「按键是否按着」始终跟真实一致
+	var edge := _gate.pressed_edge("cancel")
+
+	if top_just_changed:
+		return
+	# 只在探索中响应：主界面 / 存档窗口顶部是 MENU；战斗顶部是 BATTLE，Esc 归战斗菜单用
+	if not (phase == Phase.PLAYING and top == GameState.Mode.OVERWORLD):
+		return
+	if edge:
+		show_confirm()
+
+## 弹出「是否退出到主界面」
+func show_confirm() -> void:
+	if confirm_dialog == null:
+		return
+	if confirm_dialog.visible:
+		return
+	set_world_frozen(true)
+	if not GameState.has_mode(GameState.Mode.MENU):
+		GameState.push_mode(GameState.Mode.MENU)
+	confirm_dialog.open_with("确定要退出到主界面吗？")
+
+func close_confirm() -> void:
+	if confirm_dialog != null:
+		confirm_dialog.visible = false
+	# 从确认框直接回主界面时不要解冻（主界面自己会保持冻结）
+	if phase == Phase.PLAYING:
+		set_world_frozen(false)
+	if GameState.has_mode(GameState.Mode.MENU):
+		GameState.pop_mode()
+
+func _on_exit_confirmed() -> void:
+	close_confirm()
+	show_main_menu()
+
+## 主界面 / 确认框是模态：冻结地图与玩家
+func set_world_frozen(frozen: bool) -> void:
+	for n in world_layers:
+		if n == null:
+			continue
+		n.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+
+# ---------------------------------------------------------------- 界面切换
+
+func set_game_visible(v: bool) -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	for n in GAME_LAYERS:
+		var node := host.get_node_or_null(n)
+		if node is CanvasItem:
+			(node as CanvasItem).visible = v
+
+func _enter_menu_mode() -> void:
+	if not GameState.has_mode(GameState.Mode.MENU):
+		GameState.push_mode(GameState.Mode.MENU)
+
+func show_main_menu() -> void:
+	phase = Phase.MENU
+	set_game_visible(false)
+	set_world_frozen(true)
+	if save_select != null:
+		save_select.visible = false
+	if main_menu != null:
+		main_menu.open()
+	_enter_menu_mode()
+
+func show_save_select() -> void:
+	phase = Phase.SAVE_SELECT
+	set_game_visible(false)
+	if main_menu != null:
+		main_menu.visible = false
+	if save_select != null:
+		save_select.refresh()
+	_enter_menu_mode()
+
+# ---------------------------------------------------------------- 菜单动作
+
+func _on_new_game() -> void:
+	Progress.reset_run()
+	_play_intro()
+
+func _on_continue() -> void:
+	var slot := newest_slot()
+	if slot < 0 or not Progress.load_game(slot):
+		show_main_menu()
+		return
+	start_game()
+
+func _on_slot_chosen(slot: int) -> void:
+	if not Progress.load_game(slot):
+		return
+	start_game()
+
+func _on_quit() -> void:
+	get_tree().quit()
+
+## 最新（时间戳最大）的存档槽；没有则 -1。
+func newest_slot() -> int:
+	var best := -1
+	var best_time := ""
+	for i in range(Progress.SLOT_COUNT):
+		var s := Progress.slot_summary(i)
+		if not bool(s["exists"]):
+			continue
+		var t := String(s["saved_at"])
+		if best < 0 or t > best_time:
+			best = i
+			best_time = t
+	return best
+
+# ---------------------------------------------------------------- 演出
+
+func _play_intro() -> void:
+	phase = Phase.INTRO
+	if main_menu != null:
+		main_menu.visible = false
+	if save_select != null:
+		save_select.visible = false
+	set_game_visible(false)
+	if cutscene == null:
+		start_game()
+		return
+	cutscene.play(CutsceneLibrary.intro_frames(), CutsceneLibrary.SECONDS_PER_FRAME)
+
+func play_death() -> void:
+	phase = Phase.DEATH
+	if cutscene == null:
+		show_save_select()
+		return
+	cutscene.play(CutsceneLibrary.death_frames(), CutsceneLibrary.SECONDS_PER_FRAME)
+
+func _on_cutscene_finished() -> void:
+	match phase:
+		Phase.INTRO:
+			start_game()
+		Phase.DEATH:
+			show_save_select()
+		_:
+			pass
+
+# ---------------------------------------------------------------- 进游戏
+
+func start_game() -> void:
+	phase = Phase.PLAYING
+	if main_menu != null:
+		main_menu.visible = false
+	if save_select != null:
+		save_select.visible = false
+	set_game_visible(true)
+	set_world_frozen(false)
+	if GameState.has_mode(GameState.Mode.MENU):
+		GameState.pop_mode()
+	if game_root != null and game_root.has_method("start_game"):
+		game_root.call("start_game")
+
+# ---------------------------------------------------------------- 战斗结果
+
+func _on_battle_finished(reason: int) -> void:
+	if reason != BattleSession.Reason.PLAYER_DEFEATED:
+		return
+	set_game_visible(false)
+	play_death()

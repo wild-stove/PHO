@@ -1,0 +1,22 @@
+# ---- 编辑器本体（172MB，可重新下载，绝不入库）----
+Godot/
+
+# ---- Godot 缓存（PHOrpg/.gitignore 里也有一份，这里再兜一层）----
+.godot/
+*.translation
+
+# ---- 导出产物 ----
+export/
+build/
+*.pck
+*.zip
+
+# ---- 备份不是源码 ----
+_backup/
+
+# ---- 操作系统 / 编辑器杂物 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~

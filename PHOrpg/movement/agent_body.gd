@@ -1,0 +1,90 @@
+class_name AgentBody
+extends Node2D
+## 2D 运动体：只做积分与 AABB 碰撞，**不认识侧视还是俯视**。
+##
+## 两个外部输入决定它的行为：
+##   - MovementResolver 给 gravity / drag / vertical_blend（决定侧视还是俯视）
+##   - ColliderSet 给碰撞（决定有没有地面）
+## 所以"过渡到俯视"在这里只是数据变化，不是分支代码。
+
+@export var base_model: MovementModel
+
+var resolver: MovementResolver
+## 由地图在切图时注入
+var collider_set: ColliderSet = null
+var half_extent: Vector2 = Vector2(7.0, 18.0)
+
+var velocity: Vector2 = Vector2.ZERO
+var is_on_floor: bool = false
+var on_ceiling: bool = false
+var facing: int = 1
+var want_jump: bool = false
+
+func _ready() -> void:
+	if resolver == null:
+		resolver = MovementResolver.new(base_model if base_model != null else MovementModel.side_default())
+
+func jump() -> void:
+	want_jump = true
+
+## 每帧调用一次。input: x = 水平输入, y = 竖直输入，各自 -1..1。
+func integrate(delta: float, input: Vector2) -> void:
+	if resolver == null:
+		resolver = MovementResolver.new(MovementModel.side_default())
+	resolver.advance(delta)
+
+	var s := resolver.sample(global_position)
+	var model: MovementModel = s.model
+	var g: Vector2 = s.gravity
+	var k: Mat2 = s.drag
+	var w: float = s.vertical_blend
+
+	# 侧视看地形；俯视没有"地面"概念，一律按有支撑处理（否则停下只能靠阻力）
+	var has_ground: bool = is_on_floor or w >= 1.0
+	var control: float = 1.0 if has_ground else model.air_control
+
+	# ---- 水平轴：有输入才加速；无输入时只有落地才摩擦，空中保持惯性 ----
+	if not is_zero_approx(input.x):
+		velocity.x = move_toward(velocity.x, signf(input.x) * model.max_speed, model.accel * control * delta)
+	elif has_ground:
+		velocity.x = move_toward(velocity.x, 0.0, model.ground_friction * model.max_speed * delta)
+
+	# ---- 竖直轴：w 在"重力主导"与"输入主导"之间连续插值 ----
+	if w > 0.0 and not is_zero_approx(input.y):
+		velocity.y = move_toward(velocity.y, signf(input.y) * model.max_speed, model.accel * delta * w)
+	elif w >= 1.0:
+		velocity.y = move_toward(velocity.y, 0.0, model.ground_friction * model.max_speed * delta)
+	if w < 1.0 and want_jump and is_on_floor:
+		velocity.y = -model.jump_speed * (1.0 - w)
+	want_jump = false
+
+	# ---- 外力（重力按 (1-w) 衰减）+ 张量阻力，两模式共用 ----
+	velocity += g * (1.0 - w) * delta
+	if w < 1.0:
+		velocity.y = clampf(velocity.y, -model.max_fall_speed, model.max_fall_speed)
+	velocity = k.exp_decay(delta).mul(velocity)
+
+	# ---- 位移 + 碰撞 ----
+	var res := move_with_collision(velocity * delta)
+	global_position = res.position
+	if bool(res.blocked_x):
+		velocity.x = 0.0
+	if bool(res.blocked_y):
+		velocity.y = 0.0
+	is_on_floor = bool(res.on_floor)
+	on_ceiling = bool(res.on_ceiling)
+
+	if not is_zero_approx(input.x):
+		facing = 1 if input.x > 0.0 else -1
+
+## 碰撞接缝：没有 collider_set 时就是"直接位移"。
+func move_with_collision(desired: Vector2) -> Dictionary:
+	if collider_set == null or collider_set.is_empty():
+		return {
+			"position": global_position + desired,
+			"blocked_x": false,
+			"blocked_y": false,
+			"on_floor": false,
+			"on_ceiling": false,
+		}
+	return collider_set.move_and_collide(global_position, half_extent, desired)

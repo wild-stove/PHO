@@ -1,0 +1,192 @@
+extends Node
+## 全局进度 —— 跨关卡持久化的唯一数据源。
+##
+## 只存"事实"（理解过谁、收集了什么、累积了什么权重、地图里发生过什么），
+## 不存"表现"（台词、动画、UI 状态）。表现层从事实推导。
+##
+## 存档分槽位（见 §2.10）：主界面的「读取存档」和死亡后的「回到存档选择」都用它。
+## 槽位只服务于「战斗密集时的玩家状态」（Lv1-修正 第 8 条），不做别的事。
+
+const SAVE_DIR := "user://saves"
+const SLOT_COUNT := 3
+
+# ------------------------------------------------ 持久事实（入档）
+
+var understood: Dictionary = {}                 # npc_id -> true
+var collected_functions: Array[String] = []     # 已收集的函数碎片名
+var reach: Dictionary = {}                      # 通用计数器 key -> int
+var ending_weights: Dictionary = {}             # 结局权重累积（最终A/B/C）
+
+## 地图内节点的状态：map_id -> { state_id -> Dictionary }
+var map_states: Dictionary = {}
+## 玩家当前所在地图与落点，读档回到原位
+var last_map: String = ""
+var last_spawn: String = ""
+## 存档那一刻玩家的精确位置。读档要回到原位，而不是回到 spawn 点。
+var last_pos: Vector2 = Vector2.ZERO
+var has_last_pos: bool = false
+
+## 最近一次存 / 读的槽位；-1 = 还没选过
+var current_slot: int = -1
+
+# ------------------------------------------------ 战斗内临时值（不入档）
+
+var understanding: float = 0.0                  # u：当前战斗的理解进度 0~1
+
+func reset_run() -> void:
+	understood.clear()
+	collected_functions.clear()
+	reach.clear()
+	ending_weights.clear()
+	map_states.clear()
+	last_map = ""
+	last_spawn = ""
+	last_pos = Vector2.ZERO
+	has_last_pos = false
+	understanding = 0.0
+	current_slot = -1
+
+# ------------------------------------------------ 理解
+
+func mark_understood(npc_id: String) -> void:
+	understood[npc_id] = true
+
+func is_understood(npc_id: String) -> bool:
+	return understood.has(npc_id)
+
+# ------------------------------------------------ 函数库
+
+func add_function(fn_name: String) -> bool:
+	if collected_functions.has(fn_name):
+		return false
+	collected_functions.append(fn_name)
+	return true
+
+func has_function(fn_name: String) -> bool:
+	return collected_functions.has(fn_name)
+
+# ------------------------------------------------ 权重与计数
+
+func add_weight(key: String, amount: float) -> void:
+	ending_weights[key] = float(ending_weights.get(key, 0.0)) + amount
+
+func weight(key: String) -> float:
+	return float(ending_weights.get(key, 0.0))
+
+func bump(counter: String, amount: int = 1) -> int:
+	var v := int(reach.get(counter, 0)) + amount
+	reach[counter] = v
+	return v
+
+func count(counter: String) -> int:
+	return int(reach.get(counter, 0))
+
+# ------------------------------------------------ 地图状态
+
+func set_map_state(map_id: String, data: Dictionary) -> void:
+	if data.is_empty():
+		map_states.erase(map_id)
+	else:
+		map_states[map_id] = data
+
+func map_state(map_id: String) -> Dictionary:
+	return map_states.get(map_id, {})
+
+# ------------------------------------------------ 序列化
+
+func to_dict() -> Dictionary:
+	return {
+		"understood": understood.duplicate(true),
+		"collected_functions": collected_functions.duplicate(),
+		"reach": reach.duplicate(true),
+		"ending_weights": ending_weights.duplicate(true),
+		"map_states": map_states.duplicate(true),
+		"last_map": last_map,
+		"last_spawn": last_spawn,
+		"last_pos": last_pos,
+		"has_last_pos": has_last_pos,
+	}
+
+func apply_dict(d: Dictionary) -> void:
+	reset_run()
+	understood = (d.get("understood", {}) as Dictionary).duplicate(true)
+	collected_functions.assign(d.get("collected_functions", []))
+	reach = (d.get("reach", {}) as Dictionary).duplicate(true)
+	ending_weights = (d.get("ending_weights", {}) as Dictionary).duplicate(true)
+	map_states = (d.get("map_states", {}) as Dictionary).duplicate(true)
+	last_map = String(d.get("last_map", ""))
+	last_spawn = String(d.get("last_spawn", ""))
+	last_pos = d.get("last_pos", Vector2.ZERO)
+	has_last_pos = bool(d.get("has_last_pos", false))
+
+# ------------------------------------------------ 槽位
+
+func slot_path(slot: int) -> String:
+	return "%s/slot_%d.cfg" % [SAVE_DIR, slot]
+
+func ensure_dir() -> void:
+	if not DirAccess.dir_exists_absolute(SAVE_DIR):
+		DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+
+## slot < 0 表示"任意一个槽位有存档就算有"。
+func has_save(slot: int = -1) -> bool:
+	if slot >= 0:
+		return FileAccess.file_exists(slot_path(slot))
+	for i in range(SLOT_COUNT):
+		if FileAccess.file_exists(slot_path(i)):
+			return true
+	return false
+
+## 给「存档选择」界面用的摘要。不存在时 exists = false。
+func slot_summary(slot: int) -> Dictionary:
+	var info := {"slot": slot, "exists": false, "map": "", "understood": 0, "functions": 0, "saved_at": ""}
+	var path := slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return info
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return info
+	var d: Dictionary = cfg.get_value("progress", "data", {})
+	info["exists"] = true
+	info["map"] = String(d.get("last_map", ""))
+	info["understood"] = (d.get("understood", {}) as Dictionary).size()
+	info["functions"] = (d.get("collected_functions", []) as Array).size()
+	info["saved_at"] = String(cfg.get_value("meta", "saved_at", ""))
+	return info
+
+func slot_summaries() -> Array:
+	var out: Array = []
+	for i in range(SLOT_COUNT):
+		out.append(slot_summary(i))
+	return out
+
+func save_game(slot: int = 0) -> bool:
+	ensure_dir()
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "data", to_dict())
+	cfg.set_value("meta", "saved_at", Time.get_datetime_string_from_system(false, true))
+	cfg.set_value("meta", "version", 1)
+	var err := cfg.save(slot_path(slot))
+	if err != OK:
+		push_error("Progress.save_game 失败: %d" % err)
+		return false
+	current_slot = slot
+	return true
+
+func load_game(slot: int = 0) -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(slot_path(slot)) != OK:
+		return false
+	apply_dict(cfg.get_value("progress", "data", {}))
+	current_slot = slot
+	return true
+
+func delete_save(slot: int) -> bool:
+	var path := slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.remove_absolute(path) == OK
+
+## 走到存档点时调用：写当前槽位；还没有槽位就写 0 号。
+func save_here() -> bool:
+	return save_game(current_slot if current_slot >= 0 else 0)

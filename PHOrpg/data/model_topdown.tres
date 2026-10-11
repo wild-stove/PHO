@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MovementModel" format=3 uid="uid://cpliuguqna12v"]
+
+[ext_resource type="Script" uid="uid://cps8cxmp4ogov" path="res://movement/movement_model.gd" id="1_model"]
+[ext_resource type="Script" uid="uid://cmpupnsdbjadc" path="res://movement/vector_field.gd" id="2_vf"]
+[ext_resource type="Script" uid="uid://db4chy3b0w4fw" path="res://movement/tensor_field.gd" id="3_tf"]
+
+[sub_resource type="Resource" id="ZeroTensor"]
+script = ExtResource("3_tf")
+
+[sub_resource type="Resource" id="ZeroField"]
+script = ExtResource("2_vf")
+
+[resource]
+script = ExtResource("1_model")
+model_id = "topdown_placeholder"
+vertical_mode = 1
+gravity_field = SubResource("ZeroField")
+drag_field = SubResource("ZeroTensor")
+accel = 1600.0
+max_speed = 280.0
+ground_friction = 14.0

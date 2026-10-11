@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NPCDefinition" format=3 uid="uid://cba0u6bnr70qg"]
+
+[ext_resource type="Script" uid="uid://88bln8sidqmm" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://cylwlfevkge4t" path="res://battle/battle_phase.gd" id="1_fihfm"]
+[ext_resource type="Script" uid="uid://bi8rrycr2j6u7" path="res://battle/understanding_rule.gd" id="2_rule"]
+
+[sub_resource type="Resource" id="Rule"]
+script = ExtResource("2_rule")
+min_understanding = 0.2
+
+[resource]
+script = ExtResource("1_def")
+id = "int_face"
+display_name = "∫"
+attack_sequence = Array[String](["confirm", "confirm", "interact"])
+ponder_options = Array[String](["（沉默）", "累积"])
+ponder_correct = 1
+intro_lines = Array[String](["我负责累积。"])
+ponder_lines = Array[String](["你懂了。"])
+outro_lines = Array[String](["你懂了。"])
+understand_rule = SubResource("Rule")

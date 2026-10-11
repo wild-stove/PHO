@@ -1,0 +1,208 @@
+@tool
+extends McpTestSuite
+## M3 修正批测试：暴算时序小游戏、寻思对话选择、回忆物品、托拽夹取。
+
+func suite_name() -> String:
+	return "actions"
+
+func _def() -> NPCDefinition:
+	var d := NPCDefinition.new()
+	d.id = "int_face"
+	d.display_name = "∫"
+	d.max_hp = 1.0
+	d.attack_damage = 1.0
+	d.ponder_step = 0.2
+	d.ponder_options = ["错", "对"]
+	d.ponder_correct = 1
+	d.attack_sequence = ["confirm", "move_up"]
+	d.attack_beat = 0.75
+	d.attack_window = 0.25
+	d.ponder_lines = ["你懂了。"]
+	d.outro_lines = ["你懂了。"]
+	var r := UnderstandingRule.new()
+	r.min_understanding = 0.2
+	d.understand_rule = r
+	return d
+
+func _session() -> BattleSession:
+	var s := BattleSession.new(_def(), [Vector2(50.0, 0.0), Vector2(120.0, 0.0)])
+	s.start()
+	return s
+
+func _menu(s: BattleSession) -> WindowsMenu:
+	var m := track(WindowsMenu.new()) as WindowsMenu
+	m.open(s)
+	return m
+
+# ---------------------------------------------------------------- 行动结果
+
+func test_attack_damage_scales_with_accuracy() -> void:
+	var s := _session()
+	s.enemy.definition.max_hp = 10.0
+	s.enemy.reset()
+	var out := s.perform(BattleSession.Action.ATTACK, {"accuracy": 0.5})
+	assert_true(absf(float(out["damage"]) - 0.5) < 0.001, "半准度应当是半伤")
+	assert_true(absf(s.enemy.hp - 9.5) < 0.001)
+	assert_false(bool(out["ended"]))
+
+func test_full_accuracy_kills_one_hp_enemy() -> void:
+	var s := _session()
+	var out := s.perform(BattleSession.Action.ATTACK, {"accuracy": 1.0})
+	assert_true(s.enemy.is_defeated())
+	assert_true(bool(out["ended"]))
+	assert_eq(int(out["reason"]), BattleSession.Reason.ENEMY_DEFEATED)
+
+func test_ponder_wrong_choice_does_not_advance() -> void:
+	var s := _session()
+	var out := s.perform(BattleSession.Action.PONDER, {"choice": 0})
+	assert_false(bool(out["correct"]))
+	assert_true(absf(s.enemy.understanding) < 0.0001, "选错不该涨理解")
+
+func test_ponder_correct_choice_advances() -> void:
+	var s := _session()
+	var out := s.perform(BattleSession.Action.PONDER, {"choice": 1})
+	assert_true(bool(out["correct"]))
+	assert_true(absf(s.enemy.understanding - 0.2) < 0.0001)
+
+func test_recall_with_function_name() -> void:
+	var s := _session()
+	s.functions = ["lim"]
+	var out := s.perform(BattleSession.Action.RECALL, {"function": "lim"})
+	assert_true(String(out["line"]).contains("lim"))
+
+# ---------------------------------------------------------------- 多层窗口
+
+func test_root_attack_enters_subpage_when_sequence_exists() -> void:
+	var m := _menu(_session())
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append([a, p]))
+	m.cursor = WindowsMenu.IDX_ATTACK
+	m.confirm_current()
+	assert_eq(m.page, WindowsMenu.Page.ATTACK, "配置了时序时应进入小游戏页")
+	assert_eq(got.size(), 0, "进入子页时不该直接出结果")
+
+func test_root_attack_resolves_directly_without_sequence() -> void:
+	var d := _def()
+	d.attack_sequence = []
+	var s := BattleSession.new(d, [Vector2(50.0, 0.0)])
+	s.start()
+	var m := _menu(s)
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append([a, p]))
+	m.cursor = WindowsMenu.IDX_ATTACK
+	m.confirm_current()
+	assert_eq(got.size(), 1, "没配置时序就直接结算")
+	assert_true(absf(float((got[0][1] as Dictionary)["accuracy"]) - 1.0) < 0.001)
+
+func test_attack_timing_scores() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.ATTACK)
+	m.advance_beat(0.75 * WindowsMenu.IDEAL)
+	var s1 := m.feed_attack_key("confirm")
+	assert_true(absf(s1 - 1.0) < 0.03, "正好打到理想点应接近满分")
+	m.advance_beat(0.75 * WindowsMenu.IDEAL)
+	var s2 := m.feed_attack_key("move_up")
+	assert_true(s2 > 0.9)
+	assert_true(m.is_attack_done())
+	assert_true(m.attack_accuracy() > 0.9)
+
+func test_attack_wrong_key_scores_zero() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.ATTACK)
+	m.advance_beat(0.75 * WindowsMenu.IDEAL)
+	assert_true(absf(m.feed_attack_key("move_up")) < 0.001, "按错键应 0 分")
+
+func test_attack_missed_beat_scores_zero() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.ATTACK)
+	m.advance_beat(0.75 * 1.3)
+	assert_true(absf(m.attack_accuracy()) < 0.001, "漏拍应 0 分")
+
+func test_ponder_page_lists_options_and_resolves() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.PONDER)
+	assert_eq(m.row_count(), 3, "两个选项 + 一行返回")
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append([a, p]))
+	m.cursor = 1
+	m.confirm_current()
+	assert_eq(got.size(), 1)
+	assert_eq(int(got[0][0]), BattleSession.Action.PONDER)
+	assert_eq(int((got[0][1] as Dictionary)["choice"]), 1)
+
+func test_recall_page_lists_functions_and_resolves() -> void:
+	var s := _session()
+	s.functions = ["lim", "i"]
+	var m := _menu(s)
+	m.set_page(WindowsMenu.Page.RECALL)
+	assert_eq(m.row_count(), 3, "两个函数 + 一行返回")
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append([a, p]))
+	m.cursor = 1
+	m.confirm_current()
+	assert_eq(String((got[0][1] as Dictionary)["function"]), "i")
+
+func test_understand_resolves_immediately() -> void:
+	var s := _session()
+	s.enemy.understanding = 0.5
+	var m := _menu(s)
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append(a))
+	m.cursor = WindowsMenu.IDX_UNDERSTAND
+	m.confirm_current()
+	assert_eq(got.size(), 1)
+	assert_eq(int(got[0]), BattleSession.Action.UNDERSTAND)
+
+func test_back_to_root_from_subpage() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.PONDER)
+	m.back_to_root()
+	assert_eq(m.page, WindowsMenu.Page.ROOT)
+
+# ---------------------------------------------------------------- 拖拽范围
+
+func test_drag_clamp_keeps_window_on_screen() -> void:
+	var m := _menu(_session())
+	var vp := Vector2(1280.0, 720.0)
+	m.position = Vector2(-99999.0, -99999.0)
+	m.clamp_to(vp)
+	assert_true(m.position.x >= WindowsMenu.KEEP_X - m.scaled_size().x - 0.001, "不能把整窗拖出左边")
+	assert_true(m.position.y >= -0.001, "标题栏不能拖出上边")
+	m.position = Vector2(99999.0, 99999.0)
+	m.clamp_to(vp)
+	assert_true(m.position.x <= vp.x - WindowsMenu.KEEP_X + 0.001, "不能把整窗拖出右边")
+	assert_true(m.position.y <= vp.y - WindowsMenu.KEEP_Y + 0.001, "标题栏不能拖出下边")
+# ---------------------------------------------------------------- 返回行 / 背包 / 缩放
+
+func test_recall_page_opens_even_with_empty_backpack() -> void:
+	var m := _menu(_session())
+	m.cursor = WindowsMenu.IDX_RECALL
+	m.confirm_current()
+	assert_eq(m.page, WindowsMenu.Page.RECALL, "空背包也必须能打开")
+	assert_eq(m.row_count(), 2, "占位行 + 返回行")
+	assert_false(m.row_enabled(0), "空背包的占位行不可选")
+	assert_true(m.row_enabled(1), "返回行永远可选")
+	assert_eq(m.row_label(0), WindowsMenu.EMPTY_LABEL)
+	assert_eq(m.row_label(1), WindowsMenu.BACK_LABEL)
+
+func test_every_subpage_has_a_back_row() -> void:
+	var m := _menu(_session())
+	for p in [WindowsMenu.Page.ATTACK, WindowsMenu.Page.PONDER, WindowsMenu.Page.RECALL]:
+		m.set_page(p)
+		var last := m.row_count() - 1
+		assert_true(m.is_back_row(last), "子页最后一行应当是返回")
+		assert_true(m.row_enabled(last))
+		assert_eq(m.row_label(last), WindowsMenu.BACK_LABEL)
+
+func test_back_row_returns_to_root() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.PONDER)
+	m.cursor = m.row_count() - 1
+	m.confirm_current()
+	assert_eq(m.page, WindowsMenu.Page.ROOT, "点返回应回到上一层")
+
+func test_menu_opens_at_three_times_scale() -> void:
+	var m := _menu(_session())
+	assert_true(absf(m.scale.x - WindowsMenu.OPEN_SCALE) < 0.001, "拾取碎片时窗口应放大三倍")
+	assert_true(absf(m.scale.y - WindowsMenu.OPEN_SCALE) < 0.001)
+	assert_true(absf(WindowsMenu.OPEN_SCALE - 3.0) < 0.001)

@@ -1,0 +1,120 @@
+[gd_scene format=3 uid="uid://c8wio1r1i6c0f"]
+
+[ext_resource type="Script" uid="uid://h525mlwatjkr" path="res://core/game_root.gd" id="1_o5qli"]
+[ext_resource type="Script" uid="uid://bmr7tgjy1hp4v" path="res://overworld/player.gd" id="2_jyhfs"]
+[ext_resource type="Script" uid="uid://8n5kgomk2dhs" path="res://overworld/map_manager.gd" id="3_tbgi4"]
+[ext_resource type="Resource" path="res://data/map_registry.tres" id="4_tefeu"]
+[ext_resource type="Script" uid="uid://wxhbyaoe12o1" path="res://overworld/debug_overlay.gd" id="5_tbgi4"]
+[ext_resource type="Script" uid="uid://161roseunqcn" path="res://battle/battle_layer.gd" id="6_eb6dy"]
+[ext_resource type="Script" uid="uid://c6bheikpccmxx" path="res://battle/arena_view.gd" id="7_trceg"]
+[ext_resource type="Script" uid="uid://cqo3w5mtwjn73" path="res://glyph/glyph_field.gd" id="8_a8y0u"]
+[ext_resource type="Script" uid="uid://clt4lxs1jbkr5" path="res://battle/battle_avatar.gd" id="9_jkv2x"]
+[ext_resource type="Script" uid="uid://b7i2ub68gxf3y" path="res://battle/bullet_emitter.gd" id="10_jbj1t"]
+[ext_resource type="Resource" path="res://data/patterns/int_face_line.tres" id="11_muem4"]
+[ext_resource type="Script" uid="uid://cuxyas7tgbwr0" path="res://battle/windows_menu.gd" id="12_dp3eg"]
+[ext_resource type="Script" uid="uid://bim6rnastsina" path="res://battle/health_panel.gd" id="13_trceg"]
+[ext_resource type="Script" uid="uid://bdfestbt3wxd5" path="res://ui/main_menu.gd" id="14_muem4"]
+[ext_resource type="Script" uid="uid://ddwm06ewskae3" path="res://ui/save_select.gd" id="15_dp3eg"]
+[ext_resource type="Script" uid="uid://do0ah7nf4xeml" path="res://ui/cutscene.gd" id="16_0ld40"]
+[ext_resource type="Script" uid="uid://ttekeeylotf8" path="res://ui/save_ui.gd" id="16_dp3eg"]
+[ext_resource type="Script" uid="uid://b3cgfsa7y1knx" path="res://ui/confirm_dialog.gd" id="17_0ld40"]
+[ext_resource type="Script" uid="uid://cn0ow4sk1v340" path="res://ui/flow_director.gd" id="17_gqmmt"]
+
+[node name="Main" type="Node2D" unique_id=1309171857]
+script = ExtResource("1_o5qli")
+
+[node name="MapLayer" type="Node2D" parent="." unique_id=1614249410]
+
+[node name="EntityLayer" type="Node2D" parent="." unique_id=155908585]
+
+[node name="Player" type="Node2D" parent="EntityLayer" unique_id=1221701949]
+script = ExtResource("2_jyhfs")
+
+[node name="Camera" type="Camera2D" parent="EntityLayer/Player" unique_id=2605914]
+position_smoothing_enabled = true
+
+[node name="Body" type="Polygon2D" parent="EntityLayer/Player" unique_id=112117134]
+color = Color(0.8862745, 0.9098039, 0.9411765, 1)
+polygon = PackedVector2Array(-7, -18, 7, -18, 7, 18, -7, 18)
+
+[node name="FadeLayer" type="CanvasLayer" parent="." unique_id=2095658276]
+
+[node name="MapManager" type="Node" parent="." unique_id=1502556545]
+script = ExtResource("3_tbgi4")
+registry = ExtResource("4_tefeu")
+
+[node name="DebugOverlay" type="Node2D" parent="." unique_id=664662233]
+script = ExtResource("5_tbgi4")
+
+[node name="BattleLayer" type="CanvasLayer" parent="." unique_id=1937893916]
+script = ExtResource("6_eb6dy")
+
+[node name="Dim" type="ColorRect" parent="BattleLayer" unique_id=2512223]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Arena" type="Node2D" parent="BattleLayer" unique_id=1385018007]
+script = ExtResource("7_trceg")
+
+[node name="Bullets" type="Node2D" parent="BattleLayer" unique_id=1543108886]
+script = ExtResource("8_a8y0u")
+
+[node name="Avatar" type="Node2D" parent="BattleLayer" unique_id=634862528]
+script = ExtResource("9_jkv2x")
+
+[node name="Emitter" type="Node2D" parent="BattleLayer" unique_id=1209689747]
+position = Vector2(1150, 370)
+script = ExtResource("10_jbj1t")
+pattern = ExtResource("11_muem4")
+
+[node name="Menu" type="Control" parent="BattleLayer" unique_id=1469862015]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("12_dp3eg")
+
+[node name="Line" type="Label" parent="BattleLayer" unique_id=725379050]
+modulate = Color(0.9098039, 0.9098039, 0.9411765, 1)
+offset_left = 200.0
+offset_top = 70.0
+offset_right = 201.0
+offset_bottom = 93.0
+
+[node name="Health" type="Control" parent="BattleLayer" unique_id=1832732556]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("13_trceg")
+
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=1029676785]
+
+[node name="MainMenu" type="Control" parent="UILayer" unique_id=594745382]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("14_muem4")
+
+[node name="SaveSelect" type="Control" parent="UILayer" unique_id=701764587]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("15_dp3eg")
+
+[node name="SaveSlotWindow" type="Control" parent="UILayer" unique_id=2100928052]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("15_dp3eg")
+mode = 1
+
+[node name="SaveUI" type="Node" parent="UILayer" unique_id=1698835654]
+script = ExtResource("16_dp3eg")
+
+[node name="ConfirmDialog" type="Control" parent="UILayer" unique_id=343651179]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("17_0ld40")
+
+[node name="Cutscene" type="CanvasLayer" parent="." unique_id=1054502517]
+script = ExtResource("16_0ld40")
+
+[node name="FlowDirector" type="Node" parent="." unique_id=548857879]
+script = ExtResource("17_gqmmt")

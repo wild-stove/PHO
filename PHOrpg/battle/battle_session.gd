@@ -1,0 +1,256 @@
+class_name BattleSession
+extends RefCounted
+## 一场战斗的全部状态与规则：血量、理解、行动碎片、四个行动、弹幕定格。
+##
+## 它不认识渲染、不认识 UI、不认识发射器 —— 只回答「谁掉血、什么时候能理解、菜单开没开」。
+##
+## 四个行动现在都是**多层窗口**：选完不是直接出结果，而是进入下一层，由那一层决定结果。
+##   - 暴算：时序小游戏 -> 准确度 -> 伤害
+##   - 寻思：对话选项 -> 选对才推进理解
+##   - 回忆：物品列表 -> 选一个使用（效果待定）
+##   - 理解：直接退出战斗
+
+signal fragment_picked(fragment: ActionFragment)
+signal menu_opened()
+signal menu_closed()
+signal frozen_changed(frozen: bool)
+signal player_damaged(amount: float, remaining: float)
+signal player_defeated()
+signal battle_ended(reason: int)
+
+enum Reason { ENEMY_DEFEATED, UNDERSTOOD, PLAYER_DEFEATED }
+enum Action { NONE, ATTACK, PONDER, RECALL, UNDERSTAND }
+
+var enemy: BattleActor
+var fragments: Array = []
+var functions: Array = []
+var understood: Array = []
+
+var player_max_hp: float = 5.0
+var player_hp: float = 5.0
+var invuln_time: float = 0.8
+
+var running: bool = false
+var frozen: bool = false
+var active_fragment: ActionFragment = null
+var end_reason: int = -1
+
+var _invuln: float = 0.0
+
+func _init(definition: NPCDefinition = null, fragment_positions: Array = []) -> void:
+	enemy = BattleActor.new(definition)
+	spawn_fragments(fragment_positions)
+	player_hp = player_max_hp
+
+# ---------------------------------------------------------------- 生命周期
+
+func start() -> void:
+	running = true
+	frozen = false
+	active_fragment = null
+	end_reason = -1
+	_invuln = 0.0
+	player_hp = player_max_hp
+	if enemy != null:
+		enemy.reset()
+
+func finish(reason: int) -> void:
+	if not running:
+		return
+	running = false
+	end_reason = reason
+	if frozen:
+		_set_frozen(false)
+	battle_ended.emit(reason)
+
+func is_over() -> bool:
+	return not running
+
+# ---------------------------------------------------------------- 行动碎片与定格
+
+func spawn_fragments(positions: Array, ch: String = "#") -> void:
+	fragments.clear()
+	for i in range(positions.size()):
+		var pos: Vector2 = positions[i]
+		fragments.append(ActionFragment.new(i, pos, ch))
+
+func remaining_fragments() -> int:
+	var n := 0
+	for f in fragments:
+		if not f.taken:
+			n += 1
+	return n
+
+## 玩家站到碎片上就拾取（碎片被**消耗**）-> 弹幕定格 + 菜单弹出。
+func try_pick(player_pos: Vector2) -> bool:
+	if not running or frozen:
+		return false
+	for f in fragments:
+		if not f.contains(player_pos):
+			continue
+		f.take()
+		active_fragment = f
+		_set_frozen(true)
+		fragment_picked.emit(f)
+		menu_opened.emit()
+		return true
+	return false
+
+func close_menu() -> void:
+	if not frozen:
+		return
+	active_fragment = null
+	_set_frozen(false)
+	menu_closed.emit()
+
+func _set_frozen(v: bool) -> void:
+	if frozen == v:
+		return
+	frozen = v
+	frozen_changed.emit(frozen)
+
+# ---------------------------------------------------------------- 数据查询（给菜单用）
+
+func definition() -> NPCDefinition:
+	return enemy.definition if enemy != null else null
+
+func attack_sequence() -> Array:
+	var d := definition()
+	return d.attack_sequence if d != null else []
+
+func attack_beat() -> float:
+	var d := definition()
+	return maxf(d.attack_beat, 0.05) if d != null else 0.75
+
+func attack_window() -> float:
+	var d := definition()
+	return maxf(d.attack_window, 0.01) if d != null else 0.24
+
+func ponder_options() -> Array:
+	var d := definition()
+	return d.ponder_options if d != null else []
+
+func ponder_correct() -> int:
+	var d := definition()
+	return d.ponder_correct if d != null else -1
+
+func can_understand() -> bool:
+	if enemy == null or not running:
+		return false
+	return enemy.can_understand(functions, understood)
+
+# ---------------------------------------------------------------- 四个行动
+
+## 执行一个行动。payload 由多层窗口的**最后一层**填：
+##   ATTACK  -> {"accuracy": 0..1}
+##   PONDER  -> {"choice": int}
+##   RECALL  -> {"function": String}
+## 返回值是给 UI 用的摘要。
+func perform(action: int, payload: Dictionary = {}) -> Dictionary:
+	var out := {"action": action, "line": "", "damage": 0.0, "ended": false, "reason": -1}
+	if not running or enemy == null:
+		return out
+
+	match action:
+		Action.ATTACK:
+			var acc: float = clampf(float(payload.get("accuracy", 1.0)), 0.0, 1.0)
+			out["accuracy"] = acc
+			out["damage"] = enemy.attack(acc)
+			if enemy.is_defeated():
+				out["line"] = enemy.outro_line()
+		Action.PONDER:
+			var choice := int(payload.get("choice", -1))
+			var correct := choice == ponder_correct()
+			out["choice"] = choice
+			out["correct"] = correct
+			if correct:
+				enemy.ponder()
+			out["line"] = enemy.ponder_line()
+		Action.RECALL:
+			var fn_name := String(payload.get("function", ""))
+			out["function"] = fn_name
+			out["line"] = recall_line(fn_name)
+		Action.UNDERSTAND:
+			if can_understand():
+				out["line"] = enemy.outro_line()
+				finish(Reason.UNDERSTOOD)
+				out["ended"] = true
+				out["reason"] = Reason.UNDERSTOOD
+		_:
+			pass
+
+	if running and enemy.is_defeated():
+		finish(Reason.ENEMY_DEFEATED)
+		out["ended"] = true
+		out["reason"] = Reason.ENEMY_DEFEATED
+
+	close_menu()
+	return out
+
+func recall_line(fn_name: String) -> String:
+	if fn_name == "":
+		return recall_text()
+	return "使用了「%s」（效果待定）" % fn_name
+
+func recall_text() -> String:
+	if functions.is_empty():
+		return "（还没有可回忆的函数）"
+	return "回忆：" + "、".join(functions)
+
+# ---------------------------------------------------------------- 伤害
+
+func tick(delta: float) -> void:
+	if _invuln > 0.0:
+		_invuln = maxf(_invuln - delta, 0.0)
+
+func is_invulnerable() -> bool:
+	return _invuln > 0.0
+
+func apply_damage(amount: float) -> float:
+	if not running or amount <= 0.0:
+		return 0.0
+	if _invuln > 0.0:
+		return 0.0
+	player_hp = maxf(player_hp - amount, 0.0)
+	_invuln = invuln_time
+	player_damaged.emit(amount, player_hp)
+	if player_hp <= 0.0:
+		player_defeated.emit()
+		finish(Reason.PLAYER_DEFEATED)
+	return amount
+
+## 用玩家 AABB 撞弹幕。命中的弹幕被消耗。无敌帧期间不结算也不消耗。
+func hit_test(player_pos: Vector2, half_extent: Vector2, particles: Array) -> float:
+	if not running or frozen or is_invulnerable():
+		return 0.0
+	var box := Rect2(player_pos - half_extent, half_extent * 2.0)
+	var total := 0.0
+	for p in particles:
+		if not p.is_bullet or not p.alive or not p.is_born():
+			continue
+		var r: float = maxf(p.hit_radius, 0.0)
+		if not box.intersects(Rect2(p.pos - Vector2(r, r), Vector2(r, r) * 2.0)):
+			continue
+		total += p.damage
+		p.alive = false
+	if total > 0.0:
+		apply_damage(total)
+	return total
+
+# ---------------------------------------------------------------- 给 UI 的数据
+
+func status_rows() -> Array:
+	var rows: Array = []
+	rows.append({"name": "你", "ratio": player_hp / maxf(player_max_hp, 0.001), "is_player": true})
+	if enemy != null and enemy.definition != null:
+		rows.append({"name": enemy.definition.display_name, "ratio": enemy.hp_ratio(), "is_player": false})
+	return rows
+
+func enemy_line() -> String:
+	if enemy == null:
+		return ""
+	if enemy.is_defeated():
+		return enemy.outro_line()
+	if enemy.ponder_count > 0:
+		return enemy.ponder_line()
+	return enemy.intro_line()

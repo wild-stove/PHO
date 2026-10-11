@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bjebalm6cnax2"]
+
+[ext_resource type="Script" uid="uid://bfgt2lnhdih3y" path="res://battle/menu_lab.gd" id="1_a0e3w"]
+
+[node name="MenuLab" type="Node2D" unique_id=1733312910]
+script = ExtResource("1_a0e3w")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MovementModel" format=3 uid="uid://bwaiipgw166ug"]
+
+[ext_resource type="Script" uid="uid://cps8cxmp4ogov" path="res://movement/movement_model.gd" id="1_model"]
+[ext_resource type="Script" uid="uid://d000gvkhfk3bv" path="res://movement/gravity_constant.gd" id="2_grav"]
+[ext_resource type="Script" uid="uid://db4chy3b0w4fw" path="res://movement/tensor_field.gd" id="3_tf"]
+
+[sub_resource type="Resource" id="ZeroTensor"]
+script = ExtResource("3_tf")
+
+[sub_resource type="Resource" id="Gravity"]
+script = ExtResource("2_grav")
+
+[resource]
+script = ExtResource("1_model")
+model_id = "side_placeholder"
+gravity_field = SubResource("Gravity")
+drag_field = SubResource("ZeroTensor")
+accel = 1000.0
+max_speed = 240.0
+ground_friction = 10.0
+air_control = 0.5
+jump_speed = 460.0
+max_fall_speed = 780.0
