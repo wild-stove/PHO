@@ -161,7 +161,9 @@ function Emit-Scene($m) {
       $L.Add('position = Vector2(' + $v[1] + ', ' + $v[2] + ')')
       $L.Add('script = ExtResource("5_battle")')
       $L.Add('definition = ExtResource("' + $npcIds[$v[5]] + '")')
-      $L.Add('size = Vector2(' + $v[3] + ', ' + $v[4] + ')')
+      # height is forced to TRIGGER_H: an 80x140 box can be jumped clean over
+      # (jump apex puts the feet ~190 px up, well above a 140 px box).
+      $L.Add('size = Vector2(' + $v[3] + ', ' + 700 + ')')
     }
   }
   # saves
@@ -172,15 +174,28 @@ function Emit-Scene($m) {
       $L.Add('[node name="' + $v[0] + '" type="Node2D" parent="."]')
       $L.Add('position = Vector2(' + $v[1] + ', ' + $v[2] + ')')
       $L.Add('script = ExtResource("6_save")')
-      $L.Add('size = Vector2(' + $v[3] + ', ' + $v[4] + ')')
+      $L.Add('size = Vector2(' + $v[3] + ', ' + 700 + ')')
     }
   }
-  # near scenery: covers the whole map; rebuild() centres it horizontally on the node
+  # near scenery: rebuild() centres it horizontally on the node and puts its LAST row on it.
+  # Baseline: recipes that draw a tree standing on ground (WHOLE_TREE / BRANCH / BRANCH_END)
+  # must sit on the PLATFORM TOP, not on the map's bottom edge -- otherwise the roots end up
+  # buried under the floor. Trunk/canopy recipes fill the whole map, so they use the bottom.
   $gc = [int]($m.w / 12)
   $gr = [int]($m.h / 18)
+  $base = $m.h
+  if ($m.rec -eq 'WHOLE_TREE' -or $m.rec -eq 'BRANCH' -or $m.rec -eq 'BRANCH_END') {
+    $top = [double]::MaxValue
+    foreach ($p in $m.plats) {
+      $v = $p -split ','
+      $t = [double]$v[1] - [double]$v[3] / 2.0
+      if ($t -lt $top) { $top = $t }
+    }
+    if ($top -ne [double]::MaxValue) { $base = $top }
+  }
   $L.Add('')
   $L.Add('[node name="Scenery" type="Node2D" parent="."]')
-  $L.Add('position = Vector2(' + ($m.w / 2) + ', ' + $m.h + ')')
+  $L.Add('position = Vector2(' + ($m.w / 2) + ', ' + $base + ')')
   $L.Add('script = ExtResource("4_scen")')
   $L.Add('recipe = ' + $RECIPE[$m.rec])
   $L.Add('grid_cols = ' + $gc)
@@ -206,18 +221,16 @@ $rl.Add('[ext_resource type="Script" path="res://overworld/map_registry.gd" id="
 $rl.Add('')
 $rl.Add('[resource]')
 $rl.Add('script = ExtResource("1_mapreg")')
-# !! KNOWN BUG (unfixed): this block emitted only ONE entry into map_registry.tres.
-#    The registry is currently hand-written; fix or delete this block before trusting it.
-$entries = New-Object System.Collections.Generic.List[string]
-foreach ($m in $M) {
-  # NOTE: no trailing comma on the last entry -- Godot's .tres variant parser rejects it,
-  # and the failure mode is silent-ish: every map reads as "unregistered".
-  $entries.Add('"' + $m.id + '": {' + "`n" + '"scene": "res://maps/' + $m.file + '",' + "`n" + '"spawn": "' + $m.def + '"' + "`n" + '}')
-}
-$rl.Add('entries = {')
-$rl.Add(($entries -join ",`n"))
-$rl.Add('}')
-[System.IO.File]::WriteAllText((Join-Path "E:\2D RPG\PHOrpg\data" "map_registry.tres"), ($rl -join "`n"), (New-Object System.Text.UTF8Encoding $false))
+# ---------------------------------------------------------------------------
+# map_registry.tres is NOT emitted here on purpose.
+#
+# Two attempts to emit it from $M both produced a file with a SINGLE entry, which reads
+# as "every map is unregistered" -- and because this script overwrites the file each run,
+# it also silently clobbered a hand-written registry twice. Not worth the risk:
+# the registry is maintained by hand at res://data/map_registry.tres.
+#
+# If a new map is added here, add its entry there too.
+# ---------------------------------------------------------------------------
 
 Write-Output ("scenes written: " + $made.Count)
 foreach ($f in $made) { Write-Output ("  " + $f) }

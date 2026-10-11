@@ -69,12 +69,12 @@ position = Vector2(160, 1278)
 position = Vector2(1220, 760)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
-size = Vector2(80, 140)
+size = Vector2(80, 700)
 
 [node name="SaveUpper" type="Node2D" parent="."]
 position = Vector2(900, 860)
 script = ExtResource("6_save")
-size = Vector2(60, 130)
+size = Vector2(60, 700)
 
 [node name="Scenery" type="Node2D" parent="."]
 position = Vector2(800, 1440)
