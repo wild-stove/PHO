@@ -78,6 +78,33 @@ static func page_label(inv, page: int) -> String:
 		return ""
 	return "第 %d / %d 页" % [page + 1, n]
 
+## 在本页里上下移动（到头**绕回本页**，不跨页 —— 跨页是左右键的事）。
+static func step_in_page(inv, index: int, delta: int) -> int:
+	var page := page_of(index)
+	var count := rows(inv, page).size()
+	if count <= 0:
+		return 0
+	return page * PAGE_ROWS + posmod(slot_of(index) + delta, count)
+
+## 翻页（左右键）。光标尽量留在同一位置，新页更短就落到它最后一行。
+static func turn_page(inv, index: int, step: int) -> int:
+	var pages := page_count(inv)
+	if pages <= 1:
+		return index
+	var page := clampi(page_of(index) + step, 0, pages - 1)
+	var count := rows(inv, page).size()
+	if count <= 0:
+		return page * PAGE_ROWS
+	return page * PAGE_ROWS + clampi(slot_of(index), 0, count - 1)
+
+## 这个方向还有没有页可翻（用来决定要不要响应左右键）。
+static func can_turn(inv, index: int, step: int) -> bool:
+	var pages := page_count(inv)
+	if pages <= 1:
+		return false
+	var page := page_of(index) + step
+	return page >= 0 and page < pages
+
 ## 菜单那种一行一个字符串的地方用的合并写法。
 static func row_text(row: Dictionary) -> String:
 	return "%s   %s" % [String(row.get("label", "")), String(row.get("value", ""))]

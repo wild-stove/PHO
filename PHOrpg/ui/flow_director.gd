@@ -27,6 +27,17 @@ var _gate := InputGate.new()
 ## 那种情况下同一次 Esc 按键不能被当成新输入，否则"关掉一个窗口"会立刻"弹出另一个"。
 var _last_top: int = -1
 
+## 窗口「刚关掉」的那一帧，不要再吃同一个按键。
+##
+## ⟨_last_top⟩ 只挡得住「栈顶变了」的情况。控制台现在能从**栈中间**移除 MENU（见
+## ⟨GameState.pop_mode_of⟩），关掉它时栈顶可能一点没变（BATTLE 还压在上面），
+## 于是同一次按键会立刻把它再打开一次。
+## FlowDirector 的 ⟨_process⟩ 排在 UILayer 之后，所以它总是最后一个说话的人 —— 必须自己记住。
+var _window_closed_frame: int = -1
+
+func _mark_window_closed() -> void:
+	_window_closed_frame = Engine.get_process_frames()
+
 func _ready() -> void:
 	_resolve()
 	_connect_all()
@@ -92,7 +103,7 @@ func _process(_delta: float) -> void:
 	var panel_edge := _gate.pressed_edge("open_panel")
 	var console_edge := _gate.pressed_edge("toggle_console")
 
-	if top_just_changed:
+	if top_just_changed or Engine.get_process_frames() == _window_closed_frame:
 		return
 	if phase != Phase.PLAYING:
 		return
@@ -127,14 +138,21 @@ func close_confirm() -> void:
 	if phase == Phase.PLAYING:
 		set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.MENU):
-		GameState.pop_mode()
+		GameState.pop_mode_of(GameState.Mode.MENU)
 
 func _on_exit_confirmed() -> void:
 	close_confirm()
 	show_main_menu()
 
-## 主界面 / 确认框是模态：冻结地图与玩家
+## 主界面 / 确认框是模态：冻结地图与玩家。
+##
+## **战斗中永远不解冻** —— 世界冻结有多个来源（战斗、面板、窗口），
+## 「谁开谁冻、谁关谁解」在来源重叠时必然出错：最后关掉的那个会把别人还需要的冻结一起解掉。
+## 踩过：控制台里 ⟨fight⟩ 开战、再关控制台，⟨_on_console_closed⟩ 就把战斗需要的冻结解了，
+## 玩家于是在弹幕里自由走动（bug）。
 func set_world_frozen(frozen: bool) -> void:
+	if not frozen and battle_layer != null and battle_layer.is_active():
+		return
 	for n in world_layers:
 		if n == null:
 			continue
@@ -154,11 +172,12 @@ func show_console() -> void:
 	dev_console.open()
 
 func _on_console_closed() -> void:
+	_mark_window_closed()
 	if battle_layer != null and battle_layer.is_active():
 		battle_layer.set_tool_pause(false)
 	set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.MENU):
-		GameState.pop_mode()
+		GameState.pop_mode_of(GameState.Mode.MENU)
 
 # ---------------------------------------------------------------- 玩家面板
 
@@ -172,9 +191,10 @@ func show_player_panel() -> void:
 	player_panel.open()
 
 func _on_panel_closed() -> void:
+	_mark_window_closed()
 	set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.MENU):
-		GameState.pop_mode()
+		GameState.pop_mode_of(GameState.Mode.MENU)
 
 # ---------------------------------------------------------------- 界面切换
 
@@ -286,7 +306,7 @@ func start_game() -> void:
 	set_game_visible(true)
 	set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.MENU):
-		GameState.pop_mode()
+		GameState.pop_mode_of(GameState.Mode.MENU)
 	if game_root != null and game_root.has_method("start_game"):
 		game_root.call("start_game")
 

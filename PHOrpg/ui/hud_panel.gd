@@ -89,6 +89,9 @@ func total_row_count() -> int:
 func gate_actions() -> Array:
 	var a: Array = NAV_ACTIONS.duplicate()
 	a.append("open_panel")
+	# 左右键翻页 —— **凡是轮询的键都必须进闸门**（坑 43）
+	a.append("move_left")
+	a.append("move_right")
 	return a
 
 func open() -> void:
@@ -127,6 +130,10 @@ func _process(_delta: float) -> void:
 		move_focus(1)
 	elif _pressed_edge("move_up"):
 		move_focus(-1)
+	if _pressed_edge("move_right"):
+		turn_page(1)
+	elif _pressed_edge("move_left"):
+		turn_page(-1)
 	if _pressed_edge("confirm"):
 		activate_current()
 
@@ -144,17 +151,25 @@ func action_rows() -> Array:
 				out.append({"section": si, "row": ri, "action": row["action"]})
 	return out
 
-## 光标在可操作行之间循环（到头绕回，不停在边界上打转）。
-## 光标在**整个背包**上移动（不是只在本页）—— 页由 ⟨BagView.page_of()⟩ 从光标推出来，
-## 所以走到页尾再往下就自动翻页，不用额外的翻页键。
+## 上下键：在**本页里**移动，到头绕回本页。跨页是**左右键**的事 —— 两者正交，不会互相干扰。
 func move_focus(delta: int) -> void:
-	var n := BagView.total(_ps().get("inventory"))
-	if n <= 0:
+	var inv = _ps().get("inventory")
+	if BagView.total(inv) <= 0:
 		focus_idx = 0
 		return
-	focus_idx = posmod(focus_idx + delta, n)
+	focus_idx = BagView.step_in_page(inv, focus_idx, delta)
 	message = ""
-	queue_redraw()
+	relayout()
+
+## 左右键：翻页。页由 ⟨focus_idx⟩ 推出来，所以只要改它，光标就跟着页走。
+## 已经在头 / 尾页时不动（不绕回 —— 翻页绕回会让人分不清自己在第几页）。
+func turn_page(step: int) -> void:
+	var inv = _ps().get("inventory")
+	if not BagView.can_turn(inv, focus_idx, step):
+		return
+	focus_idx = BagView.turn_page(inv, focus_idx, step)
+	message = ""
+	relayout()
 
 ## 执行光标所在行的动作，返回结果说明（同时记进 message 供绘制）。
 func activate_current() -> String:
@@ -334,7 +349,7 @@ func _draw() -> void:
 	var fy := size.y - PAD - FOOT_H
 	draw_line(Vector2(PAD, fy), Vector2(size.x - PAD, fy), Win95.SHADOW, 1.0)
 	draw_string(ThemeDB.fallback_font, Vector2(PAD, fy + 12.0),
-		"上下键 选择   ·   回车 使用 / 穿脱   ·   Q 或 Esc 关闭",
+		"上下键 选择   ·   左右键 翻页   ·   回车 使用 / 穿脱   ·   Q 或 Esc 关闭",
 		HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0, 10, Win95.TEXT_DISABLED)
 	if message != "":
 		draw_string(ThemeDB.fallback_font, Vector2(PAD, fy + 25.0), message,

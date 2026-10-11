@@ -58,7 +58,7 @@ func _close() -> void:
 		window.visible = false
 	_set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.MENU):
-		GameState.pop_mode()
+		GameState.pop_mode_of(GameState.Mode.MENU)
 
 ## 存档窗口是模态：打开时地图与玩家全停（和战斗层的冻结同一套做法）
 func _set_world_frozen(frozen: bool) -> void:

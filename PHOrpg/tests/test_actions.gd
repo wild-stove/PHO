@@ -157,6 +157,13 @@ func _five_item_menu() -> Array:
 	m.set_page(WindowsMenu.Page.RECALL)
 	return [m, s]
 
+func test_turning_only_affects_the_recall_page() -> void:
+	var s := _session()
+	var m := _menu(s)
+	m.set_page(WindowsMenu.Page.PONDER)
+	m.turn_bag_page(1)
+	assert_eq(m.bag_page, 0, "别的页面上左右键不该动背包页码")
+
 func test_recall_page_pages_at_four_rows() -> void:
 	var made := _five_item_menu()
 	var m = made[0]
@@ -166,8 +173,9 @@ func test_recall_page_pages_at_four_rows() -> void:
 	m.move_cursor(1); m.move_cursor(1); m.move_cursor(1)
 	assert_eq(m.cursor, 3, "光标到本页最后一行")
 	m.move_cursor(1)
-	assert_eq(m.bag_page, 1, "再往下就翻页 —— 不需要额外的翻页键")
-	assert_eq(m.cursor, 0)
+	assert_eq(m.bag_page, 0, "上下键**不翻页**（它是左右键的事）")
+	m.turn_bag_page(1)
+	assert_eq(m.bag_page, 1, "右翻页")
 	assert_eq(m.bag_rows().size(), 1, "第二页只剩一件")
 	assert_eq(m.row_count(), 2, "一行 + 返回")
 
@@ -176,9 +184,19 @@ func test_recall_page_goes_back_a_page() -> void:
 	var m = made[0]
 	m.bag_page = 1
 	m.cursor = 0
-	m.move_cursor(-1)
-	assert_eq(m.bag_page, 0, "往回翻页")
-	assert_eq(m.cursor, 3, "落在上一页最后一行")
+	m.turn_bag_page(-1)
+	assert_eq(m.bag_page, 0, "左翻页")
+	assert_eq(m.cursor, 0, "光标夹在合法范围内")
+	assert_eq(m.bag_rows().size(), 4)
+
+func test_bag_page_turn_stops_at_the_edges() -> void:
+	var made := _five_item_menu()
+	var m = made[0]
+	m.turn_bag_page(-1)
+	assert_eq(m.bag_page, 0, "已经在首页就不动")
+	m.turn_bag_page(1)
+	m.turn_bag_page(1)
+	assert_eq(m.bag_page, 1, "已经在末页也不动")
 
 func test_battle_menu_rows_use_the_shared_format() -> void:
 	var made := _five_item_menu()

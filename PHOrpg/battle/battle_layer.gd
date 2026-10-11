@@ -330,7 +330,7 @@ func finish() -> void:
 	set_active_visuals(false)
 	_set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.BATTLE):
-		GameState.pop_mode()
+		GameState.pop_mode_of(GameState.Mode.BATTLE)
 	battle_finished.emit(reason)
 
 ## 掷一次掉落。概率 >= 1 必掉、<= 0 必不掉，中间才真的随机 —— 这样「暂定 1.0」是无损的。

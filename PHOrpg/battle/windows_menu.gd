@@ -232,21 +232,7 @@ func first_enabled() -> int:
 func move_cursor(step: int) -> void:
 	if step == 0 or page == Page.ATTACK:
 		return
-	# 背包分页：走到本页最后一行再往下 / 第一行再往上，就翻页（不需要额外的翻页键）
-	if page == Page.RECALL and bag_page_count() > 1:
-		var rows := bag_rows().size()
-		if step > 0 and cursor == rows - 1 and bag_page < bag_page_count() - 1:
-			bag_page += 1
-			cursor = 0
-			relayout()
-			queue_redraw()
-			return
-		if step < 0 and cursor == 0 and bag_page > 0:
-			bag_page -= 1
-			cursor = maxi(bag_rows().size() - 1, 0)
-			relayout()
-			queue_redraw()
-			return
+	# 翻页是**左右键**的事，上下键只在本页里走（见 turn_bag_page）
 	var n := row_count()
 	if n <= 0:
 		return
@@ -351,6 +337,9 @@ func _resolve_attack() -> void:
 ## 本页需要闸门的动作：导航键 + 时序序列用到的键
 func gate_actions() -> Array:
 	var a: Array = NAV_ACTIONS.duplicate()
+	# 左右键翻背包页 —— 凡是轮询的键都必须进闸门（坑 43）
+	a.append("move_left")
+	a.append("move_right")
 	if session != null:
 		a.append_array(session.attack_sequence())
 	return a
@@ -373,8 +362,26 @@ func _process(delta: float) -> void:
 		move_cursor(1)
 	if _pressed_edge("move_up"):
 		move_cursor(-1)
+	if page == Page.RECALL:
+		if _pressed_edge("move_right"):
+			turn_bag_page(1)
+		elif _pressed_edge("move_left"):
+			turn_bag_page(-1)
 	if _pressed_edge("confirm"):
 		confirm_current()
+
+## 左右键翻背包页。光标夹到新页里。
+func turn_bag_page(step: int) -> void:
+	if page != Page.RECALL or bag_page_count() <= 1:
+		return
+	if step > 0 and bag_page >= bag_page_count() - 1:
+		return
+	if step < 0 and bag_page <= 0:
+		return
+	bag_page = clampi(bag_page + step, 0, bag_page_count() - 1)
+	cursor = mini(cursor, maxi(bag_rows().size() - 1, 0))
+	relayout()
+	queue_redraw()
 
 func _attack_tick(delta: float) -> void:
 	if _pressed_edge("cancel"):

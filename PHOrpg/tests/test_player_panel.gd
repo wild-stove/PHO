@@ -216,30 +216,59 @@ func test_single_page_hides_the_number() -> void:
 	var p := _panel(3.0, ["lim"])
 	assert_false(p.section_title(p.sections[1]).contains("页"))
 
-func test_focus_follows_the_page() -> void:
+func test_up_down_stay_inside_the_page() -> void:
 	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
 	assert_eq(BagView.page_of(p.focus_idx), 0)
-	for _i in range(4):
+	for _i in range(3):
 		p.move_focus(1)
-	assert_eq(p.focus_idx, 4, "光标走到了第 5 件")
-	assert_eq(BagView.page_of(p.focus_idx), 1, "页跟着光标走")
+	assert_eq(p.focus_idx, 3, "走到本页最后一行")
+	p.move_focus(1)
+	assert_eq(p.focus_idx, 0, "上下键在本页里绕回，**不翻页**")
+	assert_eq(BagView.page_of(p.focus_idx), 0)
+
+func test_left_right_turn_the_page() -> void:
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	p.turn_page(1)
+	assert_eq(BagView.page_of(p.focus_idx), 1, "右翻页")
 	assert_eq(_rows_of(p, "bag").size(), 1, "第二页只剩一件")
 	assert_true(p.section_title(p.sections[1]).contains("第 2 / 2 页"))
+	p.turn_page(-1)
+	assert_eq(BagView.page_of(p.focus_idx), 0, "左翻页")
+
+func test_turn_page_stops_at_the_edges() -> void:
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	p.turn_page(-1)
+	assert_eq(BagView.page_of(p.focus_idx), 0, "已经在首页就不动")
+	p.turn_page(1)
+	p.turn_page(1)
+	assert_eq(BagView.page_of(p.focus_idx), 1, "已经在末页也不动")
+
+func test_turn_page_keeps_the_column() -> void:
+	# 8 件 -> 两页都满 4 行，第 3 列在两边都存在（6 件的话第 2 页只有 2 行，列会被夹掉）
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta", "contour", "frag_series", "frag_diff"])
+	p.move_focus(1)
+	p.move_focus(1)          # 本页第 3 行
+	assert_eq(BagView.slot_of(p.focus_idx), 2)
+	p.turn_page(1)
+	assert_eq(BagView.slot_of(p.focus_idx), 2, "翻页后留在同一位置")
+	assert_eq(p.focus_idx, 6, "第 2 页的第 3 个")
+
+func test_turn_page_clamps_on_a_shorter_page() -> void:
+	# 5 件 -> 第 2 页只剩 1 行，列位置只能夹到 0
+	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
+	p.move_focus(1)
+	p.move_focus(1)
+	p.turn_page(1)
+	assert_eq(p.focus_idx, 4, "第 2 页只有一行，光标落到它上面")
+	assert_eq(BagView.slot_of(p.focus_idx), 0)
 
 func test_activating_on_the_second_page_hits_the_right_item() -> void:
 	# 背包按 id 排序：epsdelta / grad / i / lim / matrix
 	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
-	for _i in range(4):
-		p.move_focus(1)
+	p.turn_page(1)
 	assert_eq(p.focus_idx, 4)
 	var msg := p.activate_current()
 	assert_true(msg.contains("矩阵方块"), "第二页那一行才对，实得 " + msg)
-
-func test_wrapping_goes_across_pages() -> void:
-	var p := _panel(3.0, ["lim", "i", "matrix", "grad", "epsdelta"])
-	p.move_focus(-1)
-	assert_eq(p.focus_idx, 4, "往回绕到最后一个，落在第 2 页")
-	assert_eq(BagView.page_of(p.focus_idx), 1)
 
 # ---------------------------------------------------------------- 开关
 

@@ -51,6 +51,32 @@ func test_pause_is_reference_counted() -> void:
 	gs.pop_mode()
 	assert_false(gs.is_paused(int(M["OVERWORLD"])))
 
+func test_pop_mode_of_removes_from_the_middle() -> void:
+	gs.push_mode(M["OVERWORLD"])
+	gs.push_mode(M["MENU"])
+	gs.push_mode(M["BATTLE"])
+	assert_true(gs.pop_mode_of(M["MENU"]), "能移除夹在中间的模式")
+	assert_eq(gs.stack(), [M["OVERWORLD"], M["BATTLE"]], "上面的 BATTLE 不动")
+	assert_true(gs.is_active(M["BATTLE"]), "栈顶还是 BATTLE")
+	assert_false(gs.pop_mode_of(M["MENU"]), "已经没了就返回 false")
+
+func test_pop_mode_of_gives_back_the_pause() -> void:
+	gs.push_mode(M["OVERWORLD"])
+	gs.push_mode(M["MENU"])
+	assert_true(gs.is_paused(M["OVERWORLD"]), "MENU 入栈会暂停下面那层")
+	gs.pop_mode_of(M["MENU"])
+	assert_false(gs.is_paused(M["OVERWORLD"]), "移除它要把暂停一并还回去")
+
+func test_superposed_menu_no_longer_strands_the_stack() -> void:
+	# 真实事故：控制台(MENU)开着时开战，栈是 [OVERWORLD, MENU, BATTLE]。
+	# 关控制台若弹栈顶，弹掉的是 BATTLE，MENU 就永远卡住（面板再也打不开）。
+	gs.push_mode(M["OVERWORLD"])
+	gs.push_mode(M["MENU"])
+	gs.push_mode(M["BATTLE"])
+	gs.pop_mode_of(M["MENU"])
+	gs.pop_mode_of(M["BATTLE"])
+	assert_eq(gs.stack(), [M["OVERWORLD"]], "两层都清掉之后回到干净的探索态")
+
 func test_replace_top_and_clear() -> void:
 	gs.push_mode(int(M["OVERWORLD"]))
 	gs.replace_top(int(M["BATTLE"]))

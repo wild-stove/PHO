@@ -75,6 +75,24 @@ func pop_mode() -> int:
 	top_changed.emit(popped, now)
 	return now
 
+## 移除**指定的**模式，不管它压在栈的哪个位置。返回有没有移除掉。
+##
+## 为什么需要它：模式可以**越过**另一层入栈 —— 控制台（MENU）开着时用调试命令开战，
+## 栈会变成 [OVERWORLD, MENU, BATTLE]。此时关控制台若调 ⟨pop_mode()⟩，弹掉的是**栈顶的 BATTLE**，
+## MENU 就永远卡在栈里（踩过：此后玩家面板再也打不开，因为它要求 top == OVERWORLD）。
+func pop_mode_of(mode: int) -> bool:
+	var at := _stack.rfind(mode)
+	if at < 0:
+		return false
+	var below := _stack[at - 1] if at > 0 else Mode.NONE
+	_stack.remove_at(at)
+	# 还债：它入栈时暂停过下面那层，现在要还回去
+	if bool(PAUSES_UNDERNEATH.get(mode, true)) and below != Mode.NONE:
+		_release_pause(below)
+	mode_popped.emit(mode)
+	top_changed.emit(mode, top())
+	return true
+
 ## 换掉栈顶（如 探索 -> 战斗 这种"不共存"的切换）。
 func replace_top(mode: int) -> void:
 	if mode == Mode.NONE:
