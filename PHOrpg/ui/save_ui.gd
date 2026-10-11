@@ -33,6 +33,9 @@ func begin_save() -> void:
 	if window == null or window.visible:
 		return
 	window.mode = SaveSelect.Mode.SAVE
+	# 存档点回满血 —— Lv1-修正说存档点「只用来解决战斗密集时的玩家状态问题」，
+	# 所以存的时候顺手把状态恢复，存的就是恢复后的样子。
+	Progress.restore_hp()
 	_capture_player_position()
 	_set_world_frozen(true)
 	if not GameState.has_mode(GameState.Mode.MENU):

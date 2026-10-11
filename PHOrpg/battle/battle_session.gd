@@ -26,8 +26,37 @@ var fragments: Array = []
 var functions: Array = []
 var understood: Array = []
 
-var player_max_hp: float = 5.0
-var player_hp: float = 5.0
+## 玩家血量的**真源**。null = 自己存一份（单元测试用，不碰 autoload）；
+## 战斗层会把它设成 Progress —— 于是血量全局化、入档、跨战斗延续。
+var player_state: Object = null
+
+var _own_max_hp: float = 5.0
+var _own_hp: float = 5.0
+
+## 血量**不在这场战斗里重置** —— 它属于全局进度，战斗只是借用。
+var player_max_hp: float:
+	get:
+		if player_state != null:
+			return float(player_state.get("player_max_hp"))
+		return _own_max_hp
+	set(v):
+		if player_state != null:
+			player_state.set("player_max_hp", v)
+		else:
+			_own_max_hp = v
+
+var player_hp: float:
+	get:
+		if player_state != null:
+			return float(player_state.get("player_hp"))
+		return _own_hp
+	set(v):
+		if player_state != null:
+			player_state.set("player_hp", v)
+		else:
+			_own_hp = v
+
+## 无敌帧时长：防止一帧内被十发弹幕秒杀
 var invuln_time: float = 0.8
 
 var running: bool = false
@@ -40,7 +69,6 @@ var _invuln: float = 0.0
 func _init(definition: NPCDefinition = null, fragment_positions: Array = []) -> void:
 	enemy = BattleActor.new(definition)
 	spawn_fragments(fragment_positions)
-	player_hp = player_max_hp
 
 # ---------------------------------------------------------------- 生命周期
 
@@ -50,7 +78,7 @@ func start() -> void:
 	active_fragment = null
 	end_reason = -1
 	_invuln = 0.0
-	player_hp = player_max_hp
+	# 刻意**不重置玩家血量** —— 它是全局的，见 player_state
 	if enemy != null:
 		enemy.reset()
 

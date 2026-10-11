@@ -97,6 +97,8 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 			spots.append(ARENA.position + ARENA.size * (s as Vector2))
 
 	session = BattleSession.new(definition, spots)
+	# 玩家血量的真源在 Progress —— 于是血量全局化、入档、跨战斗延续
+	session.player_state = Progress
 	# 必须把全局进度喂进来 —— 否则 can_understand() 看不到已收集函数与前置单位，
 	# 「i 需要先理解 lim」这类前置永远不会解锁。
 	session.functions = Progress.collected_functions.duplicate()

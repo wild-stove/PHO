@@ -31,6 +31,12 @@ var last_spawn: String = ""
 var last_pos: Vector2 = Vector2.ZERO
 var has_last_pos: bool = false
 
+## 玩家血量 —— **全局且入档**。
+## 战斗之间延续，存档点负责把它回满（Lv1-修正：存档点「只用来解决战斗密集时的玩家状态问题」——
+## 没有全局血量，就没有「状态」可言）。
+var player_max_hp: float = 5.0
+var player_hp: float = 5.0
+
 ## 最近一次存 / 读的槽位；-1 = 还没选过
 var current_slot: int = -1
 
@@ -49,6 +55,8 @@ func reset_run() -> void:
 	last_spawn = ""
 	last_pos = Vector2.ZERO
 	has_last_pos = false
+	player_max_hp = 5.0
+	player_hp = player_max_hp
 	understanding = 0.0
 	current_slot = -1
 
@@ -152,6 +160,8 @@ func to_dict() -> Dictionary:
 		"last_spawn": last_spawn,
 		"last_pos": last_pos,
 		"has_last_pos": has_last_pos,
+		"player_hp": player_hp,
+		"player_max_hp": player_max_hp,
 	}
 
 func apply_dict(d: Dictionary) -> void:
@@ -166,6 +176,23 @@ func apply_dict(d: Dictionary) -> void:
 	last_spawn = String(d.get("last_spawn", ""))
 	last_pos = d.get("last_pos", Vector2.ZERO)
 	has_last_pos = bool(d.get("has_last_pos", false))
+	player_max_hp = float(d.get("player_max_hp", 5.0))
+	player_hp = float(d.get("player_hp", player_max_hp))
+
+# ------------------------------------------------ 玩家状态
+
+## 回满血。存档点调用 —— 这正是存档点存在的理由。
+func restore_hp() -> void:
+	player_hp = player_max_hp
+
+func heal(amount: float) -> float:
+	if amount <= 0.0:
+		return player_hp
+	player_hp = clampf(player_hp + amount, 0.0, player_max_hp)
+	return player_hp
+
+func is_player_down() -> bool:
+	return player_hp <= 0.0
 
 # ------------------------------------------------ 槽位
 
