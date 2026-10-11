@@ -1,8 +1,10 @@
-# 第0关地图字符画生成器
-# 用法：pwsh -File 绘制地图.ps1
-# 比例：1 字符 = 24px 横 x 48px 纵（2:1，画出来比例才对）
-# 图例：# 地面/平台  ^ 上行门  v 下行门  < > 侧枝门  X 出口
-#       @ 出生点  o 落点  S 存档点  ! 战斗触发  * 演出/交互  N 剧情NPC
+# Level-0 map ASCII renderer.
+# Usage: & .\PHO\tools\绘制地图.ps1   (file name is Chinese, content is ASCII on purpose:
+#        Windows PowerShell 5.1 reads BOM-less .ps1 as ANSI, so non-ASCII comments
+#        get mangled and can swallow the next line.)
+# Scale: 1 cell = 24 px wide x 48 px tall (2:1, so the picture is not stretched).
+# Legend: # ground/platform  ^ up-door  v down-door  < > branch-door  X exit
+#         @ start  o arrival  S save point  ! battle trigger  * cutscene/interact  N story NPC
 
 $SX = 24
 $SY = 48
@@ -13,9 +15,9 @@ $MAPS = @(
      marks=@('160,382,@','900,382,N','1250,382,S','1600,382,!','2180,382,o') },
 
   @{ id='lv0_trunk_low'; w=720; h=1440
-     rects=@('200,1360,400,40,#','500,1160,360,40,#','160,960,360,40,#','480,760,400,40,#','200,760,240,40,#','200,560,380,40,#','460,380,360,40,#',
+     rects=@('200,1360,400,40,#','420,1160,400,40,#','200,960,400,40,#','440,760,480,40,#','100,760,200,40,#','200,560,400,40,#','420,380,400,40,#',
              '200,1320,80,80,v','460,340,80,80,^','80,720,80,80,<')
-     marks=@('120,1338,o','380,358,o','200,738,o') },
+     marks=@('120,1338,o','380,358,o','180,738,o') },
 
   @{ id='lv0_lower'; w=900; h=2160
      rects=@('280,2080,460,40,#','620,1860,420,40,#','240,1640,420,40,#','600,1420,440,40,#','260,1200,420,40,#','760,1200,200,40,#','620,980,440,40,#','260,760,420,40,#','600,540,440,40,#','300,320,460,40,#',
@@ -69,6 +71,42 @@ $MAPS = @(
      marks=@('220,382,o','640,382,!','400,382,S') }
 )
 
+# World tree: global vertical axis. Each map declares which band of it it shows.
+$TREE_H = 12800
+$BANDS = @(
+  @{ id='lv0_upper';      y0=560;   y1=2000  },
+  @{ id='lv0_trunk_high'; y0=2000;  y1=4160  },
+  @{ id='lv0_mid';        y0=4160;  y1=6680  },
+  @{ id='lv0_trunk_mid';  y0=6680;  y1=8480  },
+  @{ id='lv0_lower';      y0=8480;  y1=10640 },
+  @{ id='lv0_trunk_low';  y0=10640; y1=12080 },
+  @{ id='lv0_root';       y0=12080; y1=12800 }
+)
+
+Write-Output ("=== WORLD TREE  0-" + $TREE_H + " px  (1 row = 400 px, 1 col = 80 px) ===")
+$shown = -1
+for ($row = 0; $row -lt [int][math]::Ceiling($TREE_H / 400); $row++) {
+  $y = $row * 400
+  $band = $null
+  foreach ($b in $BANDS) { if ($y -ge $b.y0 -and $y -lt $b.y1) { $band = $b } }
+  $chars = ('                              ').ToCharArray()
+  if ($null -eq $band) {
+    for ($c = 7; $c -le 22; $c++) { if ((($c + $row) % 4) -lt 2) { $chars[$c] = '~' } }
+  } else {
+    $w = 2
+    if ($band.id -eq 'lv0_trunk_low') { $w = 4 }
+    if ($band.id -eq 'lv0_root') { $w = 7 }
+    for ($c = (15 - $w); $c -le (14 + $w); $c++) { $chars[$c] = '|' }
+  }
+  $label = ''
+  if (($null -ne $band) -and ($band.y0 -ne $shown)) {
+    $label = '  <- ' + $band.id + '  ' + $band.y0 + '-' + $band.y1
+    $shown = $band.y0
+  }
+  Write-Output (('{0,6} ' -f $y) + (-join $chars) + $label)
+}
+Write-Output ''
+
 foreach ($m in $MAPS) {
   $cols = [int][math]::Ceiling($m.w / $SX)
   $rows = [int][math]::Ceiling($m.h / $SY)
@@ -93,7 +131,9 @@ foreach ($m in $MAPS) {
     if ($r -ge 0 -and $r -lt $rows -and $c -ge 0 -and $c -lt $cols) { $g[$r, $c] = $p[2] }
   }
 
-  Write-Output ("=== " + $m.id + "  " + $m.w + "x" + $m.h + "  (" + $cols + "x" + $rows + " cells, 1 cell = " + $SX + "x" + $SY + " px) ===")
+  $bandTxt = ''
+  foreach ($b in $BANDS) { if ($b.id -eq $m.id) { $bandTxt = '  [tree ' + $b.y0 + '-' + $b.y1 + ']' } }
+  Write-Output ("=== " + $m.id + "  " + $m.w + "x" + $m.h + "  (" + $cols + "x" + $rows + " cells, 1 cell = " + $SX + "x" + $SY + " px)" + $bandTxt + " ===")
   $ruler = '     '
   for ($c = 0; $c -lt $cols; $c += 8) { $ruler += ('|' + ('' + ($c * $SX)).PadRight(7)) }
   Write-Output $ruler
