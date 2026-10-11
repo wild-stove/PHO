@@ -64,8 +64,11 @@ func integrate(delta: float, input: Vector2) -> void:
 
 	# ---- 外力（重力按 (1-w) 衰减）+ 张量阻力，两模式共用 ----
 	velocity += g * (1.0 - w) * delta
-	if w < 1.0:
-		velocity.y = clampf(velocity.y, -model.max_fall_speed, model.max_fall_speed)
+	# 只夹**下落**速度。原来是对称夹（-max_fall_speed .. +max_fall_speed），
+	# 结果把起跳也夹住了 —— 名字叫 max_fall_speed 的夹子不该限制向上。
+	# 症状很隐蔽：往上调 jump_speed 完全没效果，因为起跳一出手就被夹成 720。
+	if w < 1.0 and velocity.y > model.max_fall_speed:
+		velocity.y = model.max_fall_speed
 	velocity = k.exp_decay(delta).mul(velocity)
 
 	# ---- 位移 + 碰撞 ----

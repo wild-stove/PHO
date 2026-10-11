@@ -18,7 +18,11 @@ enum VerticalMode { GRAVITY, FREE }
 ## 反推有效重力约 1968 —— 说明实际用的是别处的重力值，不是那个 1400。
 ## 所以这里按实测反推：v = sqrt(2 * 1968 * 260) = 1012。
 ## 教训：跳跃高度要**测**，不要算 —— 参数不止一处，算出来的是错的。
-@export var jump_speed: float = 1150.0
+## 跳到 ~300px。台阶间距 220px，留约 36% 余量。
+## v = sqrt(2 * gravity * h) = sqrt(2 * 1400 * 300) = 917。
+## 注意：**max_fall_speed 过去会对称夹住 velocity.y，把起跳也夹了**（已在 agent_body 修正），
+## 所以在那之前无论怎么调这个数都没用 —— 一出手就被夹成 720（= 185px）。
+@export var jump_speed: float = 920.0
 @export var max_fall_speed: float = 720.0
 
 func gravity_at(pos: Vector2) -> Vector2:
