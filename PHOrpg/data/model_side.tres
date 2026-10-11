@@ -19,5 +19,5 @@ accel = 1000.0
 max_speed = 240.0
 ground_friction = 10.0
 air_control = 0.5
-jump_speed = 460.0
+jump_speed = 610.0
 max_fall_speed = 780.0

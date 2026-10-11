@@ -18,7 +18,7 @@ enum VerticalMode { GRAVITY, FREE }
 ## 反推有效重力约 1968 —— 说明实际用的是别处的重力值，不是那个 1400。
 ## 所以这里按实测反推：v = sqrt(2 * 1968 * 260) = 1012。
 ## 教训：跳跃高度要**测**，不要算 —— 参数不止一处，算出来的是错的。
-@export var jump_speed: float = 1010.0
+@export var jump_speed: float = 1150.0
 @export var max_fall_speed: float = 720.0
 
 func gravity_at(pos: Vector2) -> Vector2:

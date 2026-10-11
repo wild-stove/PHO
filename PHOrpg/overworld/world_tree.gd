@@ -23,10 +23,14 @@ const SLIDE_SPEED := 9000.0
 ## 地图内移动时的视差系数：玩家在**图内**每移动 1px，远景只滚 0.35px。
 ## 不滚动就等于贴在地图上（不像远景）；1:1 滚动又等于和地图同深。
 const PARALLAX := 0.35
-## 侧枝：世界树上这些高度处长出侧枝（成对出现 -> 左右各一条，错开）。
-## 这是"远看也有树形"的关键 —— 只有一根光杆不像树。
-const BRANCH_ROWS := [1800.0, 3600.0, 5200.0, 7200.0, 9000.0, 11400.0, 13600.0,
-	15400.0, 17600.0, 19600.0, 21600.0, 23800.0, 25600.0, 28200.0, 30200.0]
+## 小侧枝：**每 SMALL_EVERY 行一条**（按行号取模，和窗口位置无关）。
+## 之前用固定高度列表，结果每约 2000px 才一条，而窗口只有 1440px —— 整窗一条都没有。
+const SMALL_EVERY := 16
+## 大侧枝：**恰好长在四张树枝段接出去的高度上**，让玩家在远景上看得见"这里有一条侧路"。
+## 高度 = 宿主图区间起点 + 该图 Branch 门的 y。
+const BIG_BRANCHES := [26800.0, 22080.0, 11900.0, 6460.0]
+## 大侧枝朝哪边伸（和那扇 Branch 门在图里的左右一致）。
+const BIG_SIDE := [-1.0, 1.0, -1.0, 1.0]
 
 ## 可玩区间（世界树上的 y0..y1）。图上叫 [PLAY]；区间之间就是「跳过的距离」。
 const BANDS := {
@@ -99,19 +103,23 @@ func content_row(y: float) -> String:
 				ch = " "          # 打散：实心墙会盖住地图
 			else:
 				ch = "|"
-		# 侧枝：在几个高度上从树干伸出去 —— 远看要有树形，光杆不像树。
-		# 注意它在 if 外面：树干旁边（|x| > half）才是长枝的地方。
-		if not canopy:
-			for by in BRANCH_ROWS:
-				var dy: float = y - by
-				if absf(dy) > 60.0:
-					continue
-				var reach: float = half + 220.0 - absf(dy) * 3.0
-				if reach <= half or absf(x) <= half or absf(x) > reach:
-					continue
-				var t := (absf(x) - half) / maxf(reach - half, 1.0)
-				if _hash01(x, y + 7.0) > t * 0.8:
-					ch = "/" if x < 0.0 else "\\"
+		# 侧枝：远看要有树形，光杆不像树。注意这段在 if 外面 ——
+		# 树干旁边（|x| > half）才是长枝的地方。
+		if not canopy and absf(x) > half:
+			var big := -1
+			for i in range(BIG_BRANCHES.size()):
+				if absf(y - BIG_BRANCHES[i]) < 40.0:
+					big = i
+			var row_i := int(round(y / CELL.y))
+			var small := (row_i % SMALL_EVERY) == 0
+			if big >= 0 or small:
+				# 大侧枝伸得远得多，而且只朝它那一边
+				var reach: float = half + (420.0 if big >= 0 else 110.0)
+				var side_ok: bool = big < 0 or signf(x) == BIG_SIDE[big]
+				if side_ok and absf(x) <= reach:
+					var t := (absf(x) - half) / maxf(reach - half, 1.0)
+					if _hash01(x, y + 7.0) > t * 0.85:
+						ch = "/" if x < 0.0 else "\\"
 		out += ch
 	return out
 
