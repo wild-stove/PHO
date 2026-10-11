@@ -34,6 +34,9 @@ enum Effect {
 @export var display_name: String = ""
 @export var kind: Kind = Kind.EQUIP
 @export var effect: Effect = Effect.NONE
+## 这件装备**占用多少容量**（只对装备类有意义）。
+## **挂在物品自己身上**，不写死在代码里 —— 平衡时改数据，不用改代码。
+@export_range(0, 99) var capacity_cost: int = 1
 ## 效果参数（幅度 / 半径 / 次数…）。语义随 effect 变，全部 ⚖待平衡。
 @export var amount: float = 0.0
 ## 持续时间（秒）。0 = 立即结算或常驻。

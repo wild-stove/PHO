@@ -123,10 +123,19 @@ func _section_status() -> Array:
 	var ps := _ps()
 	var hp := float(ps.get("player_hp"))
 	var max_hp := maxf(float(ps.get("player_max_hp")), 0.001)
-	return [
+	var out: Array = [
 		{"label": "血量", "value": "%d / %d" % [int(round(hp)), int(round(max_hp))], "ratio": hp / max_hp},
 		{"label": "状态", "value": "倒下" if hp <= 0.0 else "正常", "ratio": -1.0},
 	]
+	var inv = _ps().get("inventory")
+	if inv != null:
+		var cap := int(inv.equip_capacity)
+		out.append({
+			"label": "装备容量",
+			"value": "%d / %d" % [int(inv.used_capacity()), cap],
+			"ratio": (float(inv.used_capacity()) / float(cap)) if cap > 0 else -1.0,
+		})
+	return out
 
 ## 背包。**函数和碎片都是物品**，所以这里是一张统一的清单 ——
 ## 只是各自标出用法（已装备 / 消耗品），不做分区。
@@ -147,6 +156,8 @@ func _section_bag() -> Array:
 		var value := "×%d" % n
 		if tag != "":
 			value = "%s  ×%d" % [tag, n]
+		if def != null and def.is_equipment():
+			value = "容量%d  %s" % [int(def.capacity_cost), value]
 		out.append({"label": ItemLibrary.display_name_of(id), "value": value, "ratio": -1.0})
 	return out
 

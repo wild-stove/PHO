@@ -7,6 +7,7 @@ script = ExtResource("1_item")
 id = "i"
 display_name = "i"
 kind = 0
+capacity_cost = 1
 effect = 2
 amount = 0.0
 duration = 0.0

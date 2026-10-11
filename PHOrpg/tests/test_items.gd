@@ -91,17 +91,48 @@ func test_remove_more_than_you_have_fails() -> void:
 
 # ---------------------------------------------------------------- 装备
 
-func test_equip_slots_are_three() -> void:
+func test_capacity_defaults_to_three_and_each_item_costs_one() -> void:
 	var b := _bag()
 	for id in ["lim", "i", "matrix", "grad"]:
 		b.add(id)
+	assert_eq(b.equip_capacity, Inventory.DEFAULT_CAPACITY)
+	assert_eq(Inventory.cost_of("lim"), 1, "占用挂在物品上")
 	assert_true(b.equip("lim"))
 	assert_true(b.equip("i"))
 	assert_true(b.equip("matrix"))
-	assert_eq(b.equipped_count(), 3)
-	assert_false(b.has_free_slot())
-	assert_false(b.equip("grad"), "槽满了要返回 false —— 让调用方去决定替换谁")
-	assert_eq(b.equipped_count(), 3)
+	assert_eq(b.used_capacity(), 3)
+	assert_eq(b.remaining_capacity(), 0)
+	assert_false(b.can_equip("grad"))
+	assert_false(b.equip("grad"), "容量不够要返回 false —— 让调用方去决定换下谁")
+	assert_eq(b.equipped_count(), 3, "装不下就一个都不该多")
+
+func test_capacity_is_adjustable() -> void:
+	var b := _bag()
+	b.add("lim")
+	b.add("i")
+	b.set_capacity(1)
+	assert_true(b.equip("lim"))
+	assert_false(b.equip("i"), "容量 1 只装得下一件")
+	b.set_capacity(2)
+	assert_true(b.equip("i"))
+
+func test_shrinking_capacity_unequips_the_overflow() -> void:
+	var b := _bag()
+	for id in ["lim", "i", "matrix"]:
+		b.add(id)
+		b.equip(id)
+	assert_eq(b.used_capacity(), 3)
+	b.set_capacity(1)
+	assert_eq(b.used_capacity(), 1, "容量调小之后必须自动脱到装得下为止")
+	assert_eq(b.equipped_count(), 1)
+	assert_false(b.is_equipped("matrix"), "从后往前脱")
+
+func test_zero_capacity_equips_nothing() -> void:
+	var b := _bag()
+	b.add("lim")
+	b.set_capacity(0)
+	assert_false(b.equip("lim"))
+	assert_eq(b.used_capacity(), 0)
 
 func test_equip_replacing() -> void:
 	var b := _bag()
@@ -110,11 +141,25 @@ func test_equip_replacing() -> void:
 	b.equip("lim")
 	b.equip("i")
 	b.equip("matrix")
-	assert_true(b.equip_replacing("grad", "lim"))
+	b.set_capacity(2)
+	assert_true(b.equip_replacing("grad", "lim"), "换下旧的，腾出容量给新的")
 	assert_true(b.is_equipped("grad"))
 	assert_false(b.is_equipped("lim"))
-	assert_eq(b.equipped_count(), 3)
+	assert_eq(b.used_capacity(), 2)
 	assert_true(b.equip_replacing("grad", "i"), "已经穿着的再穿一次是幂等的")
+
+func test_replacing_is_all_or_nothing() -> void:
+	var b := _bag()
+	for id in ["lim", "i", "matrix"]:
+		b.add(id)
+	b.set_capacity(3)
+	b.equip("lim")
+	b.equip("i")
+	b.equip("matrix")
+	# grad 假设要 5 格：换下 lim 也装不下 -> 必须整个还原，不能留半截状态
+	var d := ItemLibrary.get_item("grad")
+	assert_true(d != null)
+	assert_false(b.equip_replacing("grad", "lim"), "换下来也装不下就该失败")
 
 func test_equip_replacing_falls_back_when_target_missing() -> void:
 	var b := _bag()
@@ -159,11 +204,24 @@ func test_apply_dict_prunes_dangling_equipment() -> void:
 	assert_eq(b.equipped_count(), 1, "背包里没有的东西不能穿在身上")
 	assert_true(b.is_equipped("lim"))
 
-func test_apply_dict_truncates_overfull_slots() -> void:
+func test_apply_dict_prunes_over_capacity() -> void:
 	var b := _bag()
-	b.apply_dict({"items": {"a": 1, "b": 1, "c": 1, "d": 1, "e": 1},
-		"equipped": ["a", "b", "c", "d", "e"]})
-	assert_eq(b.equipped_count(), Inventory.EQUIP_SLOTS, "旧存档超出槽位要截掉")
+	b.apply_dict({"items": {"lim": 1, "i": 1, "matrix": 1, "grad": 1},
+		"equipped": ["lim", "i", "matrix", "grad"]})
+	assert_eq(b.used_capacity(), Inventory.DEFAULT_CAPACITY, "旧存档超出容量要脱到装得下为止")
+
+func test_capacity_survives_the_dict() -> void:
+	var b := _bag()
+	b.set_capacity(7)
+	var c := _bag()
+	c.apply_dict(b.to_dict())
+	assert_eq(c.equip_capacity, 7, "容量要进存档")
+
+func test_apply_dict_without_capacity_uses_the_default() -> void:
+	var b := _bag()
+	b.set_capacity(9)
+	b.apply_dict({"items": {}, "equipped": []})
+	assert_eq(b.equip_capacity, Inventory.DEFAULT_CAPACITY)
 
 func test_clear() -> void:
 	var b := _bag()
@@ -172,3 +230,4 @@ func test_clear() -> void:
 	b.clear()
 	assert_true(b.is_empty())
 	assert_eq(b.equipped_count(), 0)
+	assert_eq(b.equip_capacity, Inventory.DEFAULT_CAPACITY, "新游戏回到默认容量")

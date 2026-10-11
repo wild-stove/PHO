@@ -46,14 +46,18 @@ func test_lim_numbers_match_the_table() -> void:
 	# 所以这里只能断言非默认值；依赖的默认值另有一条测试钉住脚本声明。
 	assert_true(t.contains("max_hp = 3.0"), "lim = 3 次暴算击杀")
 	assert_true(t.contains("min_understanding = 0.5"), "约 2-3 次寻思")
-	assert_true(t.contains('drop_table = Array[String](["lim"])'), "掉落函数碎片")
+	# 函数不走掉落（PHO/物品/0.md）：击败或理解即解锁「自己」这件函数，
+	# 由 NPCDefinition.unlock_item 的约定（空则按 id 取）决定，数据里不写 drop_table。
+	assert_false(t.contains("drop_table"), "lim 不掉碎片")
+	assert_true(ItemLibrary.has_item("lim"), "约定：单位的函数就是它自己，id 要落在物品表里")
 
 func test_i_numbers_match_the_table() -> void:
 	var t := _i()
 	assert_true(t.contains('id = "i"'))
 	assert_true(t.contains("max_hp = 5.0"), "i = 5 次暴算击杀")
 	assert_true(t.contains("min_understanding = 0.7"), "约 3-4 次寻思")
-	assert_true(t.contains('drop_table = Array[String](["i"])'))
+	assert_false(t.contains("drop_table"), "i 不掉碎片")
+	assert_true(ItemLibrary.has_item("i"), "i 自己就是那件函数")
 
 func test_int_face_still_a_one_hit_tutorial() -> void:
 	var t := _int_face()
