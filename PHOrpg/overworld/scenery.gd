@@ -1,0 +1,207 @@
+class_name Scenery
+extends GlyphGrid
+## 近景布景的**统一框架**：一份机制，七套配方。
+##
+## 机制管：字符画布、种子、尺寸、以及「树消失」的全局事实。
+## 配方只管：**这一屏画什么字符**。
+##
+## 七套配方对应七类图（见 ⟨PHO/地图设计_第0关.md⟩ 六点五）：
+##   根区      = 一整棵树（树干从画面顶垂到地面，基部散开成根）
+##   树干段    = 两根粗树干条带贯穿整屏，**不封口**
+##   低/中/高树冠 = 枝叶从密到无、漂浮符号从少到多
+##   树枝段    = 上方横枝 + 下方渐淡
+##   侧枝房间  = 四面包裹的枝叶
+##
+## **设计意图**：第一张图你还能看见一整棵树；之后你贴上去了，就再也看不全了。
+## 近景一路失去「树」，而**远景**那棵完整的树负责回答「我在哪」。
+
+enum Recipe { WHOLE_TREE, TRUNK, CANOPY_SPARSE, CANOPY_DENSE, CANOPY_SYMBOLS, BRANCH, BRANCH_END }
+
+const GONE_COUNTER := "lv0_tree_gone"
+## 漂浮符号用真字符 —— 游戏里本来就在用 ∫ ∂ Σ（敌人名也是它们），字体有。
+const SYMBOLS := ["∫", "∂", "Σ", "∮", "∇", "i"]
+
+@export var recipe: Recipe = Recipe.WHOLE_TREE
+## 画布尺寸（格）。七套配方共用这两个数，所以每张图只要摆位置。
+@export var grid_cols: int = 110
+@export var grid_rows: int = 22
+@export var seed_value: int = 20261010
+## 树干半宽（WHOLE_TREE / TRUNK）。
+@export var trunk_half: int = 3
+## 侧枝残桩数（WHOLE_TREE）。
+@export var branch_stubs: int = 7
+## 树根行数（WHOLE_TREE）。
+@export var root_rows: int = 5
+## 枝叶团数（树冠 / 树枝 / 侧枝房间）。
+@export var patches: int = 3
+## 漂浮符号个数（树冠）。
+@export var symbol_count: int = 2
+
+func _ready() -> void:
+	if font == null:
+		font = ThemeDB.fallback_font
+	if is_gone():
+		# 树消失了，近景里属于树的部分跟着消失（和远景读同一个全局事实）
+		visible = false
+		return
+	rebuild()
+
+static func is_gone() -> bool:
+	return Progress.count(GONE_COUNTER) > 0
+
+func rebuild() -> void:
+	var lines := compose()
+	set_text(lines)
+	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y)
+
+# ---------------------------------------------------------------- 配方
+
+func compose() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	match recipe:
+		Recipe.WHOLE_TREE:
+			return _whole_tree(rng)
+		Recipe.TRUNK:
+			return _trunk(rng)
+		Recipe.CANOPY_SPARSE:
+			return _canopy(rng, 0.10, symbol_count)
+		Recipe.CANOPY_DENSE:
+			return _canopy(rng, 0.22, symbol_count)
+		Recipe.CANOPY_SYMBOLS:
+			return _canopy(rng, 0.05, symbol_count)
+		Recipe.BRANCH:
+			return _branch(rng)
+		Recipe.BRANCH_END:
+			return _branch_end(rng)
+	return _blank()
+
+func _blank() -> Array:
+	var out: Array = []
+	for r in range(grid_rows):
+		out.append(" ".repeat(grid_cols))
+	return out
+
+## 根区：一整棵树 —— 树干从画面顶端垂到地面，基部散开成根。
+func _whole_tree(rng: RandomNumberGenerator) -> Array:
+	var out: Array = []
+	for row in range(grid_rows):
+		var root_row := row - (grid_rows - root_rows)
+		var chars := ""
+		for col in range(grid_cols):
+			var acol := absi(col - grid_cols / 2)
+			if root_row < 0:
+				if acol <= trunk_half:
+					chars += ":" if rng.randf() < 0.12 else "|"
+				elif acol <= trunk_half + branch_stubs and rng.randf() < 0.16:
+					chars += "-"
+				else:
+					chars += " "
+			else:
+				var spread := trunk_half + 1 + root_row * 3
+				if acol > spread:
+					chars += " "
+				elif acol <= trunk_half:
+					chars += "|"
+				else:
+					chars += "/" if col < grid_cols / 2 else "\\"
+		out.append(chars)
+	return out
+
+## 树干段：两根粗大的树干条带贯穿整屏，**不封口**（往上望不到顶）。
+func _trunk(rng: RandomNumberGenerator) -> Array:
+	var a0 := int(float(grid_cols) * 0.30)
+	var a1 := int(float(grid_cols) * 0.46)
+	var b0 := int(float(grid_cols) * 0.62)
+	var b1 := int(float(grid_cols) * 0.78)
+	var out: Array = []
+	for row in range(grid_rows):
+		var chars := ""
+		for col in range(grid_cols):
+			var in_a := col >= 0 and col < a1
+			var in_b := col >= b0 and col < grid_cols
+			if not (in_a or in_b):
+				chars += " "
+				continue
+			if in_a and col < a0:
+				chars += "(" if rng.randf() < 0.25 else " "
+			elif in_b and col >= b1:
+				chars += ")" if rng.randf() < 0.25 else " "
+			elif rng.randf() < 0.08:
+				chars += ":"
+			elif rng.randf() < 0.18:
+				chars += " "
+			else:
+				chars += "|"
+		out.append(chars)
+	return out
+
+## 树冠：枝叶团 + 漂浮符号。density 是枝叶密度，symbols 是符号个数。
+func _canopy(rng: RandomNumberGenerator, density: float, symbols: int) -> Array:
+	var grid := _char_grid()
+	for i in range(patches):
+		var cx := rng.randi_range(4, grid_cols - 5)
+		var cy := rng.randi_range(1, grid_rows - 2)
+		var r := rng.randi_range(3, 7)
+		for dy in range(-r, r + 1):
+			for dx in range(-r * 2, r * 2 + 1):
+				var x := cx + dx
+				var y := cy + dy
+				if x < 0 or x >= grid_cols or y < 0 or y >= grid_rows:
+					continue
+				if Vector2(float(dx) / 2.0, float(dy)).length() > float(r):
+					continue
+				if rng.randf() < density:
+					grid[y][x] = "." if rng.randf() < 0.7 else "'"
+	for i in range(symbols):
+		var sx := rng.randi_range(6, grid_cols - 8)
+		var sy := rng.randi_range(1, grid_rows - 2)
+		var ch: String = SYMBOLS[rng.randi_range(0, SYMBOLS.size() - 1)]
+		for j in range(ch.length()):
+			var x := sx + j
+			if x >= 0 and x < grid_cols:
+				grid[sy][x] = ch.substr(j, 1)
+	return _to_lines(grid)
+
+## 树枝段：上方一条横枝，下方稀疏且逐渐变淡（「下面很深」）。
+func _branch(rng: RandomNumberGenerator) -> Array:
+	var grid := _char_grid()
+	var branch_row := 1
+	for col in range(grid_cols):
+		if rng.randf() < 0.85:
+			grid[branch_row][col] = "="
+	for row in range(branch_row + 2, grid_rows):
+		# 越往下越稀 —— 下面很深
+		var p := 0.30 * (1.0 - float(row - branch_row) / float(grid_rows - branch_row))
+		for col in range(grid_cols):
+			if rng.randf() < p:
+				grid[row][col] = "."
+	return _to_lines(grid)
+
+## 侧枝房间：四面包裹的枝叶（枝的尽头，被叶子围住）。
+func _branch_end(rng: RandomNumberGenerator) -> Array:
+	var grid := _char_grid()
+	for row in range(grid_rows):
+		for col in range(grid_cols):
+			var edge := minf(minf(float(col), float(grid_cols - 1 - col)), minf(float(row), float(grid_rows - 1 - row)))
+			var p := clampf(0.55 - edge * 0.05, 0.0, 0.55)
+			if rng.randf() < p:
+				grid[row][col] = "." if rng.randf() < 0.8 else "'"
+	return _to_lines(grid)
+
+# ---------------------------------------------------------------- 小工具
+
+func _char_grid() -> Array:
+	var g: Array = []
+	for r in range(grid_rows):
+		var line: Array = []
+		for c in range(grid_cols):
+			line.append(" ")
+		g.append(line)
+	return g
+
+func _to_lines(grid: Array) -> Array:
+	var out: Array = []
+	for line in grid:
+		out.append("".join(line))
+	return out

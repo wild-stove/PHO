@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://d0338xtp2171d" path="res://overworld/portal.gd" id="2_co32y"]
 [ext_resource type="Resource" uid="uid://bwaiipgw166ug" path="res://data/model_side.tres" id="2_tb1nq"]
 [ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="4_22l8v"]
-[ext_resource type="Script" uid="uid://dg5jfv72c25c8" path="res://overworld/tree_scenery.gd" id="5_bt661"]
+[ext_resource type="Script" uid="uid://bke8nuerg2v45" path="res://overworld/scenery.gd" id="5_whp1m"]
 [ext_resource type="Script" uid="uid://oaygqhukbrdb" path="res://overworld/vanishing_field.gd" id="6_bt661"]
 [ext_resource type="Script" uid="uid://c5ja46deyep5b" path="res://battle/battle_trigger.gd" id="7_te6qw"]
 [ext_resource type="Resource" path="res://data/npc/int_face.tres" id="8_whp1m"]
@@ -36,7 +36,9 @@ size = Vector2(2400, 80)
 
 [node name="Tree" type="Node2D" parent="." unique_id=478912142]
 position = Vector2(1200, 400)
-script = ExtResource("5_bt661")
+script = ExtResource("5_whp1m")
+grid_cols = 150
+grid_rows = 24
 
 [node name="Field" type="Node2D" parent="." unique_id=17574760]
 script = ExtResource("6_bt661")
