@@ -134,38 +134,28 @@ func test_zero_capacity_equips_nothing() -> void:
 	assert_false(b.equip("lim"))
 	assert_eq(b.used_capacity(), 0)
 
-func test_equip_replacing() -> void:
-	var b := _bag()
-	for id in ["lim", "i", "matrix", "grad"]:
-		b.add(id)
-	b.equip("lim")
-	b.equip("i")
-	b.equip("matrix")
-	b.set_capacity(2)
-	assert_true(b.equip_replacing("grad", "lim"), "换下旧的，腾出容量给新的")
-	assert_true(b.is_equipped("grad"))
-	assert_false(b.is_equipped("lim"))
-	assert_eq(b.used_capacity(), 2)
-	assert_true(b.equip_replacing("grad", "i"), "已经穿着的再穿一次是幂等的")
-
-func test_replacing_is_all_or_nothing() -> void:
+func test_swapping_is_two_steps_not_one() -> void:
 	var b := _bag()
 	for id in ["lim", "i", "matrix"]:
 		b.add(id)
-	b.set_capacity(3)
+	b.set_capacity(2)
 	b.equip("lim")
 	b.equip("i")
-	b.equip("matrix")
-	# grad 假设要 5 格：换下 lim 也装不下 -> 必须整个还原，不能留半截状态
-	var d := ItemLibrary.get_item("grad")
-	assert_true(d != null)
-	assert_false(b.equip_replacing("grad", "lim"), "换下来也装不下就该失败")
+	# 没有「替换」这个动作：容量不够就只能先下来
+	assert_false(b.equip("matrix"), "容量不够，直接穿不上")
+	assert_eq(b.equipped_count(), 2, "失败的穿戴不能改变任何状态")
+	assert_true(b.unequip("lim"), "先下")
+	assert_true(b.equip("matrix"), "再上")
+	assert_true(b.is_equipped("matrix"))
+	assert_false(b.is_equipped("lim"))
+	assert_eq(b.used_capacity(), 2)
 
-func test_equip_replacing_falls_back_when_target_missing() -> void:
+func test_equipping_twice_is_idempotent() -> void:
 	var b := _bag()
 	b.add("lim")
-	assert_true(b.equip_replacing("lim", "not_on"))
-	assert_true(b.is_equipped("lim"))
+	assert_true(b.equip("lim"))
+	assert_true(b.equip("lim"), "已经穿着的再穿一次是幂等的")
+	assert_eq(b.equipped_count(), 1)
 
 func test_cannot_equip_what_you_do_not_have() -> void:
 	var b := _bag()

@@ -269,7 +269,7 @@ func _register_default_commands() -> void:
 	register_command("heal", "", "回满血", _cmd_heal)
 	register_command("give", "<函数名>", "把函数加入函数库", _cmd_give)
 	register_command("capacity", "[n]", "查看 / 设定装备容量（全局，进存档）", _cmd_capacity)
-	register_command("equip", "<物品 id> [换下的 id]", "穿上装备（受容量限制）", _cmd_equip)
+	register_command("equip", "<物品 id>", "穿上装备（受容量限制，没有替换）", _cmd_equip)
 	register_command("unequip", "<物品 id>", "脱下装备", _cmd_unequip)
 	register_command("resolve", "<understood|defeated> <npc_id>", "标记某个单位的结局", _cmd_resolve)
 	register_command("unresolve", "<npc_id>", "清掉某个单位的结局", _cmd_unresolve)
@@ -413,7 +413,7 @@ func _cmd_give(argv: Array) -> Array:
 
 func _cmd_equip(argv: Array) -> Array:
 	if argv.is_empty():
-		return ["用法：equip <物品 id> [换下的 id]"]
+		return ["用法：equip <物品 id>（换装备 = 先 unequip 再 equip，没有替换这一步）"]
 	var inv = _ps().get("inventory")
 	if inv == null:
 		return ["（当前数据源没有背包）"]
@@ -424,13 +424,10 @@ func _cmd_equip(argv: Array) -> Array:
 		return ["%s 已经穿上了" % ItemLibrary.display_name_of(id)]
 	if inv.can_equip(id):
 		inv.equip(id)
-	elif argv.size() >= 2:
-		if not inv.equip_replacing(id, String(argv[1])):
-			return ["换上它仍然超容量（已用 %d / 容量 %d）" % [int(inv.used_capacity()), int(inv.equip_capacity)]]
 	else:
-		return ["容量不够：已用 %d / %d，%s 还要 %d —— 用 equip %s <换下的 id>" % [
+		return ["容量不够：已用 %d / %d，%s 还要 %d —— 先 unequip 一件再装" % [
 			int(inv.used_capacity()), int(inv.equip_capacity),
-			ItemLibrary.display_name_of(id), Inventory.cost_of(id), id]]
+			ItemLibrary.display_name_of(id), Inventory.cost_of(id)]]
 	return ["已装备 %s（容量 %d/%d）" % [str(inv.equipped), int(inv.used_capacity()), int(inv.equip_capacity)]]
 
 func _cmd_capacity(argv: Array) -> Array:

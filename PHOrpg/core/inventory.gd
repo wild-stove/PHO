@@ -104,22 +104,9 @@ func equip(id: String) -> bool:
 	equipped.append(id)
 	return true
 
-## 替换：把 replace_id 换下来再装 id，腾出来的容量给新的用。
-## 仍然装不下就**整个还原** —— 不留「已经卸了旧的、新的又没装上」的半截状态。
-func equip_replacing(id: String, replace_id: String) -> bool:
-	if is_equipped(id):
-		return true
-	if not has(id):
-		return false
-	var at := equipped.find(replace_id)
-	if at < 0:
-		return equip(id)
-	var old := String(equipped[at])
-	equipped[at] = id
-	if used_capacity() > equip_capacity:
-		equipped[at] = old
-		return false
-	return true
+# **没有「替换」这个动作** —— 只有下和上两步（设计定稿）。
+# 想换装备就 ⟨unequip⟩ 再 ⟨equip⟩；容量不够时 ⟨equip⟩ 直接失败，由调用方提示先脱一件。
+# 这样「腾容量」这件事永远由玩家显式做，不会出现「换到一半」的中间状态。
 
 ## 改容量。**调小之后装不下的从后往前脱掉**，保证背包任何时候都自洽。
 func set_capacity(n: int) -> void:
