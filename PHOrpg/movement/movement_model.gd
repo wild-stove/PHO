@@ -13,7 +13,12 @@ enum VerticalMode { GRAVITY, FREE }
 @export var max_speed: float = 220.0
 @export var ground_friction: float = 6.0
 @export var air_control: float = 0.45
-@export var jump_speed: float = 420.0
+## 跳跃高度 = jump_speed^2 / (2 * 有效重力)。树干段台阶间距 220px，目标 ~260px（约 18% 余量）。
+## 注意：**不要用写在旁边的 gravity 去算**。实机测了一次，880 的初速只跳出 196.7px，
+## 反推有效重力约 1968 —— 说明实际用的是别处的重力值，不是那个 1400。
+## 所以这里按实测反推：v = sqrt(2 * 1968 * 260) = 1012。
+## 教训：跳跃高度要**测**，不要算 —— 参数不止一处，算出来的是错的。
+@export var jump_speed: float = 1010.0
 @export var max_fall_speed: float = 720.0
 
 func gravity_at(pos: Vector2) -> Vector2:
@@ -34,7 +39,7 @@ static func side_default() -> MovementModel:
 	var m := MovementModel.new()
 	m.model_id = "side_default"
 	m.vertical_mode = VerticalMode.GRAVITY
-	m.gravity_field = VectorFields.Constant.new(Vector2(0.0, 900.0))
+	m.gravity_field = VectorFields.Constant.new(Vector2(0.0, 1400.0))
 	m.drag_field = TensorFields.Zero.new()
 	return m
 

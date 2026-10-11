@@ -20,6 +20,13 @@ const FONT_SIZE := 10
 const WINDOW_ROWS := 120
 ## 滑动速度（px/s）。3500~5000px 的段间距离约 0.5s 走完。
 const SLIDE_SPEED := 9000.0
+## 地图内移动时的视差系数：玩家在**图内**每移动 1px，远景只滚 0.35px。
+## 不滚动就等于贴在地图上（不像远景）；1:1 滚动又等于和地图同深。
+const PARALLAX := 0.35
+## 侧枝：世界树上这些高度处长出侧枝（成对出现 -> 左右各一条，错开）。
+## 这是"远看也有树形"的关键 —— 只有一根光杆不像树。
+const BRANCH_ROWS := [1800.0, 3600.0, 5200.0, 7200.0, 9000.0, 11400.0, 13600.0,
+	15400.0, 17600.0, 19600.0, 21600.0, 23800.0, 25600.0, 28200.0, 30200.0]
 
 ## 可玩区间（世界树上的 y0..y1）。图上叫 [PLAY]；区间之间就是「跳过的距离」。
 const BANDS := {
@@ -92,6 +99,19 @@ func content_row(y: float) -> String:
 				ch = " "          # 打散：实心墙会盖住地图
 			else:
 				ch = "|"
+		# 侧枝：在几个高度上从树干伸出去 —— 远看要有树形，光杆不像树。
+		# 注意它在 if 外面：树干旁边（|x| > half）才是长枝的地方。
+		if not canopy:
+			for by in BRANCH_ROWS:
+				var dy: float = y - by
+				if absf(dy) > 60.0:
+					continue
+				var reach: float = half + 220.0 - absf(dy) * 3.0
+				if reach <= half or absf(x) <= half or absf(x) > reach:
+					continue
+				var t := (absf(x) - half) / maxf(reach - half, 1.0)
+				if _hash01(x, y + 7.0) > t * 0.8:
+					ch = "/" if x < 0.0 else "\\"
 		out += ch
 	return out
 
@@ -101,8 +121,21 @@ func _hash01(x: float, y: float) -> float:
 
 func _place() -> void:
 	var vp := get_viewport_rect().size
-	# 屏幕竖向中心 = shown_y；横向把树居中
-	position = Vector2(vp.x * 0.5, vp.y * 0.5 + (_window_y0 - shown_y))
+	# 屏幕竖向中心 = shown_y + 图内视差偏移；横向把树居中
+	position = Vector2(vp.x * 0.5, vp.y * 0.5 + (_window_y0 - shown_y) + _local_scroll())
+
+## 玩家在**当前地图内**的纵向位移带来的滚动。
+## 往上爬 -> 树在屏幕上往下走（和切图滑动同一个方向）。
+func _local_scroll() -> float:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null:
+		return 0.0
+	var mm := get_tree().get_first_node_in_group("map_manager")
+	var mid := 0.0
+	if mm != null and mm.current_map != null:
+		mid = mm.current_map.global_position.y
+	# 玩家在本图里的相对高度（向上为负）
+	return -((p.global_position.y - mid) * PARALLAX)
 
 func _process(delta: float) -> void:
 	# 跟着当前地图走
