@@ -197,6 +197,37 @@ static func find_blocks(grid: PackedStringArray, ch: String, min_w: int = OBJECT
 			out.append({"rect": Rect2i(min_c, min_r, bw, bh), "cells": cells})
 	return out
 
+## ---------------------------------------------------------------- 图层角色
+##
+## TERRASCII 的三层**名字可以改**，所以角色不能靠写死层名，要靠一份映射。
+## 建议的对应关系（在 TERRASCII 里把层改名成左边这列）：
+##
+##   Terrain     -> 前景美术：**告诉玩家哪里能站**（不承担碰撞）
+##   Structures  -> 碰撞：独立数据，取规整矩形块
+##   Underground -> 物体：门 / 存档点 / 战斗触发（也是块）
+##
+## 之所以艺术层和碰撞层分开，是因为前景是 Brush Mix 拼的有机纹理，
+## 逐格取碰撞会变成锯齿（走过去被一格小台阶卡住）。碰撞必须取矩形。
+const ROLE_ART := "art"
+const ROLE_COLLISION := "collision"
+const ROLE_OBJECT := "object"
+
+const LAYER_ROLES := {
+	"Terrain": ROLE_ART,
+	"Structures": ROLE_COLLISION,
+	"Underground": ROLE_OBJECT,
+}
+
+## 层名 -> 角色。认不出来就返回空串（导入器应当**明确报错**，不要瞎猜）。
+static func role_of(layer_name: String) -> String:
+	return LAYER_ROLES.get(layer_name, "")
+
+## 从碰撞层提取矩形块。
+## **门槛是 1x1** —— 这是碰撞，不是物体：一格厚的墙完全合法，玩家撞它就行。
+## （物体才需要最小块，因为单格在 107x40 的画面里读不出来。）
+static func collision_rects(grid: PackedStringArray, ch: String) -> Array:
+	return find_blocks(grid, ch, 1, 1)
+
 ## 网格某格是不是实心。判定规则故意放在这里、而不是散在别处 ——
 ## 「哪些字符是地面」是**这一个决定**，改就该在一处改。
 ## 默认：空格和 '.' 是空的，其余都算实心。等 TERRASCII 里定好调色板再收窄。

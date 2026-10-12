@@ -130,6 +130,26 @@ func test_block_is_not_a_single_cell() -> void:
 	for b in blocks:
 		assert_true(b.rect.size.x * b.rect.size.y > 1, "物体不该是单格")
 
+# ---------------------------------------------------------------- 图层角色
+
+func test_layer_roles() -> void:
+	assert_eq(TerraTxt.role_of("Terrain"), TerraTxt.ROLE_ART, "Terrain 是前景美术")
+	assert_eq(TerraTxt.role_of("Structures"), TerraTxt.ROLE_COLLISION, "Structures 是碰撞")
+	assert_eq(TerraTxt.role_of("Underground"), TerraTxt.ROLE_OBJECT, "Underground 是物体")
+	assert_eq(TerraTxt.role_of("我自己乱改的层名"), "", "认不出来的层名要给空串，不能瞎猜")
+
+func test_collision_rects_accept_one_cell_thick() -> void:
+	## 碰撞和物体的门槛**故意不同**：
+	##   - 物体：单格读不出来 -> 必须 >= 2x2
+	##   - 碰撞：一格厚的墙完全合法 -> 1x1 也收
+	## 这条守的是「前景管表达、碰撞管判定」这个分工。
+	var d := TerraTxt.parse(_block_sample())
+	var rects := TerraTxt.collision_rects(d.grid, "#")
+	assert_eq(rects.size(), 2, "两列墙各是一块碰撞（实际 " + str(rects.size()) + "）")
+	assert_eq(rects[0].rect.size, Vector2i(1, 6), "1 格厚的墙是合法碰撞")
+	## 同一个字符，换成物体门槛就一个都收不到 —— 差异是**故意的**
+	assert_eq(TerraTxt.find_blocks(d.grid, "#").size(), 0, "当物体看则太细，应被跳过")
+
 func test_thin_walls_are_terrain_not_objects() -> void:
 	## '#' 那两列是 1x6 的墙：虽然是实心矩形，但**宽只有 1 格**，按最小块规则不算物体。
 	## 这条守的是「特定物体是一块字符组」这个决定 —— 地形可以细，物体不能细。
