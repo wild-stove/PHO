@@ -313,6 +313,8 @@ func _process(delta: float) -> void:
 				_clear_bullets_near(ARENA.get_center(), _equipped_radius(ItemDefinition.Effect.CONTOUR_CLEAR))
 			_last_phase_index = session.enemy.phase_index
 
+	# 碎片先动起来、再判定拾取（顺序反了会拿着上一帧的位置判定）
+	session.advance_fragments(delta, ARENA, avatar.global_position if avatar != null else Vector2.ZERO)
 	if avatar != null and session.try_pick(avatar.global_position):
 		open_menu()
 

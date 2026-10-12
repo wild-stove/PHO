@@ -109,7 +109,55 @@ func spawn_fragments(positions: Array, ch: String = "#") -> void:
 	fragments.clear()
 	for i in range(positions.size()):
 		var pos: Vector2 = positions[i]
-		fragments.append(ActionFragment.new(i, pos, ch))
+		var f := ActionFragment.new(i, pos, ch)
+		# 初始这批也要会动 —— 否则「碎片会移动」只体现在后来补的那些上（踩过的坑）
+		f.set_motion(FRAG_MODES[_rng.randi() % FRAG_MODES.size()], _rng)
+		fragments.append(f)
+
+## ---------------------------------------------------------------- 碎片：移动 + 补充
+##
+## 用户指出的核心问题：碎片/弹幕/玩家三者彼此无关。这一版先让碎片**会动**、
+## 并且**会补充**（不再是静止的有限个）。具体玩法后面再打磨。
+const FRAG_TARGET := 4          ## 场上维持几个
+const FRAG_EVERY := 1.6         ## 补一个的间隔（秒）
+const FRAG_MODES := [ActionFragment.Mode.ORBIT, ActionFragment.Mode.DRIFT, ActionFragment.Mode.ORBIT]
+
+var _frag_t: float = 0.0
+var _rng := RandomNumberGenerator.new()
+
+## 每帧推进碎片：
+##   1. 拿走已拾取的（从数组里移除，视图自然不再画它）
+##   2. 推进每个碎片的运动
+##   3. 数量不足时按间隔补新的（位置随机，且避开玩家当前位置）
+func advance_fragments(delta: float, arena: Rect2, player_pos: Vector2 = Vector2.ZERO) -> void:
+	if not running:
+		return
+	var keep: Array = []
+	for f in fragments:
+		if f.taken:
+			continue
+		f.advance(delta, arena)
+		keep.append(f)
+	fragments = keep
+	_frag_t += delta
+	if fragments.size() >= FRAG_TARGET or _frag_t < FRAG_EVERY:
+		return
+	_frag_t = 0.0
+	_spawn_one(arena, player_pos)
+
+func _spawn_one(arena: Rect2, player_pos: Vector2) -> void:
+	var m := 30.0
+	var best := Vector2.ZERO
+	# 试几次找一个离玩家不太近的点（太近会一出生就被踩掉）
+	for i in range(12):
+		best = Vector2(
+			_rng.randf_range(arena.position.x + m, arena.end.x - m),
+			_rng.randf_range(arena.position.y + m, arena.end.y - m))
+		if player_pos == Vector2.ZERO or best.distance_to(player_pos) > 80.0:
+			break
+	var f := ActionFragment.new(fragments.size(), best, "#")
+	f.set_motion(FRAG_MODES[_rng.randi() % FRAG_MODES.size()], _rng)
+	fragments.append(f)
 
 func remaining_fragments() -> int:
 	var n := 0
