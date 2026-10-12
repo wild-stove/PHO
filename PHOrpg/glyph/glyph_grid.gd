@@ -27,6 +27,7 @@ func set_text(new_lines: Array) -> void:
 	_lines = PackedStringArray()
 	for l in new_lines:
 		_lines.append(str(l))
+	_rebuild_cells()
 	_shattered = false
 	queue_redraw()
 
@@ -130,15 +131,36 @@ func shatter(field: GlyphField, seeder: GlyphSeeder, extra_ctx: Dictionary = {})
 
 # ---------------------------------------------------------------- 绘制（布局态）
 
+## ---------------------------------------------------------------- 绘制用的格子缓存
+## 原来 _draw 逐格做 substr + strip_edges（两次字符串分配），空格子也照做。
+## 远景 240x120 = 28800 格、其中 96% 是空格 —— 等于每帧白做五万多次分配，帧率被压到 4。
+## 现在只缓存**非空格**：远景从 28800 降到约 1200，缩了 20 倍以上。
+var _cells: PackedInt32Array = PackedInt32Array()   ## 每两个一组：(col, row)
+var _chars: PackedStringArray = PackedStringArray()
+
+func _rebuild_cells() -> void:
+	_cells.clear()
+	_chars.clear()
+	for row in range(_lines.size()):
+		var line: String = _lines[row]
+		var n := line.length()
+		for col in range(n):
+			var c := line[col]
+			if c == " " or c == "\t" or c == "\n":
+				continue
+			_cells.append(col)
+			_cells.append(row)
+			_chars.append(c)
+
 func _draw() -> void:
 	if font == null or _shattered:
 		return
-	for row in range(_lines.size()):
-		var line: String = _lines[row]
-		for col in range(line.length()):
-			var c := line.substr(col, 1)
-			if c.strip_edges().is_empty():
-				continue
+	var nc := _chars.size()
+	for i in range(nc):
+		var c: String = _chars[i]
+		var col := _cells[i * 2]
+		var row := _cells[i * 2 + 1]
+		if true:
 			var s: Array = sample(local_of(col, row))
 			var lp: Vector2 = s[0]
 			var m := Transform2D(float(s[1]), Vector2(float(s[2]), float(s[2])))

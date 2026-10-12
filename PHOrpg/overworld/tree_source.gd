@@ -76,7 +76,9 @@ static func _ensure() -> void:
 			}
 			# **包围盒预筛**：不加这个，每个格子都要遍历全部小枝做矢量运算，
 			# 178k 格 x 28 条 = 500 万次，渲染和远景都会被拖死（已踩过两次）。
-			var bb := Rect2(1e9, 1e9, -1e9, -1e9)
+			# 初值必须是**非负尺寸**：Rect2(1e9,1e9,-1e9,-1e9) 会触发
+			# "Rect2 size is negative" 每帧刷屏，而且 expand 的行为也不可靠。
+			var bb := Rect2(1e9, 1e9, 0.0, 0.0)
 			for k in range(9):
 				var uu := float(k) / 8.0
 				bb = bb.expand(Vector2(twig_cx(t, uu), twig_cy(t, uu)))
