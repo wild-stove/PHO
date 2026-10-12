@@ -73,18 +73,39 @@ func content_row(y_px: float) -> String:
 
 func _place() -> void:
 	var vp := get_viewport_rect().size
-	position = Vector2(vp.x * 0.5, vp.y * 0.5 + (_window_y0 - shown_y) + _local_scroll())
+	position = Vector2(vp.x * 0.5, vp.y * 0.5 + (_window_y0 - shown_y)) + _parallax_offset()
 
-## 玩家在**当前地图内**的纵向位移带来的滚动。往上爬 -> 树在屏幕上往下走。
-func _local_scroll() -> float:
+## 玩家在**当前地图内**的位移带来的视差滚动。
+##
+## **这是设计要求**（见 ⟨PHO/技术路线_v2.md⟩ 五点十二）：远景在玩家移动时也要错动。
+## 之前只做了纵向，横向没有。现在两轴都做。
+##
+## 几点必须注意：
+##   1. **空指针防护**：拿不到玩家或当前地图时返回零，不能让 position 算出离谱值。
+##      旧版没有这层保护：current_map 为 null 时会按「玩家绝对坐标」算，
+##      直接是一个巨大的偏移。
+##   2. **横向要限幅**：远景是 52 屏宽的巨树，玩家在图内走几步不该把它推出去。
+##      视差只负责「层与层的空间关系读起来一致」，不该变成位移。
+##   3. **与「切图滑动」是两件事**：滑动由 shown_y/target_y 驱动（一次性、大位移），
+##      视差由玩家位移驱动（持续、小位移），两者**相加**，互不覆盖。
+const PARALLAX_LIMIT := 220.0   ## 视差偏移的绝对值上限（像素）
+
+func _parallax_offset() -> Vector2:
 	var p := get_tree().get_first_node_in_group("player")
 	if p == null:
-		return 0.0
+		return Vector2.ZERO
 	var mm := get_tree().get_first_node_in_group("map_manager")
-	var mid := 0.0
-	if mm != null and mm.current_map != null:
-		mid = mm.current_map.global_position.y
-	return -((p.global_position.y - mid) * PARALLAX)
+	if mm == null or mm.current_map == null:
+		return Vector2.ZERO
+	var origin: Vector2 = mm.current_map.global_position
+	# p 来自 get_first_node_in_group()，是无类型的 Node —— 必须显式标注，
+	# 否则 "Cannot infer the type of d" 直接是解析错误（游戏启动就 break）。
+	var d: Vector2 = p.global_position - origin
+	var off := Vector2(-d.x, -d.y) * PARALLAX
+	# 往上爬 -> 树在屏幕上往下走；往右走 -> 树往左走。两轴同号，读起来才一致。
+	return Vector2(
+		clampf(off.x, -PARALLAX_LIMIT, PARALLAX_LIMIT),
+		clampf(off.y, -PARALLAX_LIMIT, PARALLAX_LIMIT))
 
 func _process(delta: float) -> void:
 	# 跟着当前地图走
