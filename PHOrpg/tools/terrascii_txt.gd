@@ -222,14 +222,14 @@ const LAYER_ROLES := {
 static func role_of(layer_name: String) -> String:
 	return LAYER_ROLES.get(layer_name, "")
 
-## 从碰撞层提取矩形块。
-## **门槛是 1x1** —— 这是碰撞，不是物体：一格厚的墙完全合法，玩家撞它就行。
-## （物体才需要最小块，因为单格在 107x40 的画面里读不出来。）
-static func collision_rects(grid: PackedStringArray, ch: String) -> Array:
-	return find_blocks(grid, ch, 1, 1)
+## ⚠️ **碰撞不从这里出。**
+## 曾经加过一个 collision_rects()（从"碰撞层"的字符推矩形），**方向是错的，已删**：
+## 碰撞是**几个大矩形**，**工程上独立于前景**，可以单独改，不从字符网格推导。
+## 逐格或逐块地从美术反推碰撞，会让"改美术就必须同步改碰撞"，两边永远在漂。
+##
+## 这个解析器因此只做两件事：**解析导出** 和 **找物体块**（门/触发这类有边界的东西）。
+## 碰撞由场景里的矩形节点自己管（StaticRect）。
 
-## 网格某格是不是实心。判定规则故意放在这里、而不是散在别处 ——
-## 「哪些字符是地面」是**这一个决定**，改就该在一处改。
-## 默认：空格和 '.' 是空的，其余都算实心。等 TERRASCII 里定好调色板再收窄。
-static func is_solid(ch: String) -> bool:
-	return ch != " " and ch != "." and ch != ""
+## ⚠️ 这里**故意没有** is_solid() 之类的"哪些字符能踩"的函数。
+## 能不能站由**独立的大矩形碰撞箱**决定，不由字符决定 —— 前景只是把它**画出来**给玩家看。
+## 留一个 is_solid() 会诱使后来的人又走回"从美术反推碰撞"那条路。

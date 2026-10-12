@@ -9,6 +9,8 @@ extends McpTestSuite
 func suite_name() -> String:
 	return "terrascii"
 
+# （补一句注释以取回诊断：edit 不返回诊断，script_patch 返回。）
+
 ## 8 格宽 x 4 格高。第二行故意带**尾部空格** —— 那是地图内容（空地形），
 ## 任何一次 strip 都会把它吃掉，所以专门测。
 func _sample() -> String:
@@ -54,11 +56,11 @@ func test_trailing_spaces_survive() -> void:
 	var d := TerraTxt.parse(_sample())
 	assert_true(d.ok, str(d.error))
 	assert_eq(d.grid[1], "..~~    ", "第二行的尾部 4 个空格必须原样保留")
-	# 下标 0,1 是 '.'，2,3 是 '~'，4..7 是尾部空格
-	assert_true(not TerraTxt.is_solid(d.grid[1][0]), "下标 0 是 '.'")
-	assert_true(TerraTxt.is_solid(d.grid[1][2]), "下标 2 是 '~'，算实心")
-	assert_true(not TerraTxt.is_solid(d.grid[1][5]), "下标 5 是尾部空格，算空")
-	assert_true(not TerraTxt.is_solid(d.grid[1][7]), "下标 7 还是空格")
+	## 要点是**尾部空格属于地图内容**：它长度 8、末 4 个是空格。
+	## 这里**故意不再断言"某字符算不算实心"** —— 能不能站由独立的碰撞箱决定，
+	## 不由字符决定，所以解析器不提供这类判断（见 test_no_solid_rule_exists）。
+	assert_eq(d.grid[1].length(), 8, "宽度必须是 8，不能被 strip 成 4")
+	assert_eq(d.grid[1].substr(4), "    ", "尾部 4 个空格原样在")
 
 func test_symbol_summary() -> void:
 	var d := TerraTxt.parse(_sample())
@@ -138,17 +140,14 @@ func test_layer_roles() -> void:
 	assert_eq(TerraTxt.role_of("Underground"), TerraTxt.ROLE_OBJECT, "Underground 是物体")
 	assert_eq(TerraTxt.role_of("我自己乱改的层名"), "", "认不出来的层名要给空串，不能瞎猜")
 
-func test_collision_rects_accept_one_cell_thick() -> void:
-	## 碰撞和物体的门槛**故意不同**：
-	##   - 物体：单格读不出来 -> 必须 >= 2x2
-	##   - 碰撞：一格厚的墙完全合法 -> 1x1 也收
-	## 这条守的是「前景管表达、碰撞管判定」这个分工。
-	var d := TerraTxt.parse(_block_sample())
-	var rects := TerraTxt.collision_rects(d.grid, "#")
-	assert_eq(rects.size(), 2, "两列墙各是一块碰撞（实际 " + str(rects.size()) + "）")
-	assert_eq(rects[0].rect.size, Vector2i(1, 6), "1 格厚的墙是合法碰撞")
-	## 同一个字符，换成物体门槛就一个都收不到 —— 差异是**故意的**
-	assert_eq(TerraTxt.find_blocks(d.grid, "#").size(), 0, "当物体看则太细，应被跳过")
+func test_no_solid_rule_exists() -> void:
+	## 守一条**否定式**的设计决定：解析器不该提供"哪些字符能踩"。
+	## 能不能站由独立的大矩形碰撞箱决定，前景只负责把它画给玩家看。
+	## 一旦有了 is_solid()，后来的人就会再从美术反推碰撞，两边开始漂。
+	## TerraTxt extends RefCounted，没有 free()（那是 Node 的）—— 这里只用完就丢。
+	var t := TerraTxt.new()
+	assert_true(not t.has_method("is_solid"), "不该存在 is_solid()")
+	assert_true(not t.has_method("collision_rects"), "不该存在 collision_rects()")
 
 func test_thin_walls_are_terrain_not_objects() -> void:
 	## '#' 那两列是 1x6 的墙：虽然是实心矩形，但**宽只有 1 格**，按最小块规则不算物体。
@@ -161,9 +160,4 @@ func test_thin_walls_are_terrain_not_objects() -> void:
 	assert_eq(loose.size(), 2, "放宽后应能找出两列墙，实际 " + str(loose.size()) + " 块")
 	assert_eq(loose[0].rect.size, Vector2i(1, 6), "墙是 1x6")
 
-func test_is_solid_rule() -> void:
-	assert_true(not TerraTxt.is_solid(" "), "空格是空")
-	assert_true(not TerraTxt.is_solid("."), "'.' 是空")
-	assert_true(TerraTxt.is_solid("~"), "'~' 实心")
-	assert_true(TerraTxt.is_solid("#"), "'#' 实心")
-	assert_true(TerraTxt.is_solid("="), "'=' 实心")
+## 原来的 test_is_solid_rule 已删：那条规则本身被否掉了（见 test_no_solid_rule_exists）。
