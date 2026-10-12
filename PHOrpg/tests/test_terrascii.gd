@@ -85,6 +85,62 @@ func test_rejects_missing_tile_size() -> void:
 	assert_true(not d.ok, "没有 Tile size 就不知道尺寸，必须失败")
 	assert_true(d.error.contains("Tile size"), "错误信息要提到 Tile size：" + d.error)
 
+func _block_sample() -> String:
+	## 10 格宽 x 6 格高。
+	##   - 第 1..2 行、第 1..3 列 是一块 3x2 的 'D'（一个门）
+	##   - 第 4 行第 6 列 单格 'D' 后面跟别的东西 -> 形状不满外接矩形，**不该**算物体
+	var rows := [
+		"TERRASCII SELECTED MAP EXPORT",
+		"Project: PHO",
+		"Exported: 2026-01-01T00:00:00.000Z",
+		"Map: [0,1]",
+		"Layer: Structures",
+		"Tile size: 10x6 cells",
+		"",
+		"=== Map [0,1] ===",
+		"#........#",
+		"#.DDD....#",
+		"#.DDD....#",
+		"#.....D..#",
+		"#........#",
+		"#........#",
+		"",
+		"=== Symbol Summary ===",
+		"[Structures]",
+		"# = Wall | #666 | Buildings",
+		"D = Door | #fc0 | Features",
+		"",
+	]
+	return "\n".join(rows)
+
+func test_finds_one_rectangular_block() -> void:
+	var d := TerraTxt.parse(_block_sample())
+	assert_true(d.ok, str(d.error))
+	var blocks := TerraTxt.find_blocks(d.grid, "D")
+	# 3x2 那一片算物体；第 4 行那个孤立单格 'D' 因为太小被跳过（见 OBJECT_MIN_W/H）
+	assert_eq(blocks.size(), 1, "只有 3x2 那片算物体，单格那处应被跳过（实际 " + str(blocks.size()) + " 块）")
+	assert_eq(blocks[0].rect, Rect2i(2, 1, 3, 2), "块的位置与大小")
+	assert_eq(blocks[0].cells, 6, "6 格")
+
+func test_block_is_not_a_single_cell() -> void:
+	## 这条是在守「特定物体不该是单个字符」这个决定：
+	## 单格在 107x40 格的画面里读不出来，所以**有意放置的物体必须是块**。
+	var d := TerraTxt.parse(_block_sample())
+	var blocks := TerraTxt.find_blocks(d.grid, "D")
+	for b in blocks:
+		assert_true(b.rect.size.x * b.rect.size.y > 1, "物体不该是单格")
+
+func test_thin_walls_are_terrain_not_objects() -> void:
+	## '#' 那两列是 1x6 的墙：虽然是实心矩形，但**宽只有 1 格**，按最小块规则不算物体。
+	## 这条守的是「特定物体是一块字符组」这个决定 —— 地形可以细，物体不能细。
+	var d := TerraTxt.parse(_block_sample())
+	var blocks := TerraTxt.find_blocks(d.grid, "#")
+	assert_eq(blocks.size(), 0, "1 格宽的墙是地形，不该被当成物体（实际 " + str(blocks.size()) + " 块）")
+	## 把门槛放宽到 1x1 就能看见它们 —— 说明过滤的是尺寸，不是"漏了"
+	var loose := TerraTxt.find_blocks(d.grid, "#", 1, 1)
+	assert_eq(loose.size(), 2, "放宽后应能找出两列墙，实际 " + str(loose.size()) + " 块")
+	assert_eq(loose[0].rect.size, Vector2i(1, 6), "墙是 1x6")
+
 func test_is_solid_rule() -> void:
 	assert_true(not TerraTxt.is_solid(" "), "空格是空")
 	assert_true(not TerraTxt.is_solid("."), "'.' 是空")

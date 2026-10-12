@@ -133,6 +133,70 @@ static func _parse_tile(s: String) -> Vector2i:
 		return Vector2i.ZERO
 	return Vector2i(int(parts[0]), int(parts[1]))
 
+## ---------------------------------------------------------------- 特定物体 = 字符块
+##
+## 按目前比例（一格 12x18 px、1280x720 屏幕约 107x40 格），**单个字符太小**，
+## 一个「门」「存档点」「战斗触发」必须是一**块**字符，才能在画面上读得出来。
+##
+## 所以识别方式不是"找某个字符"，而是**找某个字符连成的矩形块**：
+## 在 TERRASCII 里用同一个符号刷一小片，导入器把它收成一个物体。
+## 块的位置和大小就是物体的位置和大小 —— 和地形用同一份数据，不会漂。
+
+## **有意放置的物体必须是块，不是单格。** 一格 12x18 px，而屏幕约 107x40 格 ——
+## 单格在画面上读不出来，玩家看不出"这里有个门"。
+## 所以小于 min_w x min_h 的连通域一律不算物体（它只是地形）。
+const OBJECT_MIN_W := 2
+const OBJECT_MIN_H := 2
+
+## 找出 grid 里某个字符连成的所有矩形块（4 连通），返回 [{rect: Rect2i, cells: int}]。
+## 只返回**实心矩形**、且**不小于 OBJECT_MIN_W x OBJECT_MIN_H** 的连通域。
+## 形状不满外接矩形、或太小的，一律当手绘地形，不是物体。
+static func find_blocks(grid: PackedStringArray, ch: String, min_w: int = OBJECT_MIN_W, min_h: int = OBJECT_MIN_H) -> Array:
+	var h := grid.size()
+	if h == 0:
+		return []
+	var w: int = grid[0].length()
+	var seen := []
+	for r in range(h):
+		var row := []
+		for c in range(w):
+			row.append(false)
+		seen.append(row)
+	var out: Array = []
+	for r0 in range(h):
+		for c0 in range(w):
+			if seen[r0][c0] or grid[r0][c0] != ch:
+				continue
+			# 4 连通洪泛，顺便求外接盒
+			var stack := [Vector2i(c0, r0)]
+			seen[r0][c0] = true
+			var min_c := c0
+			var max_c := c0
+			var min_r := r0
+			var max_r := r0
+			var cells := 0
+			while not stack.is_empty():
+				var p: Vector2i = stack.pop_back()
+				cells += 1
+				min_c = mini(min_c, p.x); max_c = maxi(max_c, p.x)
+				min_r = mini(min_r, p.y); max_r = maxi(max_r, p.y)
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = p + d
+					if q.x < 0 or q.x >= w or q.y < 0 or q.y >= h:
+						continue
+					if seen[q.y][q.x] or grid[q.y][q.x] != ch:
+						continue
+					seen[q.y][q.x] = true
+					stack.append(q)
+			var bw := max_c - min_c + 1
+			var bh := max_r - min_r + 1
+			if cells != bw * bh:
+				continue    # 不是实心矩形 -> 当成地形，不是物体
+			if bw < min_w or bh < min_h:
+				continue    # 太小 -> 单格读不出来，也只是地形
+			out.append({"rect": Rect2i(min_c, min_r, bw, bh), "cells": cells})
+	return out
+
 ## 网格某格是不是实心。判定规则故意放在这里、而不是散在别处 ——
 ## 「哪些字符是地面」是**这一个决定**，改就该在一处改。
 ## 默认：空格和 '.' 是空的，其余都算实心。等 TERRASCII 里定好调色板再收窄。

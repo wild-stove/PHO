@@ -157,7 +157,8 @@ func test_only_data_changes_between_modes() -> void:
 # ---------------------------------------------------------------- 过渡
 
 func test_transition_blends_gravity_continuously() -> void:
-	var r := MovementResolver.new(MovementModel.side_default())
+	var base := MovementModel.side_default()
+	var r := MovementResolver.new(base)
 	r.transition_to(MovementModel.topdown_default(), 1.0)
 	assert_true(r.is_transitioning())
 
@@ -166,7 +167,10 @@ func test_transition_blends_gravity_continuously() -> void:
 	var gw: Vector2 = mid.gravity
 	var bw: float = mid.vertical_blend
 	assert_true(absf(bw - 0.5) < 0.03, "竖直归属应在中间")
-	assert_true(absf(gw.y - 450.0) < 30.0, "重力应衰减一半")
+	# 基准重力从模型里取，不写死 —— 重力是可调参数，写死就会在调参时假失败。
+	var base_g: float = base.gravity_at(Vector2.ZERO).y
+	assert_true(absf(gw.y - base_g * 0.5) < 30.0,
+		"重力应衰减一半（基准 %.0f -> 期望 %.0f，实际 %.0f）" % [base_g, base_g * 0.5, gw.y])
 
 	r.advance(0.6)
 	var done := r.sample(Vector2.ZERO)

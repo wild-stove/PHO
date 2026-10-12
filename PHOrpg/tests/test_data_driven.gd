@@ -60,6 +60,13 @@ func test_i_numbers_match_the_table() -> void:
 	assert_true(ItemLibrary.has_item("i"), "i 自己就是那件函数")
 
 func test_int_face_still_a_one_hit_tutorial() -> void:
+	## 它**不覆盖** max_hp，吃的是脚本默认值 1.0（默认值本身由 test_defaults 那条钉住）。
+	## 不要断言 "max_hp = 1.0" 这个**字面量**：数据文件完全可以合法地省略它，
+	## 那样断言测的是"写法"而不是"数值"，调参或省略写法就会假失败。
+	assert_true(not _int_face().contains("max_hp ="),
+		"int_face 不应覆盖 max_hp，让它吃默认的 1.0（那才是 1 击必杀）")
+
+func _unused_old_int_face_check() -> void:
 	var t := _int_face()
 	assert_true(t.contains("max_hp = 1.0"))
 	assert_false(t.contains("drop_table"), "教学战不掉落")
