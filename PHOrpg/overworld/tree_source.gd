@@ -10,15 +10,16 @@ const TRUNK_X := W / 2
 ## 数学密度梯度：按着墨量从轻到重。明暗按**到表面的距离**算，不是撒的。
 const RAMP := ["·", "•", "¤", "§", "¶", "†", "‡", "∈", "∋", "α", "β", "ε", "ν", "ρ", "σ", "∂", "Σ", "Φ", "Ψ", "Ω", "▓", "█"]
 
-const TRUNK_BASE_HALF := 26.0
-const TRUNK_TOP_HALF := 9.0
+## 主干加粗 5 倍（用户要求）。
+const TRUNK_BASE_HALF := 130.0
+const TRUNK_TOP_HALF := 45.0
 const FILLET_H := 52.0
 
 ## 主枝 7 条（用户定：14 太多，7 够）。
 ## **刻意不用等差数列**：长度和高度都手写，间隔忽大忽小，看着才像真的。
 ## 第 1 条抬高到离地面 BASE_Y-300（原来 BASE_Y-80，离地太近）。
 const BRANCH_SPECS := [
-	{"len": 2675.0, "dy": 300.0, "dir": -1},
+	{"len": 2675.0, "dy": 390.0, "dir": -1},    # 地面到第一侧枝再多 30%（原 300）
 	{"len": 2050.0, "dy": 520.0, "dir": 1},
 	{"len": 1720.0, "dy": 760.0, "dir": -1},
 	{"len": 1180.0, "dy": 1010.0, "dir": 1},
@@ -67,8 +68,13 @@ static func branch_cy(b: Dictionary, u: float) -> float:
 ## 侧枝半宽。
 ## 用户反馈：**根部太粗、整体太细** —— 所以根部收到 26（原 46），
 ## 梢头加粗到 10（原 3），整条更均匀，不再是一根尖锥。
+## 侧枝半宽。
+## 用户要求：**根部粗细随侧枝长度变化** —— 长枝根部粗、短枝根部细，
+## 而不是所有枝共用一个根部。梢头基本一致（都在 18 上下）。
 static func branch_half(b: Dictionary, u: float) -> int:
-	return maxi(9, int(round(lerpf(38.0, 18.0, pow(u, 0.7)))))
+	var k := float(b["len"]) / LEN_MAX            # 0..1，越长越接近 1
+	var root := lerpf(20.0, 78.0, k)
+	return maxi(8, int(round(lerpf(root, 18.0, pow(u, 0.7)))))
 
 ## 某个世界树坐标上画什么字符。空格 = 空。
 static func char_at(x: float, y: float) -> String:
