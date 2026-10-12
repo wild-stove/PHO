@@ -164,15 +164,35 @@ static func char_at(x: float, y: float) -> String:
 		if not bb.has_point(Vector2(x, y)):
 			continue                    # 一行比较就排除，绝大多数格子走这里
 		var tl: float = float(t["len"])
-		var du := (y - twig_cy(t, 0.5)) / maxf(tl * 0.8, 1.0)
-		# 用一段范围反推 u（小枝是斜的，用 y 近似参数即可判断邻近）
-		var uu := clampf(0.5 + du, 0.0, 1.0)
-		var cx := twig_cx(t, uu)
-		var cy := twig_cy(t, uu)
-		var th := maxf(4.0, tl * 0.06 * (1.0 - uu * 0.8))
-		var dd := Vector2(x - cx, y - cy).length()
-		if dd <= th:
-			best = maxf(best, (1.0 - dd / th) * 0.88)
+		# **分段最近距离**。
+		# 原来的写法是用 y 反推参数 u（u ≈ 0.5 + (y-cy(0.5))/len），
+		# 对小枝这种**斜着朝外上方**长的形状根本不成立 ——
+		# 实测中心线上只有 2~11/11 个点能命中，特写图里什么都看不见。
+		var pd := 1e9
+		var pu := 0.0
+		var ax := twig_cx(t, 0.0)
+		var ay := twig_cy(t, 0.0)
+		for k in range(1, 9):
+			var uu := float(k) / 8.0
+			var bx := twig_cx(t, uu)
+			var by := twig_cy(t, uu)
+			var ex := bx - ax
+			var ey := by - ay
+			var el := ex * ex + ey * ey
+			var tt := 0.0
+			if el > 0.0001:
+				tt = clampf(((x - ax) * ex + (y - ay) * ey) / el, 0.0, 1.0)
+			var qx := ax + ex * tt
+			var qy := ay + ey * tt
+			var dd := Vector2(x - qx, y - qy).length()
+			if dd < pd:
+				pd = dd
+				pu = (float(k - 1) + tt) / 8.0
+			ax = bx
+			ay = by
+		var th := maxf(4.0, tl * 0.06 * (1.0 - pu * 0.8))
+		if pd <= th:
+			best = maxf(best, (1.0 - pd / th) * 0.88)
 	# ---- 结构优先 ----
 	# 两条规则方向**相反**，各管一段，别搞混：
 	#   主干 <-> 侧枝：两个圆柱**取并集**（谁浸得深谁出字符）
