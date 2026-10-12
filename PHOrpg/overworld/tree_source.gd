@@ -47,11 +47,19 @@ static func _ensure() -> void:
 	if not _branches.is_empty():
 		return
 	for s in BRANCH_SPECS:
-		_branches.append({
-			"y": int(float(BASE_Y) - float(s["dy"])),
-			"dir": int(s["dir"]),
-			"len": int(s["len"]),
-		})
+		var bb := {"y": int(float(BASE_Y) - float(s["dy"])), "dir": int(s["dir"]), "len": int(s["len"])}
+		# 预先算这条枝的 y 范围（中心线 ± 最大半宽），供 char_at 做一行预筛
+		var ln0: float = float(bb["len"])
+		var lo := 1e9
+		var hi := -1e9
+		for k in range(17):
+			var uu := float(k) / 16.0
+			var cyy := float(bb["y"]) - sin(uu * PI * 0.85) * ln0 * 0.10 * (ln0 / LEN_MAX) + uu * uu * ln0 * 0.20 * (ln0 / LEN_MAX)
+			lo = minf(lo, cyy)
+			hi = maxf(hi, cyy)
+		bb["y0"] = int(lo) - 90
+		bb["y1"] = int(hi) + 90
+		_branches.append(bb)
 	# 小枝：每条大枝上分 3~5 条，位置/长度/角度都不整齐
 	for bi in range(_branches.size()):
 		var b: Dictionary = _branches[bi]
@@ -147,6 +155,11 @@ static func char_at(x: float, y: float) -> String:
 		if off <= float(half):
 			best = maxf(best, 1.0 - off / float(half))
 	for b in _branches:
+		# **y 包围盒预筛**：一条枝只覆盖有限的 y 范围（枝长 10~25 屏但下垂有限）。
+		# 没有这一层时，每个格子都要对 7 条枝算 sin 曲线 —— 实测只有 91k 像素/秒，
+		# 全树 1:1 要 125 秒。绝大多数格子其实离这条枝很远，一行比较就能排除。
+		if y < float(b["y0"]) or y > float(b["y1"]):
+			continue
 		var dir: int = b["dir"]
 		var ln: float = float(b["len"])
 		var s := (x - float(TRUNK_X)) * float(dir)
