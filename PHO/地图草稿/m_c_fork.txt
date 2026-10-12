@@ -1,0 +1,57 @@
+TERRASCII SELECTED MAP EXPORT
+Project: PHO
+Exported: 2026-10-12T13:54:28.875Z
+Map: [0,0]
+Layer: Terrain
+Tile size: 76x21 cells
+
+=== Map [0,0] ===
+                                                                            
+                                                                            
+                                                                            
+                                                                            
+                                                                            
+    εβεμαβααβν                                                        β     
+   νρενμρραΨμν ν                                                 ρ βνμνμβ ρ 
+  ν βνεμμραεεννρν                                                ρβαεμρμεαμ 
+    βεεμΦναΔρρμν                                               εαρμαμρβερεβν
+      μμνεραββε        ≠ℓ≠=-=ℓ=≠--≠=Δ                           αΨνεαΨΦβεεβλ
+                  ℓ-=ℓℓξξξξξππ·ππππλ                              ααεβρεαρλο
+    ΘΘΘΘ     ≠≈ℓℓℓηηηξξθθθθθσσσσσ·σο                              ≈≈=πα·οοο 
+    ΘΘΘΘ-ℓ≈=≠γηηηη·••θθηη  η  ξ   ·                            ≠≈≈πππσοοπ   
+   =ΘΘΘΘγγγγγ·•••• γ  η                                     ≠≠≈πππσσσξ π    
+≠ℓ≠·ΘΘΘΘ····· γ                                          -ℓ=ξξξσσσξ         
+λλλοΘΘΘΘλ  λλ                                         ≠ℓℓξξξθθθ             
+οο·πΘΘΘΘ                                           ℓ≠≠η·ξθθθηη              
+π π                                             -=-η·η••θηηη                
+                                              =≠γηη··• γ                    
+                                              γγ··•γ                        
+                                              ·· γ                          
+
+=== Symbol Summary ===
+[Terrain]
+- = Dash | #8a6440 | Vegetation
+= = Eq Line | #8a6440 | Vegetation
+· = Dot | #3a2718 | Vegetation
+Δ = Delta | #8fbf5f | Vegetation
+Θ = Door | #e8b23a | Features
+Φ = Phi | #a8d47a | Vegetation
+Ψ = Psi | #96c76b | Vegetation
+α = Alpha Leaf | #3f7a35 | Vegetation
+β = Beta Leaf | #468539 | Vegetation
+γ = Gamma | #6b4a2f | Vegetation
+ε = Eps Leaf | #356e2c | Vegetation
+η = Eta | #573b24 | Vegetation
+θ = Theta Knot | #4a3220 | Vegetation
+λ = Lambda | #63432a | Vegetation
+μ = Mu Leaf | #4a8f3f | Vegetation
+ν = Nu Leaf | #2f6a2a | Vegetation
+ξ = Xi | #704e32 | Vegetation
+ο = Omicron | #402c1c | Vegetation
+π = Pi | #5a3d26 | Vegetation
+ρ = Rho Leaf | #3a7532 | Vegetation
+σ = Sigma Knot | #523826 | Vegetation
+• = Bullet | #3a2718 | Vegetation
+ℓ = Ell | #9a7450 | Vegetation
+≈ = Approx | #8a6440 | Vegetation
+≠ = Neq | #8a6440 | Vegetation

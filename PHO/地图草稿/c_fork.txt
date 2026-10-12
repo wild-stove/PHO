@@ -1,0 +1,43 @@
+TERRASCII SELECTED MAP EXPORT
+Project: PHO
+Exported: 2026-10-12T13:51:51.274Z
+Map: [0,0]
+Layer: Terrain
+Tile size: 76x21 cells
+
+=== Map [0,0] ===
+                                                                            
+                                                                            
+                                                                            
+                                                                            
+                                                                            
+    ,,,,,,,,  ,                                                             
+   ,,~,~,,,,,',,                                                 ,, ,,,,,,  
+  ,~,',,,,,,,,,,~                                               ',,,,,,,,,,~
+     ,,,,,,,,, ,                                               ,,,,',,,,,,,,
+     ,,,,,,,~ ,        -=__=_=__-=-_                            ,,~,,,,,,,,,
+         ,        ==_==≡≡≡≡≡≡≡:≡≡≡≡#                              ,,,,,~,,%,
+    ▣▣▣▣     _-===%%%≡≡%%%%%#####:#≡                              --_#,:### 
+    ▣▣▣▣-=-_-#%%%%:##%%##  #  %   :                            ---###≡##≡   
+   _▣▣▣▣#####≡#### ≡  #                                     -_-###≡≡≡≡ ≡    
+_=-:▣▣▣▣≡≡≡≡: ≡                                          ==_≡≡≡≡≡≡≡         
+≡≡≡#▣▣▣▣≡  ≡≡                                         _==≡≡≡###             
+##:%▣▣▣▣                                           =__≡:≡###%%              
+% %                                             -_=≡:≡%%#%%%                
+                                              __%≡≡::% #                    
+                                              %%::%#                        
+                                              ## #                          
+
+=== Symbol Summary ===
+[Terrain]
+# = Bark | #5a3d26 | Vegetation
+% = Bark Knot | #4a3220 | Vegetation
+' = Leaf Dark | #2f6a2a | Vegetation
+, = Leaf | #3f7a35 | Vegetation
+- = Bark Top | #8a6440 | Vegetation
+: = Bark Speck | #3f2c1c | Vegetation
+= = Bark Top | #8a6440 | Vegetation
+_ = Bark Top | #8a6440 | Vegetation
+~ = Leaf Light | #4f8f3f | Vegetation
+≡ = Bark Grain | #6b4a2f | Vegetation
+▣ = Door | #e8b23a | Vegetation
