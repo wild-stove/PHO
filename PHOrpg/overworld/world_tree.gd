@@ -25,6 +25,21 @@ const PARALLAX := 0.35
 var shown_y: float = TreeSource.H * 0.5 * UNIT_PX
 var target_y: float = TreeSource.H * 0.5 * UNIT_PX
 var _window_y0: float = 0.0
+## 分片重建：已经算到第几行。>= WINDOW_ROWS 表示这一窗算完了。
+var _pending_row: int = 999999
+## 每帧补几行。整窗 120 行，取 8 -> 约 15 帧（0.25 秒）补满，单帧开销降到约 1/15。
+## 每帧补几行。**实测 content_row 单次 26ms**（240 格 x 110us/格），
+## 所以每帧补 8 行 = 210ms/帧 —— 正好就是滑动时掉到 9 FPS 的原因。
+## 先降到 1 行止血：26ms/帧 ≈ 35 FPS，滑动不再冻死。
+## **根治要改 char_at 的热路径**（见下方说明），不是继续调这个数。
+const PENDING_ROWS_PER_FRAME := 1
+## 滑动期间每隔几帧才重建一次格缓存（见 _process 里的说明）
+const DIRTY_EVERY := 4
+var _dirty_frames: int = 0
+## 临时计数器（定位每帧开销用，定位完删）
+var dbg_window_calls: int = 0
+var dbg_rows_done: int = 0
+var dbg_set_text_calls: int = 0
 var _map_id: String = ""
 
 func _ready() -> void:
@@ -43,10 +58,20 @@ func _ready() -> void:
 func window_for(center_y: float) -> void:
 	var max_top := maxf(float(TreeSource.H) * UNIT_PX - float(WINDOW_ROWS) * CELL.y, 0.0)
 	_window_y0 = clampf(center_y - float(WINDOW_ROWS) * 0.5 * CELL.y, 0.0, max_top)
-	var lines: Array = []
+	# **分片重建**（关键修复）：
+	# 整窗一次算 = WINDOW_ROWS x FAR_COLS = 120 x 240 = 28800 次 char_at ≈ 264ms。
+	# 而**滑动时 window_for 会反复触发**（一次滑动约 7 次），
+	# 于是整个滑动冻住 1~2 秒 —— 用户实测 FPS 直接掉到 0，且这就是那块平底。
+	# （我一度以为"一次重建不等于每帧重建"，那是误判：滑动期间它是**反复**发生的。）
+	# 现在每帧只算 PENDING_ROWS_PER_FRAME 行，滑过去的过程里画面逐行补上，不再冻结。
+	_lines.resize(WINDOW_ROWS)
 	for row in range(WINDOW_ROWS):
-		lines.append(content_row(_window_y0 + float(row) * CELL.y))
-	set_text(lines)
+		_lines[row] = ""
+	_pending_row = 0
+	_dirty_frames = 0
+	dbg_window_calls += 1
+	set_text(_lines)
+	dbg_set_text_calls += 1
 	_place()
 
 ## 切到某张图的高度。instant = 不走滑动。
@@ -123,6 +148,22 @@ func _process(delta: float) -> void:
 			shown_y = target_y
 		else:
 			shown_y += signf(target_y - shown_y) * step
+	# 分片重建：每帧补几行（见 window_for 的说明）
+	if _pending_row < WINDOW_ROWS:
+		var last: int = mini(WINDOW_ROWS, _pending_row + PENDING_ROWS_PER_FRAME)
+		for row in range(_pending_row, last):
+			_lines[row] = content_row(_window_y0 + float(row) * CELL.y)
+			dbg_rows_done += 1
+		_pending_row = last
+		dbg_set_text_calls += 1
+		# **不要每帧 set_text**：它内部会重建整张格缓存（120x240 = 28800 格扫描），
+		# 实测滑动期间每帧一次 = 75ms/帧，帧率只有 9。
+		# 直接改 _lines，格缓存每 DIRTY_EVERY 帧才重建一次，算完时必重建。
+		_dirty_frames += 1
+		if _dirty_frames >= DIRTY_EVERY or _pending_row >= WINDOW_ROWS:
+			_dirty_frames = 0
+			_rebuild_cells()
+			queue_redraw()
 	# 位置离开窗口中段就重建（一次滑动约 7 次）
 	var half_win := float(WINDOW_ROWS) * 0.5 * CELL.y
 	if absf(shown_y - (_window_y0 + half_win)) > half_win * 0.5:

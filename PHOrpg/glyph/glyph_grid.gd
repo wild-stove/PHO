@@ -136,30 +136,33 @@ func shatter(field: GlyphField, seeder: GlyphSeeder, extra_ctx: Dictionary = {})
 ## 远景 240x120 = 28800 格、其中 96% 是空格 —— 等于每帧白做五万多次分配，帧率被压到 4。
 ## 现在只缓存**非空格**：远景从 28800 降到约 1200，缩了 20 倍以上。
 var _cells: PackedInt32Array = PackedInt32Array()   ## 每两个一组：(col, row)
-var _chars: PackedStringArray = PackedStringArray()
+
 
 func _rebuild_cells() -> void:
+	# **零分配**：原来用 line[col] 取单字符，每格分配一个 String。
+	# 远景 120x240 = 28800 格，而滑动时 set_text 每帧都被调用 ——
+	# 实测滑动期间 set_text 被调 40 次 = 115 万次分配，帧率掉到 9。
+	# 改成 unicode_at()（返回 int，不分配），只记 (col,row)；
+	# 字符留到 _draw 里、**只对真正要画的格子**取（远景约 1755 格）。
 	_cells.clear()
-	_chars.clear()
 	for row in range(_lines.size()):
 		var line: String = _lines[row]
 		var n := line.length()
 		for col in range(n):
-			var c := line[col]
-			if c == " " or c == "\t" or c == "\n":
+			var u := line.unicode_at(col)
+			if u == 32 or u == 9 or u == 10:
 				continue
 			_cells.append(col)
 			_cells.append(row)
-			_chars.append(c)
 
 func _draw() -> void:
 	if font == null or _shattered:
 		return
-	var nc := _chars.size()
+	var nc := _cells.size() / 2
 	for i in range(nc):
-		var c: String = _chars[i]
 		var col := _cells[i * 2]
 		var row := _cells[i * 2 + 1]
+		var c: String = _lines[row][col]
 		if true:
 			var s: Array = sample(local_of(col, row))
 			var lp: Vector2 = s[0]
