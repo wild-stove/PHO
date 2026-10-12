@@ -45,11 +45,17 @@ static func trunk_x(y: float) -> float:
 	return float(TRUNK_X) + sin((float(BASE_Y) - y) / 90.0) * 6.0
 
 ## 主干半宽。⚠️ y=0 是**树顶**、y=BASE_Y 是**树根**。
+const TRUNK_TIP_H := 200.0   ## 顶部收尖的高度范围
+
 static func trunk_half(y: float) -> int:
-	if y < 20.0 or y > float(BASE_Y):
+	if y > float(BASE_Y):
 		return 0
 	var t := clampf(y / float(BASE_Y), 0.0, 1.0)
 	var half := TRUNK_TOP_HALF + (TRUNK_BASE_HALF - TRUNK_TOP_HALF) * pow(t, 1.4)
+	# 顶部收成**尖**：原来 y<20 直接归零，收束太突兀。
+	# 现在在最后 TRUNK_TIP_H 格内用 pow 平滑收到 0，形成树梢。
+	if y < TRUNK_TIP_H:
+		half *= pow(clampf(y / TRUNK_TIP_H, 0.0, 1.0), 0.55)
 	for b in _branches:
 		var d := absf(y - float(b["y"]))
 		if d < FILLET_H:
