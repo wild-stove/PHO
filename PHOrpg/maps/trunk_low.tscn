@@ -1,87 +1,88 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://c4l6a7vr83odn"]
 
-[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
-[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
-[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
-[ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" uid="uid://bao77bj7itxyu" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" uid="uid://d0338xtp2171d" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" uid="uid://bke8nuerg2v45" path="res://overworld/scenery.gd" id="4_scen"]
 
-[node name="TrunkLow" type="Node2D"]
+[node name="TrunkLow" type="Node2D" unique_id=284042427]
 script = ExtResource("1_root")
 map_id = "lv0_trunk_low"
 default_spawn = "from_root"
 
-[node name="P1" type="Node2D" parent="."]
+[node name="P1" type="Node2D" parent="." unique_id=1319862038]
 position = Vector2(250, 1360)
 script = ExtResource("2_rect")
 size = Vector2(500, 40)
 
-[node name="P2" type="Node2D" parent="."]
+[node name="P2" type="Node2D" parent="." unique_id=1093843637]
 position = Vector2(470, 1160)
 script = ExtResource("2_rect")
 size = Vector2(500, 40)
 
-[node name="P3" type="Node2D" parent="."]
+[node name="P3" type="Node2D" parent="." unique_id=156790238]
 position = Vector2(250, 960)
 script = ExtResource("2_rect")
 size = Vector2(500, 40)
 
-[node name="P4" type="Node2D" parent="."]
+[node name="P4" type="Node2D" parent="." unique_id=1947117265]
 position = Vector2(560, 760)
 script = ExtResource("2_rect")
 size = Vector2(320, 40)
 
-[node name="P5" type="Node2D" parent="."]
+[node name="P5" type="Node2D" parent="." unique_id=1363206957]
 position = Vector2(100, 760)
 script = ExtResource("2_rect")
 size = Vector2(200, 40)
 
-[node name="P6" type="Node2D" parent="."]
+[node name="P6" type="Node2D" parent="." unique_id=348681061]
 position = Vector2(250, 560)
 script = ExtResource("2_rect")
 size = Vector2(500, 40)
 
-[node name="P7" type="Node2D" parent="."]
+[node name="P7" type="Node2D" parent="." unique_id=1890632956]
 position = Vector2(470, 380)
 script = ExtResource("2_rect")
 size = Vector2(500, 40)
 
-[node name="Down" type="Node2D" parent="."]
+[node name="Down" type="Node2D" parent="." unique_id=682336561]
 position = Vector2(250, 1320)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
 target_map = "lv0_root"
 target_spawn = "from_trunk_low"
+size = Vector2(80, 80)
 
-[node name="Up" type="Node2D" parent="."]
+[node name="Up" type="Node2D" parent="." unique_id=452562267]
 position = Vector2(470, 340)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
 target_map = "lv0_lower"
 target_spawn = "from_trunk_low"
+size = Vector2(80, 80)
 
-[node name="Branch" type="Node2D" parent="."]
+[node name="Branch" type="Node2D" parent="." unique_id=742421348]
 position = Vector2(80, 720)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
 target_map = "lv0_twig_matrix"
 target_spawn = "from_trunk_low"
+size = Vector2(80, 80)
 
-[node name="from_root" type="Marker2D" parent="."]
+[node name="from_root" type="Marker2D" parent="." unique_id=1584130280]
 position = Vector2(170, 1338)
 
-[node name="from_lower" type="Marker2D" parent="."]
+[node name="from_lower" type="Marker2D" parent="." unique_id=1908371037]
 position = Vector2(390, 358)
 
-[node name="from_branch" type="Marker2D" parent="."]
+[node name="from_branch" type="Marker2D" parent="." unique_id=2035897393]
 position = Vector2(160, 738)
 
-[node name="from_twig_matrix" type="Marker2D" parent="."]
+[node name="from_twig_matrix" type="Marker2D" parent="." unique_id=1733452476]
 position = Vector2(160, 738)
 
-[node name="Scenery" type="Node2D" parent="."]
-position = Vector2(360, 1440)
+[node name="Scenery" type="Node2D" parent="." unique_id=1428922417]
+position = Vector2(360, 1782)
 script = ExtResource("4_scen")
 recipe = 1
-grid_cols = 60
-grid_rows = 80
-cell_size = Vector2(12, 18)
+grid_cols = 120
+grid_rows = 120
+tree_mode = true
+tree_map_id = "lv0_trunk_low"
