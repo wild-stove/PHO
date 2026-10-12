@@ -12,7 +12,7 @@ extends GlyphGrid
 ## 玩家亲眼看见一大段自己没走过的树掠过去，这就是「有部分距离被跳过」。
 
 ## 树坐标 -> 远景像素。1 树格 = 12px 高（地图里是 18px，正好 2/3）。
-const UNIT_PX := 12.0
+const UNIT_PX := 23.3      # 与横向跨步一致（5600/240），形状才不被压扁
 const CELL := Vector2(8.0, 12.0)
 const FONT_SIZE := 10
 ## 窗口高两屏：只画一屏的话滑动时每一行都要重建，太频。
@@ -57,12 +57,18 @@ func set_anchor(tree_y_px: float, instant: bool = false) -> void:
 		window_for(shown_y)
 
 ## 一整行：向 TreeSource 取样。**明暗是 TreeSource 算的**（按到表面的距离），不是撒的。
+## 远景画多少列。树有 5600 格宽，逐列取样 = 每行 5600 次调用、120 行 67 万次 ——
+## 实测一次重建要 3650ms，根本跑不动。所以远景**跨步取样**：
+## 一列代表 stride 格树，于是整棵树的宽度能压进一屏，
+## 而且「树有多高多宽」一眼看得出（远景的职责就是回答「我在哪」）。
+const FAR_COLS := 240
+
 func content_row(y_px: float) -> String:
 	var ty := y_px / UNIT_PX
-	var half_w := float(TreeSource.W) * 0.5
+	var stride := float(TreeSource.W) / float(FAR_COLS)
 	var out := ""
-	for c in range(TreeSource.W):
-		out += TreeSource.char_at(float(c) - half_w, ty)
+	for c in range(FAR_COLS):
+		out += TreeSource.char_at(float(c) * stride, ty)
 	return out
 
 func _place() -> void:
