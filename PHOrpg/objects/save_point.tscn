@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bhquxmqbm7vkd"]
+
+[ext_resource type="Script" uid="uid://vyj0748p40y7" path="res://overworld/save_point.gd" id="1_0ltvy"]
+[ext_resource type="Script" uid="uid://bonrl58ybo6no" path="res://overworld/glyph_art.gd" id="2_18ag6"]
+
+[node name="SavePoint" type="Node2D" unique_id=1883298532]
+script = ExtResource("1_0ltvy")
+size = Vector2(60, 130)
+
+[node name="Art" type="Node2D" parent="." unique_id=712167939]
+script = ExtResource("2_18ag6")
+text = " ▄▄▄ 
+█ E █
+ ▀▀▀ "
+origin = Vector2(-6, -18)
