@@ -9,6 +9,9 @@ const TRUNK_X := W / 2
 
 ## 数学密度梯度：按着墨量从轻到重。明暗按**到表面的距离**算，不是撒的。
 const RAMP := ["·", "•", "¤", "§", "¶", "†", "‡", "∈", "∋", "α", "β", "ε", "ν", "ρ", "σ", "∂", "Σ", "Φ", "Ψ", "Ω", "▓", "█"]
+## 松针/叶脉用的定向笔触。⚠️ 重写骨架版时漏了这个常量，
+## 而 _leaf_at 一直在用它 —— 结果一直 "Identifier NEEDLE not declared"，游戏启动就 break。
+const NEEDLE := ["╱", "╲", "│"]
 
 ## 主干加粗 5 倍（用户要求）。
 const TRUNK_BASE_HALF := 130.0
@@ -30,6 +33,8 @@ const BRANCH_SPECS := [
 const LEN_MAX := 2675.0
 
 static var _branches: Array = []
+## 出图开关：关掉就只有树枝稿（便于分开评审骨架与叶）。
+static var leaves_enabled := true
 
 static func _ensure() -> void:
 	if not _branches.is_empty():
@@ -45,7 +50,8 @@ static func trunk_x(y: float) -> float:
 	return float(TRUNK_X) + sin((float(BASE_Y) - y) / 90.0) * 6.0
 
 ## 主干半宽。⚠️ y=0 是**树顶**、y=BASE_Y 是**树根**。
-const TRUNK_TIP_H := 200.0   ## 顶部收尖的高度范围
+const TRUNK_TIP_H := 400.0   ## 顶部收束的高度范围（用户定：最后 400 格）
+const BRANCH_TIP_HALF := 18.0 ## 侧枝末端半宽 —— 主干顶就收到这个宽度，**不收成 0**
 
 static func trunk_half(y: float) -> int:
 	if y > float(BASE_Y):
@@ -54,8 +60,11 @@ static func trunk_half(y: float) -> int:
 	var half := TRUNK_TOP_HALF + (TRUNK_BASE_HALF - TRUNK_TOP_HALF) * pow(t, 1.4)
 	# 顶部收成**尖**：原来 y<20 直接归零，收束太突兀。
 	# 现在在最后 TRUNK_TIP_H 格内用 pow 平滑收到 0，形成树梢。
+	# 顶部收束：**收到侧枝末端宽度**，不收成 0（用户定）。
+	# 收到 0 是一根针；收到枝末宽度，树顶才是一段粗壮的梢。
 	if y < TRUNK_TIP_H:
-		half *= pow(clampf(y / TRUNK_TIP_H, 0.0, 1.0), 0.55)
+		var kk := pow(clampf(y / TRUNK_TIP_H, 0.0, 1.0), 0.55)
+		half = lerpf(BRANCH_TIP_HALF, half, kk)
 	for b in _branches:
 		var d := absf(y - float(b["y"]))
 		if d < FILLET_H:
@@ -105,10 +114,51 @@ static func char_at(x: float, y: float) -> String:
 		if dy <= float(hb):
 			var e2 := dy / float(hb)
 			best = maxf(best, (1.0 - e2 * e2) * 0.93)
-	# 叶簇暂时全部去掉（用户要求先看骨架）
-	if best <= 0.0:
+	# ---- 结构优先 ----
+	# 两条规则方向**相反**，各管一段，别搞混：
+	#   主干 <-> 侧枝：两个圆柱**取并集**（谁浸得深谁出字符）
+	#   叶   <-> 结构：**结构优先**（叶永远不覆盖结构）
+	if best > 0.0:
+		return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
+	if not leaves_enabled:
 		return " "
-	return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
+	return _leaf_at(x, y)
+
+## 叶：沿枝散布的**轻字符**层。
+## 照搜到的做法（Growing an ASCII Forest: A Recursive Journey）：
+##   a) 叶是轻字符稀疏散布，结构能透出来 —— 不是实心块
+##   b) 密度从枝向外**衰减**；越靠枝外段，叶团越大越密
+##   c) **结构优先**：这个方法只在结构为空的格子上被调用
+static func _leaf_at(x: float, y: float) -> String:
+	for b in _branches:
+		var dir: int = b["dir"]
+		var ln: float = float(b["len"])
+		var s := (x - float(TRUNK_X)) * float(dir)
+		if s < ln * 0.12 or s > ln * 1.30:
+			continue
+		var u := clampf(s / ln, 0.0, 1.0)
+		var cy := branch_cy(b, u)
+		var reach := 70.0 + 230.0 * u
+		var d := absf(y - cy)
+		if d > reach:
+			continue
+		# **两端收圆**：只在 s 范围内判定会得到硬边矩形（第一版就是这样，
+		# 出来是一块块矩形噪点）。这里在两端各给一段衰减，叶团才是圆钝的。
+		var t_end := clampf((u - 0.10) / 0.22, 0.0, 1.0) * clampf((1.32 - u) / 0.36, 0.0, 1.0)
+		var dens := (1.0 - d / reach) * (0.30 + 0.70 * u) * t_end
+		# **成团**：参考图里的叶是一簇簇的，不是均匀撒点。用低频噪声做团块。
+		var clump := sin(x * 0.021 + y * 0.017) * 0.5 + sin(x * 0.043 - y * 0.031) * 0.5
+		dens *= 0.50 + 0.50 * (clump * 0.5 + 0.5)
+		if dens <= 0.0:
+			continue
+		var h := int(round(x * 0.7)) * 73856093 ^ int(round(y * 1.1)) * 19349663
+		var r := float(absi(h) % 1000) / 1000.0
+		if r > dens * 0.62:
+			continue
+		if r < dens * 0.09:
+			return NEEDLE[0] if dir < 0 else NEEDLE[1]
+		return RAMP[clampi(int(round(dens * 9.0)), 0, RAMP.size() - 1)]
+	return " "
 
 const PLAY_ORDER := ["lv0_root", "lv0_trunk_low", "lv0_lower", "lv0_trunk_mid", "lv0_mid", "lv0_trunk_high", "lv0_upper"]
 const PLAY_H := {"lv0_root": 40, "lv0_trunk_low": 80, "lv0_lower": 120, "lv0_trunk_mid": 100,
