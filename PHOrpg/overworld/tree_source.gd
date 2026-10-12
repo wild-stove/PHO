@@ -41,21 +41,38 @@ static func _ensure() -> void:
 static func trunk_x(y: float) -> float:
 	return float(TRUNK_X) + sin((float(BASE_Y) - y) / 90.0) * 6.0
 
-## 主干在某个高度的半宽（基部有裙摆式外扩）。
+## 主干在某个高度的半宽。
+##
+## 用户要求：**主干要半屏左右粗细**（屏幕 107 格 -> 约 50 格宽 -> 半宽 ~25），
+## **上下粗细要有变化**，而且**侧枝和主干的衔接不能突兀**。
+const TRUNK_BASE_HALF := 26.0    ## 基部半宽（约 52 格宽 ≈ 半屏）
+const TRUNK_TOP_HALF := 9.0      ## 顶部半宽（约 18 格）
+const FILLET_H := 52.0           ## 侧枝根部向外鼓的范围（格）
+
 static func trunk_half(y: float) -> int:
 	if y < 20.0 or y > float(BASE_Y):
 		return 0
-	var t := 1.0 - (y - 20.0) / float(BASE_Y - 20)      # 0 = 顶，1 = 底
-	var half := maxi(1, int(round(9.0 * (1.0 - t) + 1.5)))
-	if t > 0.93:
-		half += int(round((t - 0.93) * 900.0))          # 裙摆
-	return half
+	# ⚠️ 方向：y=0 是**树顶**，y=BASE_Y 是**树根**。所以 t 直接就是 y/BASE_Y。
+	# （第一版写成了 1 - (y-20)/(BASE_Y-20)，把上下搞反了 —— 结果基部细、顶部粗，
+	#   而且"裙摆"开在树顶。可玩范围里只变化 6 格，看着就是"不够粗也不变化"。）
+	var t := clampf(y / float(BASE_Y), 0.0, 1.0)          # 0 = 顶，1 = 根
+	# 用 pow 让收细集中在上半段，看起来更像真的树干（不是直锥）
+	var half := TRUNK_TOP_HALF + (TRUNK_BASE_HALF - TRUNK_TOP_HALF) * pow(t, 1.4)
+	# **衔接不突兀**：侧枝根部的树干向外鼓出来，形成腋部
+	for b in _branches:
+		var d := absf(y - float(b["y"]))
+		if d < FILLET_H:
+			half += 10.0 * (1.0 - d / FILLET_H)
+	if t > 0.97:
+		half += (t - 0.97) * 900.0                       # 最底部的裙摆
+	return maxi(1, int(round(half)))
 
 ## 某个世界树坐标上画什么字符。空格 = 空。
 static func char_at(x: float, y: float) -> String:
 	_ensure()
 	if y < 0.0 or y >= float(H) or x < 0.0 or x >= float(W):
 		return " "
+	# 侧枝比主干**晚**画：这样腋部的外鼓不会被枝体盖掉，衔接看着才连续
 	# ---- 主干 ----
 	var half := trunk_half(y)
 	if half > 0:
@@ -74,7 +91,7 @@ static func char_at(x: float, y: float) -> String:
 			continue
 		var u := s / float(ln)
 		var cy := float(by) + sin(u * PI * 0.5) * 9.0 - u * 5.0
-		var hb := maxi(1, int(round(6.0 * (1.0 - u))))
+		var hb := maxi(2, int(round(14.0 * (1.0 - u)) + 2))   # 侧枝也加粗（用户要求）
 		var dy := absf(y - cy)
 		if dy <= float(hb):
 			var e2 := dy / float(hb)
