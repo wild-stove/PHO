@@ -33,8 +33,15 @@ const BRANCH_SPECS := [
 const LEN_MAX := 2675.0
 
 static var _branches: Array = []
+
+## ------------------------------------------------------------------ 小枝
+## 用户：「大枝还要有小枝，才方便加叶」。
+## 大枝上再分出一层**小枝**（朝外上方长、末端回收），叶将来长在小枝上，
+## 这样树冠才有内部结构，而不是挂在几根光杆上。
+## 数量/位置/长度/角度都用确定性哈希错开 —— 不做整齐排布。
+static var _twigs: Array = []
 ## 出图开关：关掉就只有树枝稿（便于分开评审骨架与叶）。
-static var leaves_enabled := true
+static var leaves_enabled := false   ## 先只看树枝稿（叶长在小枝上才自然，等小枝做好再加叶）
 
 static func _ensure() -> void:
 	if not _branches.is_empty():
@@ -45,6 +52,28 @@ static func _ensure() -> void:
 			"dir": int(s["dir"]),
 			"len": int(s["len"]),
 		})
+	# 小枝：每条大枝上分 3~5 条，位置/长度/角度都不整齐
+	for bi in range(_branches.size()):
+		var b: Dictionary = _branches[bi]
+		var ln: float = float(b["len"])
+		var n := 3 + (bi % 3)
+		for ti in range(n):
+			var hh := (bi * 31 + ti * 17) * 7919
+			var u0 := 0.30 + 0.62 * (float(hh % 100) / 100.0)
+			var up := 0.55 + 0.85 * (float((hh / 7) % 100) / 100.0)
+			var tl := ln * (0.09 + 0.17 * (float((hh / 13) % 100) / 100.0))
+			var t := {
+				"b": bi, "u0": u0, "up": up, "len": tl,
+				"side": 1 if (hh % 2 == 0) else -1,
+			}
+			# **包围盒预筛**：不加这个，每个格子都要遍历全部小枝做矢量运算，
+			# 178k 格 x 28 条 = 500 万次，渲染和远景都会被拖死（已踩过两次）。
+			var bb := Rect2(1e9, 1e9, -1e9, -1e9)
+			for k in range(9):
+				var uu := float(k) / 8.0
+				bb = bb.expand(Vector2(twig_cx(t, uu), twig_cy(t, uu)))
+			t["bb"] = bb.grow(40.0)
+			_twigs.append(t)
 
 static func trunk_x(y: float) -> float:
 	return float(TRUNK_X) + sin((float(BASE_Y) - y) / 90.0) * 6.0
@@ -86,6 +115,21 @@ static func branch_cy(b: Dictionary, u: float) -> float:
 ## 侧枝半宽。
 ## 用户要求：**根部粗细随侧枝长度变化** —— 长枝根部粗、短枝根部细，
 ## 而不是所有枝共用一个根部。梢头基本一致（都在 18 上下）。
+## 小枝中心线：从大枝上某点出发，**朝外上方**生长，末端回收。
+static func twig_cy(t: Dictionary, u: float) -> float:
+	var b: Dictionary = _branches[int(t["b"])]
+	var y0 := branch_cy(b, float(t["u0"]))
+	var tl: float = float(t["len"])
+	return y0 - tl * u * float(t["up"]) + tl * u * u * 0.55
+
+static func twig_cx(t: Dictionary, u: float) -> float:
+	var b: Dictionary = _branches[int(t["b"])]
+	var dir: int = b["dir"]
+	var ln: float = float(b["len"])
+	var x0 := float(TRUNK_X) + float(dir) * float(t["u0"]) * ln
+	var tl: float = float(t["len"])
+	return x0 + float(dir) * float(t["side"]) * tl * 0.50 * u
+
 static func branch_half(b: Dictionary, u: float) -> int:
 	var k := float(b["len"]) / LEN_MAX            # 0..1，越长越接近 1
 	var root := lerpf(20.0, 78.0, k)
@@ -114,6 +158,21 @@ static func char_at(x: float, y: float) -> String:
 		if dy <= float(hb):
 			var e2 := dy / float(hb)
 			best = maxf(best, (1.0 - e2 * e2) * 0.93)
+	# ---- 小枝（与大枝同样取并集，接口才连续）----
+	for t in _twigs:
+		var bb: Rect2 = t["bb"]
+		if not bb.has_point(Vector2(x, y)):
+			continue                    # 一行比较就排除，绝大多数格子走这里
+		var tl: float = float(t["len"])
+		var du := (y - twig_cy(t, 0.5)) / maxf(tl * 0.8, 1.0)
+		# 用一段范围反推 u（小枝是斜的，用 y 近似参数即可判断邻近）
+		var uu := clampf(0.5 + du, 0.0, 1.0)
+		var cx := twig_cx(t, uu)
+		var cy := twig_cy(t, uu)
+		var th := maxf(4.0, tl * 0.06 * (1.0 - uu * 0.8))
+		var dd := Vector2(x - cx, y - cy).length()
+		if dd <= th:
+			best = maxf(best, (1.0 - dd / th) * 0.88)
 	# ---- 结构优先 ----
 	# 两条规则方向**相反**，各管一段，别搞混：
 	#   主干 <-> 侧枝：两个圆柱**取并集**（谁浸得深谁出字符）
