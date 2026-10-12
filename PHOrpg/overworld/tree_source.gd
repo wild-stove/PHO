@@ -62,7 +62,7 @@ static func trunk_half(y: float) -> int:
 	for b in _branches:
 		var d := absf(y - float(b["y"]))
 		if d < FILLET_H:
-			half += 10.0 * (1.0 - d / FILLET_H)
+			half += 4.0 * (1.0 - d / FILLET_H)
 	if t > 0.97:
 		half += (t - 0.97) * 900.0                       # 最底部的裙摆
 	return maxi(1, int(round(half)))
@@ -73,13 +73,17 @@ static func char_at(x: float, y: float) -> String:
 	if y < 0.0 or y >= float(H) or x < 0.0 or x >= float(W):
 		return " "
 	# 侧枝比主干**晚**画：这样腋部的外鼓不会被枝体盖掉，衔接看着才连续
-	# ---- 主干 ----
+	# ---- 主干与侧枝**取并集** ----
+	# 用户给的模型：主干和侧枝是**两个近似圆柱互相镶嵌**。
+	# 所以每个格子要算它"在主干里有多深"、"在各侧枝里有多深"，**取最大**那个。
+	# （第一版是主干先判断、直接 return —— 于是侧枝永远画不进主干内部，
+	#   看着就像"枝从主干边上长出来"，衔接不自然。截面的满填充必须延伸到主干内部。）
+	var best := 0.0
 	var half := trunk_half(y)
 	if half > 0:
 		var off := absf(x - trunk_x(y))
 		if off <= float(half):
-			var e := off / float(half)
-			return RAMP[mini(RAMP.size() - 1, int(round((1.0 - e * e) * 19.0)) + 2)]
+			best = maxf(best, 1.0 - off / float(half))
 	# ---- 侧枝 ----
 	for b in _branches:
 		var by: int = b["y"]
@@ -95,7 +99,7 @@ static func char_at(x: float, y: float) -> String:
 		var dy := absf(y - cy)
 		if dy <= float(hb):
 			var e2 := dy / float(hb)
-			return RAMP[mini(RAMP.size() - 1, int(round((1.0 - e2 * e2) * 16.0)) + 5)]
+			best = maxf(best, (1.0 - e2 * e2) * 0.94)      # 略低于主干，主干的芯更实
 		# ---- 梢头扁扇形松针 ----
 		if s > float(ln) - 26.0:
 			var dx2 := x - (float(TRUNK_X) + float(dir) * float(ln))
@@ -104,7 +108,9 @@ static func char_at(x: float, y: float) -> String:
 				var row := int(round(ty - y))
 				if row >= 1:
 					return NEEDLE[0] if dx2 < 0.0 else NEEDLE[1]
-	return " "
+	if best <= 0.0:
+		return " "
+	return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
 
 ## 可玩地图在树上的纵向窗口（**单位：树格**）。
 ##
