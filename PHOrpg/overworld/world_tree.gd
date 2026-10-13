@@ -32,7 +32,7 @@ var _pending_row: int = 999999
 ## 所以每帧补 8 行 = 210ms/帧 —— 正好就是滑动时掉到 9 FPS 的原因。
 ## 先降到 1 行止血：26ms/帧 ≈ 35 FPS，滑动不再冻死。
 ## **根治要改 char_at 的热路径**（见下方说明），不是继续调这个数。
-const PENDING_ROWS_PER_FRAME := 1
+const PENDING_ROWS_PER_FRAME := 8
 ## 滑动期间每隔几帧才重建一次格缓存（见 _process 里的说明）
 const DIRTY_EVERY := 4
 var _dirty_frames: int = 0
