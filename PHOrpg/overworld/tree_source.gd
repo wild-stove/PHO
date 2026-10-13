@@ -51,6 +51,17 @@ const BRANCH_SPECS := [
 ]
 const LEN_MAX := 2675.0
 
+## 取哪一部分。**远景只要叶、近景只要结构**（用户定）：
+##   - 远景是"远处的树" -> 读的是树冠轮廓，枝干细节在远处没有意义，
+##     而且会和近景重复画同一根树干。
+##   - 近景是"脚下的树" -> 要结构（主干/大枝/小枝），叶留到精修时手工加。
+## 见 ⟨PHOrpg/tools/ref/...⟩ 那份《字符画生成困难》的方向 1：
+##   静态内容预渲染。远景树是**完全静态且确定性**的，所以它最终会被烘成贴图，
+##   这个模式开关就是烘焙时用的。
+enum Part { STRUCTURE, LEAVES, BOTH }
+static var part: int = Part.STRUCTURE
+
+## 兼容旧开关：false = 不出叶（等价于 Part.STRUCTURE）
 static var leaves_enabled := false
 
 ## 每条枝中心线的采样段数（采样点数 = NSAMP + 1）。
@@ -303,11 +314,20 @@ static func char_at(x: float, y: float) -> String:
 	# 两条规则方向**相反**，各管一段，别搞混：
 	#   主干 <-> 侧枝：两个近似圆柱**取并集**（谁浸得深谁出字符）
 	#   叶   <-> 结构：**结构优先**（叶永远不覆盖结构）
+	# ---- 按模式取舍 ----
+	# 结构（主干/大枝/小枝）与叶分开取：远景只要叶、近景只要结构。
+	var leaf := ""
+	if part != Part.STRUCTURE:
+		leaf = _leaf_at(x, y)
+	if part == Part.LEAVES:
+		return leaf                      # 远景：只出叶，结构全部丢掉
 	if best > 0.0:
 		return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
-	if not leaves_enabled:
-		return " "
-	return _leaf_at(x, y)
+	if part == Part.BOTH and leaf != "":
+		return leaf
+	if leaves_enabled and leaf != "":
+		return leaf
+	return " "
 
 ## 叶：沿枝散布的**轻字符**层。
 ## 照搜到的做法（Growing an ASCII Forest）：
