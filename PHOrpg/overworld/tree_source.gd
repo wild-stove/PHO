@@ -237,6 +237,8 @@ static func _ensure() -> void:
 		_t_x1[i] = x1
 		_t_y0[i] = y0
 		_t_y1[i] = y1
+	# 6) 叶团（离散球）+ 桶索引
+	_build_leaves()
 	_ready_flag = true
 
 # ===========================================================================
@@ -244,20 +246,35 @@ static func _ensure() -> void:
 # ===========================================================================
 
 ## 某个世界树坐标上画什么字符。空格 = 空。
+## 某个世界树坐标上画什么字符。空 = " "。
+## **永远返回单个字符，空必须是 " "** —— 返回 "" 会让远景的列错位。
 static func char_at(x: float, y: float) -> String:
 	if not _ready_flag:
 		_ensure()
 	if y < 0.0 or y >= float(H) or x < 0.0 or x >= float(W):
 		return " "
+	var best := _struct_ink(x, y)
+	var leaf := " "
+	if part != Part.STRUCTURE:
+		leaf = _leaf_at(x, y)
+	if part == Part.LEAVES:
+		return leaf
+	if best > 0.0:
+		return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
+	if leaf != " ":
+		return leaf
+	return " "
+
+## 结构场墨量 0..1，与 part 无关（叶也靠它找枝）。
+## 主干 <-> 侧枝 = 两个近似圆柱**取并集**：谁浸得深谁出字符。
+static func _struct_ink(x: float, y: float) -> float:
 	var best := 0.0
-	# ---- 主干：LUT 直读 ----
 	var iy := int(y)
 	var half := _th_lut[iy]
 	if half > 0.0:
 		var off := absf(x - _tx_lut[iy])
 		if off <= half:
 			best = 1.0 - off / half
-	# ---- 大枝：包围盒 + 采样插值（无字典、无 sin/pow）----
 	var stride := NSAMP + 1
 	for i in range(_nb):
 		if y < _b_y0[i] or y > _b_y1[i]:
@@ -279,7 +296,6 @@ static func char_at(x: float, y: float) -> String:
 		if dy <= hb:
 			var e2 := dy / hb
 			best = maxf(best, (1.0 - e2 * e2) * 0.93)
-	# ---- 小枝：包围盒预筛（一格四比较即排除绝大多数），过关的做分段最近距离 ----
 	for i in range(_nt):
 		if x < _t_x0[i] or x > _t_x1[i] or y < _t_y0[i] or y > _t_y1[i]:
 			continue
@@ -310,66 +326,168 @@ static func char_at(x: float, y: float) -> String:
 		if pd <= thr * thr:
 			var d2 := sqrt(pd)
 			best = maxf(best, (1.0 - d2 / thr) * 0.88)
-	# ---- 结构优先 ----
-	# 两条规则方向**相反**，各管一段，别搞混：
-	#   主干 <-> 侧枝：两个近似圆柱**取并集**（谁浸得深谁出字符）
-	#   叶   <-> 结构：**结构优先**（叶永远不覆盖结构）
-	# ---- 按模式取舍 ----
-	# 结构（主干/大枝/小枝）与叶分开取：远景只要叶、近景只要结构。
-	var leaf := ""
-	if part != Part.STRUCTURE:
-		leaf = _leaf_at(x, y)
-	if part == Part.LEAVES:
-		return leaf                      # 远景：只出叶，结构全部丢掉
-	if best > 0.0:
-		return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
-	if part == Part.BOTH and leaf != "":
-		return leaf
-	if leaves_enabled and leaf != "":
-		return leaf
-	return " "
+	return best
 
-## 叶：沿枝散布的**轻字符**层。
-## 照搜到的做法（Growing an ASCII Forest）：
-##   a) 叶是轻字符稀疏散布，结构能透出来 —— 不是实心块
-##   b) 密度从枝向外**衰减**；越靠枝外段，叶团越大越密
-##   c) **结构优先**：这个方法只在结构为空的格子上被调用
-##   d) 两端收圆 + 低频噪声成团（第一版是硬边矩形噪点，已修）
-static func _leaf_at(x: float, y: float) -> String:
+## 叶：**裹着枝的叶团** —— 不是沿枝的密度带，也不是稀疏点阵。
+## 硬指标：把结构全丢掉、只画叶，图上仍然要读得出是一棵树。
+## 所以叶必须包住整棵树的骨架，一团一团的挂上去：
+##   a) 主干：每 32 格一团，半径 = 主干半宽 × 1.35 + 噪声 → 给出纵轴
+##   b) 大枝：沿中心线每 ~30 格一团，半径 = 枝半宽 × 1.55 + 噪声 → 枝弧可见
+##   c) 小枝：每枝 4 团，小半径
+##   d) 越靠枝外段越大越密 → 树冠比树干胖
+## 结构优先：char_at 只在结构为空时才用叶。空返回 " "。
+const LEAF_BUCKET := 64.0
+static var _leaf_n := 0
+static var _leaf_cx := PackedFloat32Array()
+static var _leaf_cy := PackedFloat32Array()
+static var _leaf_r := PackedFloat32Array()
+static var _leaf_d := PackedFloat32Array()
+static var _leaf_nx := PackedFloat32Array()
+static var _lb_cols := 0
+static var _lb_rows := 0
+static var _lb_start := PackedInt32Array()
+static var _lb_items := PackedInt32Array()
+
+static func _lh2(a: int, b: int) -> int:
+	var h := a * 374761393 + b * 668265263
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return absi(h)
+
+static func _lh01(a: int, b: int) -> float:
+	return float(_lh2(a, b) % 10007) / 10007.0
+
+static func _add_leaf(cx: float, cy: float, rr: float, dd: float, nx: float) -> void:
+	_leaf_cx.append(cx)
+	_leaf_cy.append(cy)
+	_leaf_r.append(rr)
+	_leaf_d.append(dd)
+	_leaf_nx.append(nx)
+
+static func _build_leaves() -> void:
+	_leaf_cx = PackedFloat32Array()
+	_leaf_cy = PackedFloat32Array()
+	_leaf_r = PackedFloat32Array()
+	_leaf_d = PackedFloat32Array()
+	_leaf_nx = PackedFloat32Array()
+	var stride := NSAMP + 1
+	var tx := float(TRUNK_X)
+	# a) 主干：纵轴
+	var y := 0.0
+	while y < float(H):
+		var iy := clampi(int(y), 0, H - 1)
+		var hw := _th_lut[iy]
+		if hw > 0.0:
+			var hv := _lh01(iy, 11)
+			var rr := hw * 1.35 + 12.0 + 18.0 * hv
+			var dx := (_lh01(iy, 13) - 0.5) * rr * 0.5
+			_add_leaf(_tx_lut[iy] + dx, y, rr, 0.55 + 0.25 * hv, 1.0 if dx >= 0.0 else -1.0)
+		y += 32.0
+	# b) 大枝：枝弧
 	for i in range(_nb):
-		if y < _b_y0[i] or y > _b_y1[i]:
-			continue
-		var dir := _b_dir[i]
 		var ln := _b_len[i]
-		var s := (x - float(TRUNK_X)) * dir
-		if s < ln * 0.12 or s > ln * 1.30:
+		var dir := _b_dir[i]
+		var step := maxf(30.0, ln / 58.0)
+		var s := 0.0
+		while s <= ln:
+			var u := s / ln
+			var f := u * float(NSAMP)
+			var k := clampi(int(f), 0, NSAMP - 1)
+			var fr := f - float(k)
+			var bl := i * stride + k
+			var cy := _b_cy[bl] * (1.0 - fr) + _b_cy[bl + 1] * fr
+			var hb := _b_hw[bl] * (1.0 - fr) + _b_hw[bl + 1] * fr
+			var hv2 := _lh01(i * 977 + int(s), 3)
+			var rr2 := hb * 1.55 + 20.0 + 26.0 * hv2
+			var dd2 := minf(1.0, 0.50 + 0.22 * hv2 + 0.22 * u)
+			_add_leaf(tx + dir * s + (_lh01(i, int(s) + 5) - 0.5) * rr2 * 0.35,
+				cy + (_lh01(i + 3, int(s)) - 0.5) * rr2 * 0.55, rr2, dd2, dir)
+			s += step
+	# c) 小枝
+	for i in range(_nt):
+		for j in range(4):
+			var u3 := 0.12 + 0.29 * float(j)
+			var f3 := u3 * float(NSAMP)
+			var k3 := clampi(int(f3), 0, NSAMP - 1)
+			var fr3 := f3 - float(k3)
+			var bj := i * stride + k3
+			var cx3 := _t_cx[bj] * (1.0 - fr3) + _t_cx[bj + 1] * fr3
+			var cy3 := _t_cy[bj] * (1.0 - fr3) + _t_cy[bj + 1] * fr3
+			var hw3 := _t_hw[bj] * (1.0 - fr3) + _t_hw[bj + 1] * fr3
+			var hv3 := _lh01(i * 31 + j, 17)
+			var rr3 := hw3 * 1.6 + 14.0 + 12.0 * hv3
+			_add_leaf(cx3, cy3, rr3, 0.42 + 0.25 * hv3, 1.0 if cx3 >= tx else -1.0)
+	_leaf_n = _leaf_cx.size()
+	# 桶索引：远景逐格调用，必须只碰附近的叶团
+	_lb_cols = int(float(W) / LEAF_BUCKET) + 1
+	_lb_rows = int(float(H) / LEAF_BUCKET) + 1
+	var nbk := _lb_cols * _lb_rows
+	var cnt := PackedInt32Array()
+	cnt.resize(nbk + 1)
+	for i in range(_leaf_n):
+		var ra := _leaf_r[i]
+		var c0 := clampi(int((_leaf_cx[i] - ra) / LEAF_BUCKET), 0, _lb_cols - 1)
+		var c1 := clampi(int((_leaf_cx[i] + ra) / LEAF_BUCKET), 0, _lb_cols - 1)
+		var r0 := clampi(int((_leaf_cy[i] - ra) / LEAF_BUCKET), 0, _lb_rows - 1)
+		var r1 := clampi(int((_leaf_cy[i] + ra) / LEAF_BUCKET), 0, _lb_rows - 1)
+		for br0 in range(r0, r1 + 1):
+			for bc0 in range(c0, c1 + 1):
+				cnt[br0 * _lb_cols + bc0 + 1] += 1
+	for si in range(nbk):
+		cnt[si + 1] += cnt[si]
+	_lb_start = cnt
+	_lb_items.resize(cnt[nbk])
+	var cur := PackedInt32Array()
+	cur.resize(nbk)
+	for i in range(_leaf_n):
+		var rb := _leaf_r[i]
+		var c0b := clampi(int((_leaf_cx[i] - rb) / LEAF_BUCKET), 0, _lb_cols - 1)
+		var c1b := clampi(int((_leaf_cx[i] + rb) / LEAF_BUCKET), 0, _lb_cols - 1)
+		var r0b := clampi(int((_leaf_cy[i] - rb) / LEAF_BUCKET), 0, _lb_rows - 1)
+		var r1b := clampi(int((_leaf_cy[i] + rb) / LEAF_BUCKET), 0, _lb_rows - 1)
+		for br1 in range(r0b, r1b + 1):
+			for bc1 in range(c0b, c1b + 1):
+				var sk := br1 * _lb_cols + bc1
+				_lb_items[_lb_start[sk] + cur[sk]] = i
+				cur[sk] += 1
+
+static func _leaf_at(x: float, y: float) -> String:
+	if _leaf_n == 0:
+		return " "
+	var bc := int(x / LEAF_BUCKET)
+	var br := int(y / LEAF_BUCKET)
+	if bc < 0 or bc >= _lb_cols or br < 0 or br >= _lb_rows:
+		return " "
+	var s := br * _lb_cols + bc
+	var a := _lb_start[s]
+	var e := _lb_start[s + 1]
+	var best := 0.0
+	var ndir := 1.0
+	for k in range(a, e):
+		var i := _lb_items[k]
+		var rr := _leaf_r[i]
+		var dx := x - _leaf_cx[i]
+		if dx < -rr or dx > rr:
 			continue
-		var u := clampf(s / ln, 0.0, 1.0)
-		var f := u * float(NSAMP)
-		var k := int(f)
-		if k >= NSAMP:
-			k = NSAMP - 1
-		var fr := f - float(k)
-		var bl := i * (NSAMP + 1) + k
-		var cy := _b_cy[bl] * (1.0 - fr) + _b_cy[bl + 1] * fr
-		var reach := 70.0 + 230.0 * u
-		var d := absf(y - cy)
-		if d > reach:
+		var dy := y - _leaf_cy[i]
+		if dy < -rr or dy > rr:
 			continue
-		var t_end := clampf((u - 0.10) / 0.22, 0.0, 1.0) * clampf((1.32 - u) / 0.36, 0.0, 1.0)
-		var dens := (1.0 - d / reach) * (0.30 + 0.70 * u) * t_end
-		var clump := sin(x * 0.021 + y * 0.017) * 0.5 + sin(x * 0.043 - y * 0.031) * 0.5
-		dens *= 0.50 + 0.50 * (clump * 0.5 + 0.5)
-		if dens <= 0.0:
+		var dd := dx * dx + dy * dy
+		if dd > rr * rr:
 			continue
-		var h := int(round(x * 0.7)) * 73856093 ^ int(round(y * 1.1)) * 19349663
-		var r := float(absi(h) % 1000) / 1000.0
-		if r > dens * 0.62:
-			continue
-		if r < dens * 0.09:
-			return NEEDLE[0] if dir < 0.0 else NEEDLE[1]
-		return RAMP[clampi(int(round(dens * 9.0)), 0, RAMP.size() - 1)]
-	return " "
+		var q := 1.0 - sqrt(dd) / rr
+		var dens := _leaf_d[i] * q * q
+		if dens > best:
+			best = dens
+			ndir = _leaf_nx[i]
+	if best <= 0.0:
+		return " "
+	var rv := float(_lh2(int(round(x)), int(round(y)) * 3 + 1) % 1024) / 1024.0
+	if rv > best:
+		return " "
+	if rv < best * 0.22:
+		return NEEDLE[0] if ndir < 0.0 else NEEDLE[1]
+	return RAMP[clampi(int(best * 13.0), 0, RAMP.size() - 1)]
 
 # ===========================================================================
 # 可玩地图在树上的纵向窗口（单位：树格），**算出来**不写死。
@@ -395,3 +513,99 @@ static func bands() -> Dictionary:
 		_bands[id] = Vector2(y, float(h))
 		y -= gap
 	return _bands
+
+# ===========================================================================
+# 地图截取区（**唯一真源**）：每张图在世界树上是哪一块。
+# 三个用处共用这一张表：Scenery 的窗口、参考渲染的框、施工图。
+# ===========================================================================
+## 一屏（格）。地图可玩区之外必须多给一屏 —— 摄像机拍得到。
+const SCREEN_COLS := 107
+const SCREEN_ROWS := 40
+
+## 地图工程尺寸（格）。来源 ⟨PHO/地图设计_第0关.md⟩ 三、地图总表（px / 12 与 / 18）。
+const MAP_ENG := {
+	"lv0_root": Vector2i(200, 40),
+	"lv0_trunk_low": Vector2i(60, 80),
+	"lv0_lower": Vector2i(75, 120),
+	"lv0_trunk_mid": Vector2i(60, 100),
+	"lv0_mid": Vector2i(75, 140),
+	"lv0_trunk_high": Vector2i(60, 120),
+	"lv0_upper": Vector2i(133, 80),
+	"lv0_twig_matrix": Vector2i(117, 40),
+	"lv0_twig_grad": Vector2i(117, 40),
+	"lv0_twig_epsdelta": Vector2i(117, 40),
+	"lv0_twig_contour": Vector2i(117, 40),
+	"lv0_branch_matrix": Vector2i(75, 40),
+	"lv0_branch_grad": Vector2i(75, 40),
+	"lv0_branch_epsdelta": Vector2i(75, 40),
+	"lv0_branch_contour": Vector2i(75, 40),
+}
+
+## 侧枝四张图挂哪条大枝（BRANCH_SPECS 下标）。设计依据 ⟨地图设计_第0关.md⟩ 四五节：
+##   树干段·下(左侧门) -> b0 左 ; 低层(右侧门) -> b1 右 ; 中层(左侧门) -> b4 左 ; 树干段·上(右侧门) -> b5 右
+const SIDE_BRANCH := {
+	"lv0_twig_matrix": 0, "lv0_branch_matrix": 0,
+	"lv0_twig_epsdelta": 1, "lv0_branch_epsdelta": 1,
+	"lv0_twig_grad": 4, "lv0_branch_grad": 4,
+	"lv0_twig_contour": 5, "lv0_branch_contour": 5,
+}
+## 树枝段锚在枝的 0.86 处（紧贴房间内侧），侧枝房间锚在枝末端 1.0。
+const TWIG_U := 0.86
+
+## 按游玩顺序排列（侧枝图紧跟它的父图）。施工图与总表都按这个序编号。
+const PLAN_ORDER := [
+	"lv0_root", "lv0_trunk_low", "lv0_twig_matrix", "lv0_branch_matrix",
+	"lv0_lower", "lv0_twig_epsdelta", "lv0_branch_epsdelta",
+	"lv0_trunk_mid", "lv0_mid", "lv0_twig_grad", "lv0_branch_grad",
+	"lv0_trunk_high", "lv0_twig_contour", "lv0_branch_contour", "lv0_upper",
+]
+
+## 一张图的截取窗口（树格）。树干链的图横向居中于主干；侧枝图锚在大枝中心线上。
+static func window_for(map_id: String, cols: int, rows: int) -> Rect2:
+	if not _ready_flag:
+		_ensure()
+	var bs := bands()
+	if bs.has(map_id):
+		var b: Vector2 = bs[map_id]
+		# **对称外扩**：多出来的行上下各分一半。对齐到底边会让外扩全跑到上面去。
+		return Rect2(float(TRUNK_X) - float(cols) * 0.5,
+			b.x - (float(rows) - b.y) * 0.5, float(cols), float(rows))
+	if SIDE_BRANCH.has(map_id):
+		var bi: int = SIDE_BRANCH[map_id]
+		var u: float = TWIG_U if map_id.begins_with("lv0_twig_") else 1.0
+		var f := u * float(NSAMP)
+		var k := clampi(int(f), 0, NSAMP - 1)
+		var fr := f - float(k)
+		var bl := bi * (NSAMP + 1) + k
+		var cy := _b_cy[bl] * (1.0 - fr) + _b_cy[bl + 1] * fr
+		var cx := float(TRUNK_X) + _b_dir[bi] * (u * _b_len[bi])
+		return Rect2(cx - float(cols) * 0.5, cy - float(rows) * 0.5, float(cols), float(rows))
+	return Rect2(0.0, 0.0, float(cols), float(rows))
+
+## 施工图数据：每张图的 {n, id, kind, eng, sprite}，n 就是图上标的号。
+static func plan() -> Array:
+	var out: Array = []
+	for i in range(PLAN_ORDER.size()):
+		var id: String = PLAN_ORDER[i]
+		var e: Vector2i = MAP_ENG[id]
+		var spx := e.x + SCREEN_COLS
+		var spy := e.y + SCREEN_ROWS
+		var spr := window_for(id, spx, spy)
+		out.append({
+			"n": i + 1,
+			"id": id,
+			"kind": kind_of(id),
+			"eng": Rect2(spr.position.x + float(SCREEN_COLS) * 0.5,
+				spr.position.y + float(SCREEN_ROWS) * 0.5, float(e.x), float(e.y)),
+			"sprite": spr,
+		})
+	return out
+
+static func kind_of(map_id: String) -> String:
+	if map_id.begins_with("lv0_trunk_"):
+		return "树干段"
+	if map_id.begins_with("lv0_twig_"):
+		return "树枝段"
+	if map_id.begins_with("lv0_branch_"):
+		return "侧枝房间"
+	return "区域"

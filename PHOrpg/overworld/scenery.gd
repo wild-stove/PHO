@@ -72,19 +72,14 @@ func rebuild() -> void:
 
 ## 树窗口：整行整列地向 TreeSource 取样。
 func _tree_window() -> Array:
-	var y0 := 0.0
-	var bands := TreeSource.bands()
-	if bands.has(tree_map_id):
-		var b: Vector2 = bands[tree_map_id]
-		# **对称外扩**：多出来的行上下各分一半。对齐到底边会让外扩全跑到上面去。
-		y0 = b.x - (float(grid_rows) - b.y) * 0.5
-	var x_off := float(TreeSource.TRUNK_X) - float(grid_cols) * 0.5   # 树干大致居中
+	# 窗口**不在这里算** —— 取 TreeSource.window_for()，施工图和 Scenery 用的是同一张表。
+	var w := TreeSource.window_for(tree_map_id, grid_cols, grid_rows)
 	var out: Array = []
 	for r in range(grid_rows):
-		var ty := y0 + float(r)
+		var ty := w.position.y + float(r)
 		var line := ""
 		for c in range(grid_cols):
-			line += TreeSource.char_at(float(c) + x_off, ty)
+			line += TreeSource.char_at(w.position.x + float(c), ty)
 		out.append(line)
 	return out
 
