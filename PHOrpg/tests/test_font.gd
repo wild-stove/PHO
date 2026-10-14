@@ -8,6 +8,13 @@ extends McpTestSuite
 ##
 ## 所以这里用**交付的那份字体文件**去验，不依赖编辑器主题（编辑器里的
 ## ThemeDB.fallback_font 未必是项目字体）。
+##
+## **字体是锁死的，不要换**（用户 2026-10 定稿）：换字体就有缺字风险，而覆盖率是本项目
+## 唯一的硬约束。**亮度问题不要走换字体/加字重的路**：
+##   - 实测 `font_set_variation_coordinates({"wght":300~900})` 对本字体**完全无效**；
+##   - `embolden` 有效（0.6 -> 墨量 +65%）但会把 █▓▒░ 密度阶梯压扁（▓ 0.40 -> 0.88）；
+##   - **亮度 = 用字**：见 ⟨PHOrpg/tools/ink_palette.gd⟩ 量出的墨量表
+##     （168 个美术字符里只有 17 个 ink≥0.15 能当填充，53 个 <0.06 只能当细线）。
 
 const FONT_PATH := "res://fonts/NotoSansSC-VF.ttf"
 

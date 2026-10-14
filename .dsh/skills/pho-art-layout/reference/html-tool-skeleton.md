@@ -107,3 +107,12 @@ ts.font_set_embolden(rid, 0.6)                                              # �
 2. **`font_set_variation_coordinates(rid, {"wght":600})` 不生效**（实测 300~900 墨量完全一样）；
    要让字形真的变粗，用 `font_set_embolden(rid, k)`：实测 k=0.3/+30%、0.6/+65%、1.0/+105%。
    代价：块状字符的密度阶梯会被压扁（▓ 0.40 → 0.88，逼近 █），字符画靠 █▓▒░ 表达密度时要注意。
+
+## 字符画的"亮度"问题：先量，再改**用字**，不要换字体
+
+- 换字体 = 缺字风险（本项目的覆盖率是硬约束，靠 `tests/test_font.gd` 钉住）。
+- 亮度＝用字：实测 168 个美术字符里 **只有 17 个 ink≥0.15 能当填充**（█ ▉ ▊ ■ ● ▋ ▀ ▄ ▌ ▐ ◆ ▓ ▍ ◉ ▎ ▒ ¶），
+  **53 个 <0.06 只能当细线**（∫ │ ─ ╱ ╲ · • . - 希腊字母多在此档）。用 ∫ 去填一片地面，看起来当然暗。
+- 工具：`PHOrpg/tools/ink_palette.gd`（量全套词汇，输出 `tools/ref/ink_palette.txt`）、
+  `tools/font_ink.gd`（按字重/加粗量）、`tools/font_weight.gd`。词汇表从 `test_font.gd` 的
+  `ART_VOCAB` 常量取（`get_script_constant_map()`），**不要抄**。
