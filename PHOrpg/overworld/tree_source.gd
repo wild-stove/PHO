@@ -268,37 +268,78 @@ static func char_at(x: float, y: float) -> String:
 		return leaf
 	return " "
 
-## 结构场墨量 0..1，与 part 无关（叶也靠它找枝）。
-## 主干 <-> 侧枝 = 两个近似圆柱**取并集**：谁浸得深谁出字符。
-static func _struct_ink(x: float, y: float) -> float:
-	var best := 0.0
+
+## 「谁浸得深谁出字符」——主干与大枝按各自**浸入深度**取并集。
+## **轮廓（_struct_ink）与纹理（_bark_at）共用这一个判定**：
+## 之前纹理写的是「在不在主干里，是就用主干」，于是侧枝的纹路在主干边缘被硬切断，
+## 看起来就是"直接拼上去"。现在纹路也按同一个并集走，侧枝纹理会**伸进主干**，
+## 两个近似圆柱互相镶嵌的样子才在纹理上也成立。
+## 返回 {ink, id, along, across, radius}；不在主干/大枝内时返回空字典。
+## id: 0 = 主干，i+1 = 第 i 条大枝。along/across = 该特征自身的纵向/横向坐标。
+static func _feature_at(x: float, y: float) -> Dictionary:
+	var out := {}
+	var sec := 0.0
 	var iy := int(y)
-	var half := _th_lut[iy]
-	if half > 0.0:
-		var off := absf(x - _tx_lut[iy])
-		if off <= half:
-			best = 1.0 - off / half
+	if iy >= 0 and iy < H:
+		var half := _th_lut[iy]
+		if half > 0.0:
+			var off := absf(x - _tx_lut[iy])
+			if off <= half:
+				out = {"ink": 1.0 - off / half, "id": 0, "along": y, "across": off, "radius": half}
 	var stride := NSAMP + 1
 	for i in range(_nb):
 		if y < _b_y0[i] or y > _b_y1[i]:
 			continue
 		var dir := _b_dir[i]
 		var ln := _b_len[i]
-		var s := (x - float(TRUNK_X)) * dir
-		if s < 0.0 or s > ln:
+		var sc := (x - float(TRUNK_X)) * dir
+		if sc < 0.0 or sc > ln:
 			continue
-		var f := s / ln * float(NSAMP)
-		var k := int(f)
-		if k >= NSAMP:
-			k = NSAMP - 1
+		var f := sc / ln * float(NSAMP)
+		var k := clampi(int(f), 0, NSAMP - 1)
 		var fr := f - float(k)
-		var bi_l := i * stride + k
-		var cy := _b_cy[bi_l] * (1.0 - fr) + _b_cy[bi_l + 1] * fr
-		var hb := _b_hw[bi_l] * (1.0 - fr) + _b_hw[bi_l + 1] * fr
+		var bl := i * stride + k
+		var cy := _b_cy[bl] * (1.0 - fr) + _b_cy[bl + 1] * fr
+		var hb := _b_hw[bl] * (1.0 - fr) + _b_hw[bl + 1] * fr
 		var dy := absf(y - cy)
-		if dy <= hb:
-			var e2 := dy / hb
-			best = maxf(best, (1.0 - e2 * e2) * 0.93)
+		if dy > hb:
+			continue
+		var e2 := dy / hb
+		var ink := (1.0 - e2 * e2) * 0.93
+		# 纹理的"横向"要按**垂直于枝轴**算：陡枝（b5/b6 斜率 >1）用竖向距离会算错条宽。
+		# 注意：上面那两条形状判定**不动**（轮廓已定稿）。
+		var k0 := maxi(0, k - 1)
+		var k1 := mini(NSAMP, k + 1)
+		var vx := (float(k1) - float(k0)) / float(NSAMP) * ln * dir
+		var vy := _b_cy[i * stride + k1] - _b_cy[i * stride + k0]
+		var vl := sqrt(vx * vx + vy * vy)
+		var across := dy
+		if vl > 0.0001:
+			across = absf((y - cy) * (vx / vl) - (sc - (float(k) + fr) / float(NSAMP) * ln) * (vy / vl))
+		var top := float(out.get("ink", -1.0))
+		if ink > top:
+			sec = maxf(sec, top)
+			out = {"ink": ink, "id": i + 1, "along": sc, "across": across, "radius": hb}
+		else:
+			sec = maxf(sec, ink)
+	# 注意：**没命中任何特征时不要塞 sec**，否则 _bark_at 里的 is_empty()/has() 判不出来
+	if not out.is_empty():
+		out["sec"] = sec
+	return out
+
+## 供测试/工具用的公开入口（内部实现是私有的 _feature_at / _struct_ink，
+## 跨脚本静态解析私有名会失败，所以这里包一层）。
+static func ink_at(x: float, y: float) -> float:
+	return _struct_ink(x, y)
+
+static func joint_at(x: float, y: float) -> Dictionary:
+	return _feature_at(x, y)
+
+## 结构场墨量 0..1，与 part 无关（叶也靠它找枝）。
+## 主干 <-> 侧枝 = 两个近似圆柱**取并集**：谁浸得深谁出字符。
+static func _struct_ink(x: float, y: float) -> float:
+	var best := float(_feature_at(x, y).get("ink", 0.0))
+	var stride := NSAMP + 1
 	for i in range(_nt):
 		if x < _t_x0[i] or x > _t_x1[i] or y < _t_y0[i] or y > _t_y1[i]:
 			continue
@@ -354,53 +395,29 @@ static func palette_chars() -> Array:
 static func _bark_at(x: float, y: float, best: float) -> String:
 	if best < ArtPalette.BARK_DEPTH:
 		return ""
-	var along := 0.0
-	var across := 0.0
-	var fid := 0
-	var hb := 0.0
-	var iy := int(y)
-	if iy >= 0 and iy < H:
-		var th := _th_lut[iy]
-		if th > 0.0 and absf(x - _tx_lut[iy]) <= th:
-			along = y
-			across = x - _tx_lut[iy]
-			hb = th
-			fid = 0
-	if hb <= 0.0:
-		var stride := NSAMP + 1
-		for i in range(_nb):
-			if y < _b_y0[i] or y > _b_y1[i]:
-				continue
-			var dir := _b_dir[i]
-			var ln := _b_len[i]
-			var sc := (x - float(TRUNK_X)) * dir
-			if sc < 0.0 or sc > ln:
-				continue
-			var f := sc / ln * float(NSAMP)
-			var k := clampi(int(f), 0, NSAMP - 1)
-			var fr := f - float(k)
-			var bl := i * stride + k
-			var cy := _b_cy[bl] * (1.0 - fr) + _b_cy[bl + 1] * fr
-			var hw := _b_hw[bl] * (1.0 - fr) + _b_hw[bl + 1] * fr
-			if absf(y - cy) > hw:
-				continue
-			along = sc
-			across = y - cy
-			hb = hw
-			fid = i + 1
-			break
-	if hb <= 0.0:
+	var ft := _feature_at(x, y)
+	if not ft.has("along"):
+		return ""
+	# **焊接带**：主干与侧枝浸入深度接近的地方就是两个圆柱相交的焊缝。
+	# 那里纹理要**褪掉**（画平滑填充），否则两套纹理在此硬接 —— 就是"侧枝直接拼上去"的观感。
+	if best - float(ft.get("sec", 0.0)) < ArtPalette.BARK_WELD:
+		return ""
+	var along := float(ft["along"])
+	var across := float(ft["across"])
+	var fid := int(ft["id"])
+	if float(ft["radius"]) <= 0.0:
 		return ""
 	var span := ArtPalette.BARK_WID_MAX - ArtPalette.BARK_WID_MIN + 1
 	var wid := float(ArtPalette.BARK_WID_MIN + _lh2(fid, 3) % span)
 	var si := int(floor(across / wid))
 	var key := fid * 977 + si
-	if _lh2(key, 5) % 100 < 38:
-		return ""
+	# 稀疏度按**条**决定：这样每条纹路是**连续的长沟槽**（按段决定会碎成虚线，不像树皮）。
 	var segs := ArtPalette.BARK_SEG_MAX - ArtPalette.BARK_SEG_MIN + 1
 	var seglen := float(ArtPalette.BARK_SEG_MIN + _lh2(key, 7) % segs)
 	var phase := float(_lh2(key, 11) % 1009)
 	var seg := int(floor((along + phase) / seglen))
+	if _lh2(key, 5) % 100 < 46:
+		return ""
 	return String(ArtPalette.BARK[_lh2(key * 31 + seg, 13) % ArtPalette.BARK.size()][0])
 
 ## 叶：**裹着枝的叶团** —— 不是沿枝的密度带，也不是稀疏点阵。
@@ -707,3 +724,4 @@ static func kind_of(map_id: String) -> String:
 	if map_id.begins_with("lv0_branch_"):
 		return "侧枝房间"
 	return "区域"
+# 公开探针 ink_at / joint_at 供测试用

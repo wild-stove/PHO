@@ -56,6 +56,14 @@ func test_line_chars_are_thin() -> void:
 			msg += "%s(%.3f) 太实 " % [String(ch), v]
 	assert_eq(msg, "", "细线档里有问题字符：")
 
+func test_fill_and_bark_are_disjoint() -> void:
+	var msg := ""
+	for e in ArtPalette.BARK:
+		for f in ArtPalette.FILL:
+			if String(e[0]) == String(f[0]):
+				msg += String(e[0])
+	assert_eq(msg, "", "填充与树皮共用了字符（没法判定这一格是填充还是纹理）：" + msg)
+
 func test_no_duplicate_chars() -> void:
 	var msg := ""
 	for pair in [["FILL", ArtPalette.FILL], ["LEAF", ArtPalette.LEAF], ["BARK", ArtPalette.BARK]]:
