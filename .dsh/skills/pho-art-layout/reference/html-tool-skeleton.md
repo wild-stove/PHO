@@ -88,3 +88,22 @@ node -e "new Function(require('fs').readFileSync('地图排版工具.html','utf8
 
 最后一条很重要：**用 node 的 `new Function()` 把内联 JS 解析一遍**。没有浏览器可用时，
 这是唯一能自证「页面能跑」的手段 —— 它能抓到语法错误，比"我以为写对了"可靠。
+
+## 附带技巧：字符亮度/字重的「测量」而不是「感觉」
+
+字符画项目的亮度问题（"字变暗了"）可以用真实栅格化量出来，不需要显卡也不需要窗口：
+
+```gdscript
+var ts := TextServerManager.get_primary_interface()
+var rid := ts.create_font()
+ts.font_set_data(rid, FileAccess.get_file_as_bytes("res://fonts/xxx.ttf"))   # ← 必须喂字节
+ts.font_set_embolden(rid, 0.6)                                              # ← 唯一有效的加粗旋钮
+# 单字墨量：font_render_glyph -> font_get_texture_image -> 累加 uv 矩形内 alpha
+# 指标 ink = 墨量 / 字号²，可直接横比
+```
+
+两个坑（都踩过）：
+1. **imported FontFile 的 `get_rid()` 是无效的** —— 要用 `font_set_data` 直接喂 TTF 字节。
+2. **`font_set_variation_coordinates(rid, {"wght":600})` 不生效**（实测 300~900 墨量完全一样）；
+   要让字形真的变粗，用 `font_set_embolden(rid, k)`：实测 k=0.3/+30%、0.6/+65%、1.0/+105%。
+   代价：块状字符的密度阶梯会被压扁（▓ 0.40 → 0.88，逼近 █），字符画靠 █▓▒░ 表达密度时要注意。
