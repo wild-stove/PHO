@@ -12,11 +12,7 @@ func _initialize() -> void:
 	var cols: int = WorldTree.GRID_COLS
 	var rows: int = WorldTree.GRID_ROWS
 	var half := step * 0.5
-	var chs: Array = [" "]
-	for c in TreeSource.NEEDLE:
-		chs.append(String(c))
-	for c in TreeSource.RAMP:
-		chs.append(String(c))
+	var chs: Array = TreeSource.palette_chars()
 	var table := ""
 	var imap := {}
 	for i in range(chs.size()):

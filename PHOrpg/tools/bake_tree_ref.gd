@@ -10,16 +10,20 @@ const CH := 12
 const DEFAULT_COLS := 240
 const DEFAULT_ROWS := 88
 
+static var _inkmap: Dictionary = {}
+
+## 参考渲染用墨量：直接从调色板的实测表取（"要观感就预烘"），不猜。
 static func ink(c: String) -> float:
 	if c == "" or c == " ":
 		return 0.0
-	var i := TreeSource.NEEDLE.find(c)
-	if i >= 0:
-		return 0.55
-	var j := TreeSource.RAMP.find(c)
-	if j >= 0:
-		return 0.22 + 0.78 * float(j) / float(TreeSource.RAMP.size() - 1)
-	return 0.5
+	if _inkmap.is_empty():
+		for tbl in [ArtPalette.FILL, ArtPalette.LEAF, ArtPalette.BARK]:
+			for e in tbl:
+				_inkmap[String(e[0])] = float(e[1])
+		_inkmap["╱"] = 0.056
+		_inkmap["╲"] = 0.056
+		_inkmap["│"] = 0.039
+	return float(_inkmap.get(c, 0.5))
 
 ## part: TreeSource.Part.*；返回 {path, cells, ink_ratio, msec}
 static func bake(part: int, path: String, cols := DEFAULT_COLS, rows := DEFAULT_ROWS) -> Dictionary:
@@ -183,3 +187,27 @@ static func _seg(img: Image, a: Vector2, b: Vector2, col: Color, px: float, w: i
 		var t := float(i) / float(n)
 		var p := pa.lerp(pb, t)
 		img.fill_rect(Rect2i(int(p.x) - w / 2, int(p.y) - w / 2, w, w), col)
+
+## 任意区域参考渲染（看纹理用）。leaf_layer=false = 结构（会画树皮长条）。
+static func bake_region(path: String, leaf_layer: bool, px: float, reg: Rect2) -> Dictionary:
+	var t0 := Time.get_ticks_msec()
+	TreeSource.part = TreeSource.Part.LEAVES if leaf_layer else TreeSource.Part.STRUCTURE
+	TreeSource._ensure()
+	var iw := maxi(1, int(reg.size.x * px))
+	var ih := maxi(1, int(reg.size.y * px))
+	var img := Image.create(iw, ih, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.05, 0.06, 0.06, 1.0))
+	var step := 1.0 / px
+	var block := maxi(1, int(round(px)))
+	var y := reg.position.y + step * 0.5
+	while y < reg.position.y + reg.size.y:
+		var x := reg.position.x + step * 0.5
+		while x < reg.position.x + reg.size.x:
+			var k := ink(TreeSource.char_at(x, y))
+			if k > 0.0:
+				img.fill_rect(Rect2i(int((x - reg.position.x) * px), int((y - reg.position.y) * px), block, block),
+					Color(0.26 + 0.34 * k, 0.36 + 0.34 * k, 0.32 + 0.28 * k, 1.0))
+			x += step
+		y += step
+	var err := img.save_png(path)
+	return {"path": path, "w": iw, "h": ih, "msec": Time.get_ticks_msec() - t0, "err": err}

@@ -29,7 +29,6 @@ const BASE_Y := H - 1
 const TRUNK_X := W / 2
 
 ## 数学密度梯度：按着墨量从轻到重。明暗按**到表面的距离**算，不是撒的。
-const RAMP := ["·", "•", "¤", "§", "¶", "†", "‡", "∈", "∋", "α", "β", "ε", "ν", "ρ", "σ", "∂", "Σ", "Φ", "Ψ", "Ω", "▓", "█"]
 ## 松针/叶脉用的定向笔触。
 const NEEDLE := ["╱", "╲", "│"]
 
@@ -260,7 +259,11 @@ static func char_at(x: float, y: float) -> String:
 	if part == Part.LEAVES:
 		return leaf
 	if best > 0.0:
-		return RAMP[clampi(int(round(best * 21.0)), 0, RAMP.size() - 1)]
+		# 内部：先看树皮长条（沿枝干方向的沟槽），其余按调色板填充（单调墨量）
+		var bark := _bark_at(x, y, best)
+		if bark != "":
+			return bark
+		return ArtPalette.fill_for(best, x, y)
 	if leaf != " ":
 		return leaf
 	return " "
@@ -327,6 +330,78 @@ static func _struct_ink(x: float, y: float) -> float:
 			var d2 := sqrt(pd)
 			best = maxf(best, (1.0 - d2 / thr) * 0.88)
 	return best
+
+
+## 树皮纹理：填充区里沿**枝干方向**的长条沟槽。
+## 条宽 3~6 格、段长 27~54 格（0.25~0.5 屏），**段内符号不变** —— 不变才读成一条沟槽；
+## 只铺一部分条（约 62%），全铺就成网格而不是树皮了。
+## 主干取「沿 = y / 横 = 离中心」，大枝取「沿 = 沿枝参数 / 横 = 离中心线」，
+## 所以纹理天然顺着枝干走。
+
+## 所有可能被画出来的字符（烘图工具建字模表用）——从调色板取，别另抄一份。
+static func palette_chars() -> Array:
+	var out: Array = [" "]
+	for tbl in [ArtPalette.FILL, ArtPalette.LEAF, ArtPalette.BARK, ArtPalette.LINE]:
+		for e in tbl:
+			var c := String(e[0])
+			if not out.has(c):
+				out.append(c)
+	for c in NEEDLE:
+		if not out.has(c):
+			out.append(c)
+	return out
+
+static func _bark_at(x: float, y: float, best: float) -> String:
+	if best < ArtPalette.BARK_DEPTH:
+		return ""
+	var along := 0.0
+	var across := 0.0
+	var fid := 0
+	var hb := 0.0
+	var iy := int(y)
+	if iy >= 0 and iy < H:
+		var th := _th_lut[iy]
+		if th > 0.0 and absf(x - _tx_lut[iy]) <= th:
+			along = y
+			across = x - _tx_lut[iy]
+			hb = th
+			fid = 0
+	if hb <= 0.0:
+		var stride := NSAMP + 1
+		for i in range(_nb):
+			if y < _b_y0[i] or y > _b_y1[i]:
+				continue
+			var dir := _b_dir[i]
+			var ln := _b_len[i]
+			var sc := (x - float(TRUNK_X)) * dir
+			if sc < 0.0 or sc > ln:
+				continue
+			var f := sc / ln * float(NSAMP)
+			var k := clampi(int(f), 0, NSAMP - 1)
+			var fr := f - float(k)
+			var bl := i * stride + k
+			var cy := _b_cy[bl] * (1.0 - fr) + _b_cy[bl + 1] * fr
+			var hw := _b_hw[bl] * (1.0 - fr) + _b_hw[bl + 1] * fr
+			if absf(y - cy) > hw:
+				continue
+			along = sc
+			across = y - cy
+			hb = hw
+			fid = i + 1
+			break
+	if hb <= 0.0:
+		return ""
+	var span := ArtPalette.BARK_WID_MAX - ArtPalette.BARK_WID_MIN + 1
+	var wid := float(ArtPalette.BARK_WID_MIN + _lh2(fid, 3) % span)
+	var si := int(floor(across / wid))
+	var key := fid * 977 + si
+	if _lh2(key, 5) % 100 < 38:
+		return ""
+	var segs := ArtPalette.BARK_SEG_MAX - ArtPalette.BARK_SEG_MIN + 1
+	var seglen := float(ArtPalette.BARK_SEG_MIN + _lh2(key, 7) % segs)
+	var phase := float(_lh2(key, 11) % 1009)
+	var seg := int(floor((along + phase) / seglen))
+	return String(ArtPalette.BARK[_lh2(key * 31 + seg, 13) % ArtPalette.BARK.size()][0])
 
 ## 叶：**裹着枝的叶团** —— 不是沿枝的密度带，也不是稀疏点阵。
 ## 硬指标：把结构全丢掉、只画叶，图上仍然要读得出是一棵树。
@@ -487,7 +562,7 @@ static func _leaf_at(x: float, y: float) -> String:
 		return " "
 	if rv < best * 0.22:
 		return NEEDLE[0] if ndir < 0.0 else NEEDLE[1]
-	return RAMP[clampi(int(best * 13.0), 0, RAMP.size() - 1)]
+	return ArtPalette.leaf_for(best)
 
 # ===========================================================================
 # 可玩地图在树上的纵向窗口（单位：树格），**算出来**不写死。

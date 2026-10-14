@@ -1,0 +1,107 @@
+class_name ArtPalette
+extends RefCounted
+## 字符画**调色板**（唯一真源）：每档按**实测墨量单调排列**，表里的数就是量的数。
+##
+## 为什么必须单调：旧 RAMP 里 20 个数学符号墨量全在 0.02~0.16（几乎一条平线），
+## 只有最后两个是 ▓ 0.40 / █ 1.00 —— 于是「越实」不等于「越亮」，
+## 树干内部（结构墨量 0.6~0.95）实际被画成 Σ/Φ/Ψ/Ω（墨量 0.06~0.09），看起来就是暗的。
+## 现在每档附实测值，由 ⟨tests/test_palette.gd⟩ 钉住（缺字/单调/区间/长度）。
+##
+## ink = 字形栅格化灰度墨量 / 字号²（⟨tools/make_palette.gd⟩ 现测，字号16）。
+## **不要换字体**（缺字风险）：亮度和纹理一律靠改这里的用字解决。
+
+const FONT_PATH := "res://fonts/NotoSansSC-VF.ttf"
+
+## 填充/结构：树干·大枝实心区。1.000 -> 0.022，严格递减。
+const FILL := [
+	["█", 1.000], ["▉", 0.875], ["▊", 0.750], ["▋", 0.625], ["◆", 0.477], ["▓", 0.398],
+	["▍", 0.375], ["◉", 0.359], ["▎", 0.250], ["▒", 0.199], ["░", 0.099], ["·", 0.022],
+]
+
+## 叶：树冠/远景的稀疏层。比填充轻，但仍单调；留数学符号当叶形。
+const LEAF := [
+	["▒", 0.199], ["¶", 0.164], ["∉", 0.117], ["░", 0.099], ["Φ", 0.092], ["∈", 0.091],
+	["β", 0.089], ["∃", 0.086], ["α", 0.065], ["ρ", 0.063], ["Σ", 0.060], ["¤", 0.052],
+	["ε", 0.048], ["†", 0.044], ["ν", 0.039], ["·", 0.022], ["•", 0.022],
+]
+
+## 树皮纹理：填充区里沿**枝干方向**的长条沟槽，用数学/物理符号（0.022~0.164）。
+## 它们比填充轻一个量级，所以在实心块里读成「浅色沟槽」而不是噪点。
+const BARK := [
+	["¶", 0.164], ["Φ", 0.092], ["∈", 0.091], ["∋", 0.091], ["β", 0.089], ["∞", 0.083],
+	["Ω", 0.082], ["≡", 0.080], ["≠", 0.078], ["∇", 0.075], ["§", 0.074], ["√", 0.073],
+	["∂", 0.070], ["Ψ", 0.069], ["α", 0.065], ["ρ", 0.063], ["≈", 0.062], ["σ", 0.060],
+	["Σ", 0.060], ["‡", 0.057], ["∮", 0.056], ["¤", 0.052], ["ε", 0.048], ["†", 0.044],
+	["ν", 0.039], ["∫", 0.036], ["·", 0.022], ["•", 0.022],
+]
+
+## 细线：轮廓/框/针叶。只能当线，不能当填充（实测都 < 0.10）。
+const LINE := ["─", "│", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼", "╔", "╗", "╚", "╝",
+	"║", "═", "╠", "╣", "╦", "╩", "╬", "╱", "╲"]
+
+## 树皮长条：长度 0.25~0.5 屏（一屏 107 格 -> 27~53），宽度 3~6 格；
+## **段内符号不变**才读成一条沟槽，段长太短就成噪点了。
+const BARK_SEG_MIN := 27
+const BARK_SEG_MAX := 53
+const BARK_WID_MIN := 3
+const BARK_WID_MAX := 6
+## 只在这层深度以内画条：更浅处留给轮廓的墨量梯度。
+const BARK_DEPTH := 0.45
+
+## 填充：best（结构墨量 0~1）越大越实，带 ±1 档抖动。
+static func fill_for(best: float, x: float, y: float) -> String:
+	return _pick(FILL, best, x, y)
+
+## 叶：dens（叶密度 0~1）越大越实。
+static func leaf_for(dens: float) -> String:
+	var n := LEAF.size()
+	var i := clampi(int(round((1.0 - dens) * float(n - 1))), 0, n - 1)
+	return String(LEAF[i][0])
+
+static func _pick(tbl: Array, v: float, x: float, y: float) -> String:
+	var n := tbl.size()
+	var base := clampi(int(round((1.0 - clampf(v, 0.0, 1.0)) * float(n - 1))), 0, n - 1)
+	var j := _h2(int(round(x)), int(round(y))) % 2
+	return String(tbl[clampi(base + j, 0, n - 1)][0])
+
+static func _h2(a: int, b: int) -> int:
+	var h := a * 374761393 + b * 668265263
+	h = (h ^ (h >> 13)) * 1274126177
+	return absi(h ^ (h >> 16))
+
+# ---------------------------------------------------------------- 墨量测量（工具/测试用）
+
+static var _ts: TextServer = null
+static var _rid := RID()
+
+static func _ensure() -> void:
+	if _rid.is_valid():
+		return
+	_ts = TextServerManager.get_primary_interface()
+	_rid = _ts.create_font()
+	_ts.font_set_data(_rid, FileAccess.get_file_as_bytes(FONT_PATH))
+	_ts.font_set_antialiasing(_rid, TextServer.FONT_ANTIALIASING_GRAY)
+	_ts.font_set_subpixel_positioning(_rid, TextServer.SUBPIXEL_POSITIONING_DISABLED)
+
+## 单字墨量；< 0 = 这个字体没有这个字（会变豆腐块）。
+static func ink(ch: String, size: int = 16) -> float:
+	_ensure()
+	if not _rid.is_valid():
+		return -1.0
+	var vi := Vector2i(size, 0)
+	var idx := _ts.font_get_glyph_index(_rid, size, ch.unicode_at(0), 0)
+	if idx == 0:
+		return -1.0
+	_ts.font_render_glyph(_rid, vi, idx)
+	var ti := _ts.font_get_glyph_texture_idx(_rid, vi, idx)
+	var img := _ts.font_get_texture_image(_rid, vi, ti)
+	if img == null:
+		return -1.0
+	var uv := _ts.font_get_glyph_uv_rect(_rid, vi, idx)
+	if uv.size.x < 1.0 or uv.size.y < 1.0:
+		return -1.0
+	var acc := 0.0
+	for y in range(int(uv.position.y), int(uv.position.y + uv.size.y)):
+		for x in range(int(uv.position.x), int(uv.position.x + uv.size.x)):
+			acc += float(img.get_pixel(x, y).a)
+	return acc / float(size * size)
