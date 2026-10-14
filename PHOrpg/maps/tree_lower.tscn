@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/lim.tres" id="7_npc0"]
-[ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc1"]
+[ext_resource type="Resource" path="res://data/npc/partial.tres" id="7_npc1"]
 
 [node name="TreeLower" type="Node2D"]
 script = ExtResource("1_root")

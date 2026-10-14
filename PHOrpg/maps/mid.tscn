@@ -104,23 +104,6 @@ position = Vector2(340, 238)
 [node name="from_twig_epsdelta" type="Marker2D" parent="."]
 position = Vector2(220, 1318)
 
-[node name="BattleA" type="Node2D" parent="."]
-position = Vector2(620, 1270)
-script = ExtResource("5_battle")
-definition = ExtResource("7_npc0")
-size = Vector2(80, 700)
-
-[node name="BattleB" type="Node2D" parent="."]
-position = Vector2(300, 1900)
-script = ExtResource("5_battle")
-definition = ExtResource("7_npc1")
-size = Vector2(80, 700)
-
-[node name="SaveMid" type="Node2D" parent="."]
-position = Vector2(440, 1300)
-script = ExtResource("6_save")
-size = Vector2(60, 700)
-
 [node name="Scenery" type="Node2D" parent="."]
 position = Vector2(450, 2520)
 script = ExtResource("4_scen")

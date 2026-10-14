@@ -1,20 +1,17 @@
 extends SceneTree
 
 ## 远景预烘：把整棵树按**远景自己的采样口径**烘成一张字模索引网格。
-##   列 c -> 树 x = c * (W / FAR_COLS)          （横跨整棵树，240 列）
-##   行 r -> 树 y = r * CELL.y / UNIT_PX        （远景空间 12px 一行）
-## 行数 = ceil(H * UNIT_PX / CELL.y) = 3961 —— 远景空间本来就有这么高。
-## 运行时只做「切片 + 查表」，不再逐格调用 char_at。
+##   列 c -> 树 x = c * STEP + STEP/2 ；行 r -> 树 y = r * STEP + STEP/2
+## 横竖同比例（STEP 树格 / 格），所以枝在远景里是真的横枝。
 const MAGIC := 0x50484F46
 
 func _initialize() -> void:
 	TreeSource.part = TreeSource.Part.LEAVES   # 远景只保留叶（设计定稿）
 	TreeSource._ensure()
-	var cols: int = WorldTree.FAR_COLS
-	var unit: float = WorldTree.UNIT_PX
-	var step_px: float = WorldTree.CELL.y
-	var rows := int(ceil(float(TreeSource.H) * unit / step_px))
-	var stride := float(TreeSource.W) / float(cols)
+	var step: float = WorldTree.STEP
+	var cols: int = WorldTree.GRID_COLS
+	var rows: int = WorldTree.GRID_ROWS
+	var half := step * 0.5
 	var chs: Array = [" "]
 	for c in TreeSource.NEEDLE:
 		chs.append(String(c))
@@ -31,10 +28,10 @@ func _initialize() -> void:
 	var nonblank := 0
 	var miss := 0
 	for r in range(rows):
-		var ty := (float(r) * step_px) / unit
+		var ty := float(r) * step + half
 		var base := r * cols
 		for c in range(cols):
-			var ch := TreeSource.char_at(float(c) * stride, ty)
+			var ch := TreeSource.char_at(float(c) * step + half, ty)
 			if not imap.has(ch):
 				miss += 1
 				continue
@@ -47,12 +44,13 @@ func _initialize() -> void:
 	f.store_32(MAGIC)
 	f.store_32(cols)
 	f.store_32(rows)
+	f.store_32(int(round(step * 1000.0)))
 	f.store_32(TreeSource.W)
 	f.store_32(TreeSource.H)
 	f.store_32(tb.size())
 	f.store_buffer(tb)
 	f.store_buffer(data)
 	f.close()
-	print("FAR_BAKE cols=%d rows=%d nonblank=%d bytes=%d miss=%d msec=%d" % [
-		cols, rows, nonblank, data.size(), miss, Time.get_ticks_msec() - t0])
+	print("FAR_BAKE step=%.1f cols=%d rows=%d nonblank=%d bytes=%d miss=%d msec=%d" % [
+		step, cols, rows, nonblank, data.size(), miss, Time.get_ticks_msec() - t0])
 	quit()

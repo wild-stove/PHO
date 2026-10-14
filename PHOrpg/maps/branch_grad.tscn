@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
-[ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc0"]
+[ext_resource type="Resource" path="res://data/npc/grad.tres" id="7_npc0"]
 
 [node name="BranchGrad" type="Node2D"]
 script = ExtResource("1_root")

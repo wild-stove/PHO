@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
-[ext_resource type="Resource" path="res://data/npc/int_face.tres" id="7_npc0"]
+[ext_resource type="Resource" path="res://data/npc/fusion.tres" id="7_npc0"]
 
 [node name="Upper" type="Node2D"]
 script = ExtResource("1_root")
@@ -63,10 +63,18 @@ size = Vector2(140, 140)
 [node name="from_trunk_high" type="Marker2D" parent="."]
 position = Vector2(160, 1278)
 
+[ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc_i"]
+
 [node name="BattleFinal" type="Node2D" parent="."]
 position = Vector2(1220, 760)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
+size = Vector2(80, 700)
+
+[node name="BattleI" type="Node2D" parent="."]
+position = Vector2(300, 1140)
+script = ExtResource("5_battle")
+definition = ExtResource("7_npc_i")
 size = Vector2(80, 700)
 
 [node name="SaveUpper" type="Node2D" parent="."]
