@@ -1,0 +1,24 @@
+n  id                    kind  center[x,y]        sprite[x,y,w,h]        move[dX,dY]
+ 1 lv0_root              AREA   2726,  2018     2572,  1978, 307,  80     -73,  +18
+ 2 lv0_trunk_low         TRNK   2730,  1732     2646,  1672, 167, 120     -69,  -16
+ 3 lv0_twig_matrix       TWIG   1702,  1440     1590,  1400, 224,  80   +1149, -404
+ 4 lv0_branch_matrix     ROOM   1198,  1500     1107,  1460, 182,  80   +1074, -562
+ 5 lv0_lower             AREA   2894,  1433     2803,  1353, 182, 160     +94,  -24
+ 6 lv0_twig_epsdelta     TWIG   3658,  1370     3546,  1330, 224,  80    -905, -264
+ 7 lv0_branch_epsdelta   ROOM   4338,  1561     4247,  1521, 182,  80    -512, -200
+ 8 lv0_trunk_mid         TRNK   2866,  1226     2782,  1156, 167, 140     +66,  +71
+ 9 lv0_mid               AREA   2728,   818     2637,   728, 182, 180     -72,  -26
+10 lv0_twig_grad         TWIG   2178,   691     2066,   651, 224,  80    +668, -169
+11 lv0_branch_grad       ROOM   1698,   755     1607,   715, 182,  80    +398, -174
+12 lv0_trunk_high        TRNK   2806,   491     2722,   411, 167, 160      +6,  -31
+13 lv0_twig_contour      TWIG   3294,   481     3182,   441, 224,  80    -245,  -78
+14 lv0_branch_contour    ROOM   3388,   489     3297,   449, 182,  80    -272,  -92
+15 lv0_upper             AREA   2780,   209     2660,   149, 240, 120     -20,  -22
+  lv0_twig_matrix: u=0.41 枝中心线 y=1501  图中心 y=1440  偏离 -61
+  lv0_branch_matrix: u=0.60 枝中心线 y=1574  图中心 y=1500  偏离 -74
+  lv0_twig_epsdelta: u=0.42 枝中心线 y=1433  图中心 y=1370  偏离 -63
+  lv0_branch_epsdelta: u=0.75 枝中心线 y=1553  图中心 y=1561  偏离 +8
+  lv0_twig_grad: u=0.41 枝中心线 y=753  图中心 y=691  偏离 -62
+  lv0_branch_grad: u=0.73 枝中心线 y=812  图中心 y=755  偏离 -57
+  lv0_twig_contour: u=0.57 枝中心线 y=530  图中心 y=481  偏离 -49
+  lv0_branch_contour: u=0.68 枝中心线 y=538  图中心 y=489  偏离 -49

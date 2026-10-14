@@ -122,3 +122,42 @@ static func bake_plan(path: String, leaf_layer := false, px := 0.5) -> Dictionar
 		_digit(img, lx + 7, ly, n % 10, col, 2)
 	var err := img.save_png(path)
 	return {"path": path, "w": iw, "h": ih, "msec": Time.get_ticks_msec() - t0, "err": err, "maps": plan.size()}
+
+## 把新方案直接画在**用户标注图**上：能一眼看出箭头尖端和框是否对上了。
+static func bake_plan_over(path: String, base_path: String) -> Dictionary:
+	var img := Image.load_from_file(base_path)
+	if img == null:
+		return {"err": 1}
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var sx := float(iw) / float(TreeSource.W)
+	var syf := float(ih) / float(TreeSource.H)
+	var plan := TreeSource.plan()
+	for e in plan:
+		var kind: String = e["kind"]
+		var base := 0.55
+		if kind == "树干段":
+			base = 0.09
+		elif kind == "树枝段":
+			base = 0.85
+		elif kind == "侧枝房间":
+			base = 0.0
+		var n := int(e["n"])
+		var col := Color.from_hsv(fposmod(base + 0.013 * float(n), 1.0), 0.95, 1.0)
+		var spr: Rect2 = e["sprite"]
+		var eng: Rect2 = e["eng"]
+		_frame(img, Rect2(spr.position.x * sx, spr.position.y * syf, spr.size.x * sx, spr.size.y * syf), col, 2)
+		_frame(img, Rect2(eng.position.x * sx, eng.position.y * syf, eng.size.x * sx, eng.size.y * syf), col.darkened(0.25), 1)
+		var c: Vector2 = TreeSource.MAP_CENTER[e["id"]]
+		var cx := c.x * sx
+		var cy := c.y * syf
+		img.fill_rect(Rect2i(int(cx) - 4, int(cy), 9, 1), Color(1, 1, 1))
+		img.fill_rect(Rect2i(int(cx), int(cy) - 4, 1, 9), Color(1, 1, 1))
+		var lx := clampi(int(spr.position.x * sx) + 3, 0, iw - 14)
+		var ly := clampi(int(spr.position.y * syf) + 12, 0, ih - 12)
+		_digit(img, lx, ly, n / 10, col, 2)
+		_digit(img, lx + 7, ly, n % 10, col, 2)
+	var err := img.save_png(path)
+	return {"path": path, "maps": plan.size(), "err": err}

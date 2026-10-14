@@ -1,0 +1,63 @@
+IMG 2800x1027 comps=11
+comp 0 px=433 heads=1 head(1390,118,d=10)
+   apex px=(1400,114) tree=(2800,227) wl=2.0 wh=6.3
+comp 1 px=1781 heads=2 head(1653,255,d=11) head(1748,263,d=11)
+   apex px=(1635,250) tree=(3269,496) wl=3.3 wh=1.3
+   apex px=(1712,265) tree=(3424,526) wl=5.8 wh=4.7
+comp 2 px=437 heads=1 head(1412,260,d=11)
+   apex px=(1400,262) tree=(2800,520) wl=6.3 wh=2.0
+comp 3 px=3557 heads=5 head(1087,361,d=11) head(862,394,d=11) head(792,419,d=6) head(777,423,d=5) head(762,427,d=4)
+   apex px=(1106,356) tree=(2212,707) wl=1.3 wh=3.2
+   apex px=(898,398) tree=(1796,791) wl=5.8 wh=7.4
+   apex px=(816,414) tree=(1631,822) wl=2.2 wh=3.5
+   apex px=(797,416) tree=(1595,826) wl=1.8 wh=2.5
+   apex px=(781,422) tree=(1561,839) wl=1.4 wh=2.1
+comp 4 px=478 heads=1 head(1381,419,d=11)
+   apex px=(1364,412) tree=(2727,819) wl=2.5 wh=1.3
+comp 5 px=540 heads=3 head(1422,603,d=10) head(1401,578,d=4) head(1411,590,d=4)
+   apex px=(1434,617) tree=(2869,1225) wl=1.3 wh=3.0
+   apex px=(1413,593) tree=(2826,1178) wl=1.2 wh=1.3
+   apex px=(1423,605) tree=(2846,1202) wl=1.3 wh=6.2
+comp 6 px=3915 heads=2 head(1848,702,d=11) head(2264,801,d=10)
+   apex px=(1830,696) tree=(3659,1383) wl=3.3 wh=1.3
+   apex px=(2231,801) tree=(4461,1592) wl=7.1 wh=4.0
+comp 7 px=523 heads=1 head(1428,725,d=11)
+   apex px=(1447,722) tree=(2894,1433) wl=1.4 wh=2.9
+comp 8 px=6610 heads=7 head(835,737,d=11) head(585,771,d=10) head(340,891,d=6) head(278,916,d=6) head(320,899,d=4) head(303,906,d=4) head(75,1019,d=4)
+   apex px=(852,730) tree=(1705,1451) wl=1.3 wh=3.2
+   apex px=(601,760) tree=(1203,1510) wl=1.3 wh=3.1
+   apex px=(363,883) tree=(725,1755) wl=1.9 wh=3.5
+   apex px=(255,924) tree=(511,1835) wl=3.7 wh=2.0
+   apex px=(338,892) tree=(676,1773) wl=1.4 wh=2.1
+   apex px=(285,913) tree=(570,1813) wl=2.0 wh=1.5
+   apex px=(66,1024) tree=(132,2034) wl=1.6 wh=1.3
+comp 9 px=578 heads=1 head(1363,858,d=11)
+   apex px=(1347,849) tree=(2693,1687) wl=3.4 wh=1.3
+comp 10 px=605 heads=1 head(1357,1002,d=11)
+   apex px=(1337,1003) tree=(2674,1992) wl=3.1 wh=1.2
+--- 配对（就近）---
+apex tree=(2800,227) -> #10 lv0_twig_grad  d=1499
+apex tree=(3269,496) -> #10 lv0_twig_grad  d=1239
+apex tree=(3424,526) -> #10 lv0_twig_grad  d=1250
+apex tree=(2800,520) -> #10 lv0_twig_grad  d=1209
+apex tree=(2212,707) -> #11 lv0_branch_grad  d=1203
+apex tree=(1796,791) -> #11 lv0_branch_grad  d=1326
+apex tree=(1631,822) -> #11 lv0_branch_grad  d=1409
+apex tree=(1595,826) -> #11 lv0_branch_grad  d=1432
+apex tree=(1561,839) -> #11 lv0_branch_grad  d=1446
+apex tree=(2727,819) -> #10 lv0_twig_grad  d=937
+apex tree=(2869,1225) -> #10 lv0_twig_grad  d=508
+apex tree=(2826,1178) -> #10 lv0_twig_grad  d=566
+apex tree=(2846,1202) -> #10 lv0_twig_grad  d=537
+apex tree=(3659,1383) -> #10 lv0_twig_grad  d=718
+apex tree=(4461,1592) -> #9 lv0_mid  d=1142
+apex tree=(2894,1433) -> #10 lv0_twig_grad  d=303
+apex tree=(1705,1451) -> #11 lv0_branch_grad  d=978
+apex tree=(1203,1510) -> #11 lv0_branch_grad  d=1437
+apex tree=(725,1755) -> #11 lv0_branch_grad  d=1877
+apex tree=(511,1835) -> #3 lv0_twig_matrix  d=1894
+apex tree=(676,1773) -> #3 lv0_twig_matrix  d=1920
+apex tree=(570,1813) -> #3 lv0_twig_matrix  d=1901
+apex tree=(132,2034) -> #3 lv0_twig_matrix  d=1847
+apex tree=(2693,1687) -> #11 lv0_branch_grad  d=184
+apex tree=(2674,1992) -> #11 lv0_branch_grad  d=164

@@ -560,10 +560,33 @@ const PLAN_ORDER := [
 	"lv0_trunk_high", "lv0_twig_contour", "lv0_branch_contour", "lv0_upper",
 ]
 
-## 一张图的截取窗口（树格）。树干链的图横向居中于主干；侧枝图锚在大枝中心线上。
+## 每张图的**中心点**（树格）。用户 2026-10 在施工图上逐张画箭头定的 —— 箭头尖端 = 中心。
+## 这是排版真源：window_for 以它为中心摆贴图区，工程区再居中嵌在里面。
+const MAP_CENTER := {
+	"lv0_root": Vector2(2726, 2018),
+	"lv0_trunk_low": Vector2(2730, 1732),
+	"lv0_twig_matrix": Vector2(1702, 1440),
+	"lv0_branch_matrix": Vector2(1198, 1500),
+	"lv0_lower": Vector2(2894, 1433),
+	"lv0_twig_epsdelta": Vector2(3658, 1370),
+	"lv0_branch_epsdelta": Vector2(4338, 1561),
+	"lv0_trunk_mid": Vector2(2866, 1226),
+	"lv0_mid": Vector2(2728, 818),
+	"lv0_twig_grad": Vector2(2178, 691),
+	"lv0_branch_grad": Vector2(1698, 755),
+	"lv0_trunk_high": Vector2(2806, 491),
+	"lv0_twig_contour": Vector2(3294, 481),
+	"lv0_branch_contour": Vector2(3388, 489),
+	"lv0_upper": Vector2(2780, 209),
+}
+
+## 一张图的截取窗口（树格）。**以 MAP_CENTER 为中心**；没有登记中心的才退回旧算法。
 static func window_for(map_id: String, cols: int, rows: int) -> Rect2:
 	if not _ready_flag:
 		_ensure()
+	if MAP_CENTER.has(map_id):
+		var c: Vector2 = MAP_CENTER[map_id]
+		return Rect2(c.x - float(cols) * 0.5, c.y - float(rows) * 0.5, float(cols), float(rows))
 	var bs := bands()
 	if bs.has(map_id):
 		var b: Vector2 = bs[map_id]
