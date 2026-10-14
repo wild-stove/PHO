@@ -3,8 +3,8 @@ extends GlyphGrid
 ## 远景：**整棵树**（TreeSource 是唯一的源）。一个对象，跨图不销毁。
 ##
 ## 三条设计约束（见 ⟨PHO/地图设计_第0关.md⟩ 六点五）：
-##   1. **窗口式** —— 只生成可见那一段；位置变化时换的是「画哪一段」。
-##      整棵树 260x2040 格若一次生成是五十多万字符，跑不动。
+##   1. **窗口式 + 预烘** —— 内容**离线烘成字模网格**（tools/bake_far.gd），
+##      运行时只按窗口切片；位置变化换的是「切哪一段」，不再逐格生成。
 ##   2. **字小显远** —— 字符格 8x12、字号 10（地图是 12x18 / 16，正是 2/3 缩放）。
 ##   3. **树大显大** —— 整棵树 2040 格 x 12px = 24480px，1:1 不缩小。
 ##
@@ -27,19 +27,13 @@ var target_y: float = TreeSource.H * 0.5 * UNIT_PX
 var _window_y0: float = 0.0
 ## 分片重建：已经算到第几行。>= WINDOW_ROWS 表示这一窗算完了。
 var _pending_row: int = 999999
-## 每帧补几行。整窗 120 行，取 8 -> 约 15 帧（0.25 秒）补满，单帧开销降到约 1/15。
-## 每帧补几行。**实测 content_row 单次 26ms**（240 格 x 110us/格），
-## 所以每帧补 8 行 = 210ms/帧 —— 正好就是滑动时掉到 9 FPS 的原因。
-## 先降到 1 行止血：26ms/帧 ≈ 35 FPS，滑动不再冻死。
-## **根治要改 char_at 的热路径**（见下方说明），不是继续调这个数。
-const PENDING_ROWS_PER_FRAME := 8
+## 每帧补几行。整窗 120 行。
+## 历史：content_row 单次 26ms（240 格 x 110us/格）-> 每帧 8 行 = 210ms/帧 = 9 FPS。
+## 现在远景走**预烘网格**，一行约 0.1ms，所以一次补 40 行（约 4ms/帧），三帧补满。
+const PENDING_ROWS_PER_FRAME := 40
 ## 滑动期间每隔几帧才重建一次格缓存（见 _process 里的说明）
 const DIRTY_EVERY := 4
 var _dirty_frames: int = 0
-## 临时计数器（定位每帧开销用，定位完删）
-var dbg_window_calls: int = 0
-var dbg_rows_done: int = 0
-var dbg_set_text_calls: int = 0
 var _map_id: String = ""
 
 func _ready() -> void:
@@ -50,8 +44,10 @@ func _ready() -> void:
 	z_index = -100
 	# **压暗**：远景是「远处」，不能和地图抢注意力。
 	color = Color(0.45, 0.52, 0.45, 0.35)
-	# 列 0 对准树的最左缘，横向把树居中
-	origin = Vector2(-float(TreeSource.W) * 0.5 * CELL.x, 0.0)
+	# 横向把**远景自己**居中：它是 FAR_COLS 格宽，不是树格数宽。
+	# （旧版写成 TreeSource.W * CELL.x = 5600 * 8 = 44800px，把整层推到屏幕左边 2 万像素外，
+	#   所以远景其实一直没被看见 —— 只是照样在每帧烧 CPU。）
+	origin = Vector2(-float(FAR_COLS) * 0.5 * CELL.x, 0.0)
 	window_for(shown_y)
 
 ## 把窗口重定位到以 center_y（像素）为中心。
@@ -69,9 +65,7 @@ func window_for(center_y: float) -> void:
 		_lines[row] = ""
 	_pending_row = 0
 	_dirty_frames = 0
-	dbg_window_calls += 1
 	set_text(_lines)
-	dbg_set_text_calls += 1
 	_place()
 
 ## 切到某张图的高度。instant = 不走滑动。
@@ -88,7 +82,54 @@ func set_anchor(tree_y_px: float, instant: bool = false) -> void:
 ## 而且「树有多高多宽」一眼看得出（远景的职责就是回答「我在哪」）。
 const FAR_COLS := 240
 
+## **预烘网格**：整棵树的字模索引（由 tools/bake_far.gd 生成）。
+## 采样口径与旧版逐格 char_at **完全一致**，只是把结果提前算好：
+##   列 c -> 树 x = c * W/FAR_COLS ；行 r -> 树 y = r * CELL.y / UNIT_PX
+## 于是运行时只做「切片 + 查表」：每格从 5~110us 降到约 0.2us，且与 part 无关。
+const FAR_PATH := "res://overworld/far_grid.bin"
+const FAR_MAGIC := 0x50484F46
+static var _far_data := PackedByteArray()
+static var _far_table := ""
+static var _far_cols := 0
+static var _far_rows := 0
+static var _far_ready := false
+
+static func load_far() -> void:
+	if _far_ready:
+		return
+	_far_ready = true
+	var f := FileAccess.open(FAR_PATH, FileAccess.READ)
+	if f == null:
+		return
+	if f.get_32() != FAR_MAGIC:
+		return
+	_far_cols = f.get_32()
+	_far_rows = f.get_32()
+	var tw := f.get_32()
+	var th := f.get_32()
+	var tlen := f.get_32()
+	_far_table = f.get_buffer(tlen).get_string_from_utf8()
+	_far_data = f.get_buffer(_far_cols * _far_rows)
+	# 树改了尺寸 -> 网格作废（宁可回退实时算，也不要画一棵不存在的树）
+	if tw != TreeSource.W or th != TreeSource.H:
+		_far_data = PackedByteArray()
+		push_warning("far_grid.bin 与当前树不符，回退实时采样；请重跑 tools/bake_far.gd")
+
+## 一行：从预烘网格切片（0 = 空）
+static func far_row(r: int) -> String:
+	var base := r * _far_cols
+	var parts := PackedStringArray()
+	parts.resize(_far_cols)
+	for c in range(_far_cols):
+		var g: int = _far_data[base + c]
+		parts[c] = " " if g == 0 else _far_table.substr(g - 1, 1)
+	return "".join(parts)
+
 func content_row(y_px: float) -> String:
+	load_far()
+	if _far_data.size() > 0:
+		return far_row(clampi(int(round(y_px / CELL.y)), 0, _far_rows - 1))
+	# ---- 回退（没有预烘时）：实时采样，慢但不会崩 ----
 	var ty := y_px / UNIT_PX
 	var stride := float(TreeSource.W) / float(FAR_COLS)
 	var out := ""
@@ -153,9 +194,7 @@ func _process(delta: float) -> void:
 		var last: int = mini(WINDOW_ROWS, _pending_row + PENDING_ROWS_PER_FRAME)
 		for row in range(_pending_row, last):
 			_lines[row] = content_row(_window_y0 + float(row) * CELL.y)
-			dbg_rows_done += 1
 		_pending_row = last
-		dbg_set_text_calls += 1
 		# **不要每帧 set_text**：它内部会重建整张格缓存（120x240 = 28800 格扫描），
 		# 实测滑动期间每帧一次 = 75ms/帧，帧率只有 9。
 		# 直接改 _lines，格缓存每 DIRTY_EVERY 帧才重建一次，算完时必重建。
