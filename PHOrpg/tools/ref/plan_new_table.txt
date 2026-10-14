@@ -1,0 +1,16 @@
+n  id                    center        sprite[x,y,w,h]
+ 1 lv0_root               2664, 2019    2510, 1979, 307,  80  AREA
+ 2 lv0_trunk_low          2722, 1672    2638, 1612, 167, 120  TRNK
+ 3 lv0_twig_matrix        1729, 1454    1617, 1414, 224,  80  TWIG
+ 4 lv0_branch_matrix      1173, 1535    1082, 1495, 182,  80  ROOM
+ 5 lv0_lower              2878, 1449    2787, 1369, 182, 160  AREA
+ 6 lv0_twig_epsdelta      3713, 1402    3601, 1362, 224,  80  TWIG
+ 7 lv0_branch_epsdelta    4423, 1556    4332, 1516, 182,  80  ROOM
+ 8 lv0_trunk_mid          2880, 1188    2796, 1118, 167, 140  TRNK
+ 9 lv0_mid                2746,  799    2655,  709, 182, 180  AREA
+10 lv0_twig_grad          2215,  706    2103,  666, 224,  80  TWIG
+11 lv0_branch_grad        1758,  760    1667,  720, 182,  80  ROOM
+12 lv0_trunk_high         2829,  525    2745,  445, 167, 160  TRNK
+13 lv0_twig_contour       3227,  490    3115,  450, 224,  80  TWIG
+14 lv0_branch_contour     3478,  519    3387,  479, 182,  80  ROOM
+15 lv0_upper              2736,  269    2616,  209, 240, 120  AREA

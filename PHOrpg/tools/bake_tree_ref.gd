@@ -100,6 +100,11 @@ static func bake_plan(path: String, leaf_layer := false, px := 0.5) -> Dictionar
 					Color(0.26 + 0.34 * k, 0.36 + 0.34 * k, 0.32 + 0.28 * k, 1.0))
 			x += step
 		y += step
+	for L in _links():
+		var ca: Vector2 = TreeSource.MAP_CENTER.get(String(L["a"]), Vector2.ZERO)
+		var cb: Vector2 = TreeSource.MAP_CENTER.get(String(L["b"]), Vector2.ZERO)
+		var lc := Color(0.60, 0.92, 0.62) if String(L["t"]) == "main" else Color(1.0, 0.70, 0.30)
+		_seg(img, ca, cb, lc, px, 2)
 	var plan := TreeSource.plan()
 	for e in plan:
 		var kind: String = e["kind"]
@@ -161,3 +166,20 @@ static func bake_plan_over(path: String, base_path: String) -> Dictionary:
 		_digit(img, lx + 7, ly, n % 10, col, 2)
 	var err := img.save_png(path)
 	return {"path": path, "maps": plan.size(), "err": err}
+
+## 传送门连接线（数据来自场景里真实的 portal target_map，见 tools/ref/portal_links.json）
+static func _links() -> Array:
+	var f := FileAccess.open("res://tools/ref/portal_links.json", FileAccess.READ)
+	if f == null:
+		return []
+	var v = JSON.parse_string(f.get_as_text())
+	return v if v is Array else []
+
+static func _seg(img: Image, a: Vector2, b: Vector2, col: Color, px: float, w: int) -> void:
+	var pa := a * px
+	var pb := b * px
+	var n := int(maxf(absf(pb.x - pa.x), absf(pb.y - pa.y))) + 1
+	for i in range(n + 1):
+		var t := float(i) / float(n)
+		var p := pa.lerp(pb, t)
+		img.fill_rect(Rect2i(int(p.x) - w / 2, int(p.y) - w / 2, w, w), col)

@@ -545,8 +545,8 @@ const MAP_ENG := {
 ##   树干段·下(左侧门) -> b0 左 ; 低层(右侧门) -> b1 右 ; 中层(左侧门) -> b4 左 ; 树干段·上(右侧门) -> b5 右
 const SIDE_BRANCH := {
 	"lv0_twig_matrix": 0, "lv0_branch_matrix": 0,
-	"lv0_twig_epsdelta": 1, "lv0_branch_epsdelta": 1,
-	"lv0_twig_grad": 4, "lv0_branch_grad": 4,
+	"lv0_twig_epsdelta": 4, "lv0_branch_epsdelta": 4,
+	"lv0_twig_grad": 1, "lv0_branch_grad": 1,
 	"lv0_twig_contour": 5, "lv0_branch_contour": 5,
 }
 ## 树枝段锚在枝的 0.86 处（紧贴房间内侧），侧枝房间锚在枝末端 1.0。
@@ -562,22 +562,22 @@ const PLAN_ORDER := [
 
 ## 每张图的**中心点**（树格）。用户 2026-10 在施工图上逐张画箭头定的 —— 箭头尖端 = 中心。
 ## 这是排版真源：window_for 以它为中心摆贴图区，工程区再居中嵌在里面。
-const MAP_CENTER := {
-	"lv0_root": Vector2(2726, 2018),
-	"lv0_trunk_low": Vector2(2730, 1732),
-	"lv0_twig_matrix": Vector2(1702, 1440),
-	"lv0_branch_matrix": Vector2(1198, 1500),
-	"lv0_lower": Vector2(2894, 1433),
-	"lv0_twig_epsdelta": Vector2(3658, 1370),
-	"lv0_branch_epsdelta": Vector2(4338, 1561),
-	"lv0_trunk_mid": Vector2(2866, 1226),
-	"lv0_mid": Vector2(2728, 818),
-	"lv0_twig_grad": Vector2(2178, 691),
-	"lv0_branch_grad": Vector2(1698, 755),
-	"lv0_trunk_high": Vector2(2806, 491),
-	"lv0_twig_contour": Vector2(3294, 481),
-	"lv0_branch_contour": Vector2(3388, 489),
-	"lv0_upper": Vector2(2780, 209),
+static var MAP_CENTER := {
+	"lv0_root": Vector2(2664, 2019),
+	"lv0_trunk_low": Vector2(2722, 1672),
+	"lv0_twig_matrix": Vector2(1729, 1454),
+	"lv0_branch_matrix": Vector2(1173, 1535),
+	"lv0_lower": Vector2(2878, 1449),
+	"lv0_twig_epsdelta": Vector2(2215, 706),
+	"lv0_branch_epsdelta": Vector2(1758, 760),
+	"lv0_trunk_mid": Vector2(2880, 1188),
+	"lv0_mid": Vector2(2746, 799),
+	"lv0_twig_grad": Vector2(3713, 1402),
+	"lv0_branch_grad": Vector2(4423, 1556),
+	"lv0_trunk_high": Vector2(2829, 525),
+	"lv0_twig_contour": Vector2(3227, 490),
+	"lv0_branch_contour": Vector2(3478, 519),
+	"lv0_upper": Vector2(2736, 269),
 }
 
 ## 一张图的截取窗口（树格）。**以 MAP_CENTER 为中心**；没有登记中心的才退回旧算法。
