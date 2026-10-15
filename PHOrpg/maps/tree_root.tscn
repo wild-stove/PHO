@@ -37,10 +37,12 @@ definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="Scenery" type="Node2D" parent="." unique_id=1272105544]
-position = Vector2(1200, 400)
 script = ExtResource("4_scen")
-grid_cols = 200
-grid_rows = 40
 
+position = Vector2(1200, 1062)
+tree_mode = true
+tree_map_id = "lv0_root"
+grid_cols = 307
+grid_rows = 80
 [node name="SaveBeforeIntFace" parent="." unique_id=1883298532 instance=ExtResource("7_1yvd0")]
 position = Vector2(1250, 382)

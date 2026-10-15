@@ -36,9 +36,12 @@ position = Vector2(200, 382)
 position = Vector2(1200, 382)
 
 [node name="Scenery" type="Node2D" parent="."]
-position = Vector2(700, 400)
 script = ExtResource("4_scen")
 recipe = 5
-grid_cols = 117
-grid_rows = 40
 cell_size = Vector2(12, 18)
+
+position = Vector2(702, 1062)
+tree_mode = true
+tree_map_id = "lv0_twig_epsdelta"
+grid_cols = 224
+grid_rows = 80

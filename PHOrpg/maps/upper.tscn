@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/fusion.tres" id="7_npc0"]
+[ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc_i"]
 
 [node name="Upper" type="Node2D"]
 script = ExtResource("1_root")
@@ -63,7 +64,6 @@ size = Vector2(140, 140)
 [node name="from_trunk_high" type="Marker2D" parent="."]
 position = Vector2(160, 1278)
 
-[ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc_i"]
 
 [node name="BattleFinal" type="Node2D" parent="."]
 position = Vector2(1220, 760)
@@ -83,9 +83,12 @@ script = ExtResource("6_save")
 size = Vector2(60, 700)
 
 [node name="Scenery" type="Node2D" parent="."]
-position = Vector2(800, 1440)
 script = ExtResource("4_scen")
 recipe = 4
-grid_cols = 133
-grid_rows = 80
 cell_size = Vector2(12, 18)
+
+position = Vector2(798, 1782)
+tree_mode = true
+tree_map_id = "lv0_upper"
+grid_cols = 240
+grid_rows = 120

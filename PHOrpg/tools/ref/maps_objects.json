@@ -1,0 +1,1421 @@
+{
+ "branch_contour": {
+  "file": "branch_contour.tscn",
+  "nodes": [
+   {
+    "name": "BranchContour",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 450,
+    "y": 440,
+    "w": 900,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 140,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_twig_contour",
+    "kind": "marker",
+    "x": 220,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Battle",
+    "kind": "?",
+    "x": 640,
+    "y": 382,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "Save",
+    "kind": "save_point",
+    "x": 400,
+    "y": 382,
+    "w": 60,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 450,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "branch_epsdelta": {
+  "file": "branch_epsdelta.tscn",
+  "nodes": [
+   {
+    "name": "BranchEpsDelta",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 450,
+    "y": 440,
+    "w": 900,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 140,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_twig_epsdelta",
+    "kind": "marker",
+    "x": 220,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Battle",
+    "kind": "?",
+    "x": 640,
+    "y": 382,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "Save",
+    "kind": "save_point",
+    "x": 400,
+    "y": 382,
+    "w": 60,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 450,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "branch_grad": {
+  "file": "branch_grad.tscn",
+  "nodes": [
+   {
+    "name": "BranchGrad",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 450,
+    "y": 440,
+    "w": 900,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 140,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_twig_grad",
+    "kind": "marker",
+    "x": 220,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Battle",
+    "kind": "?",
+    "x": 640,
+    "y": 382,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "Save",
+    "kind": "save_point",
+    "x": 400,
+    "y": 382,
+    "w": 60,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 450,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "branch_matrix": {
+  "file": "branch_matrix.tscn",
+  "nodes": [
+   {
+    "name": "BranchMatrix",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 450,
+    "y": 440,
+    "w": 900,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 140,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_twig_matrix",
+    "kind": "marker",
+    "x": 220,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Battle",
+    "kind": "?",
+    "x": 640,
+    "y": 382,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "Save",
+    "kind": "save_point",
+    "x": 400,
+    "y": 382,
+    "w": 60,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 450,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "mid": {
+  "file": "mid.tscn",
+  "nodes": [
+   {
+    "name": "Mid",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 260,
+    "y": 2440,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P2",
+    "kind": "static_rect",
+    "x": 620,
+    "y": 2220,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P3",
+    "kind": "static_rect",
+    "x": 240,
+    "y": 2000,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P4",
+    "kind": "static_rect",
+    "x": 600,
+    "y": 1780,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P5",
+    "kind": "static_rect",
+    "x": 260,
+    "y": 1560,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P6",
+    "kind": "static_rect",
+    "x": 620,
+    "y": 1340,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P7",
+    "kind": "static_rect",
+    "x": 160,
+    "y": 1340,
+    "w": 200,
+    "h": 40
+   },
+   {
+    "name": "P8",
+    "kind": "static_rect",
+    "x": 260,
+    "y": 1120,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P9",
+    "kind": "static_rect",
+    "x": 600,
+    "y": 900,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P10",
+    "kind": "static_rect",
+    "x": 260,
+    "y": 680,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P11",
+    "kind": "static_rect",
+    "x": 580,
+    "y": 460,
+    "w": 460,
+    "h": 40
+   },
+   {
+    "name": "P12",
+    "kind": "static_rect",
+    "x": 280,
+    "y": 260,
+    "w": 380,
+    "h": 40
+   },
+   {
+    "name": "Down",
+    "kind": "portal",
+    "x": 620,
+    "y": 2180,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Up",
+    "kind": "portal",
+    "x": 260,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Branch",
+    "kind": "portal",
+    "x": 80,
+    "y": 1300,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_trunk_mid",
+    "kind": "marker",
+    "x": 540,
+    "y": 2198,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_trunk_high",
+    "kind": "marker",
+    "x": 340,
+    "y": 238,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_twig_epsdelta",
+    "kind": "marker",
+    "x": 220,
+    "y": 1318,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 450,
+    "y": 2520,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "tree_lower": {
+  "file": "tree_lower.tscn",
+  "nodes": [
+   {
+    "name": "TreeLower",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 280,
+    "y": 2080,
+    "w": 460,
+    "h": 40
+   },
+   {
+    "name": "P2",
+    "kind": "static_rect",
+    "x": 620,
+    "y": 1860,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P3",
+    "kind": "static_rect",
+    "x": 240,
+    "y": 1640,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P4",
+    "kind": "static_rect",
+    "x": 600,
+    "y": 1420,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P5",
+    "kind": "static_rect",
+    "x": 260,
+    "y": 1200,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P6",
+    "kind": "static_rect",
+    "x": 760,
+    "y": 1200,
+    "w": 200,
+    "h": 40
+   },
+   {
+    "name": "P7",
+    "kind": "static_rect",
+    "x": 620,
+    "y": 980,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P8",
+    "kind": "static_rect",
+    "x": 260,
+    "y": 760,
+    "w": 420,
+    "h": 40
+   },
+   {
+    "name": "P9",
+    "kind": "static_rect",
+    "x": 600,
+    "y": 540,
+    "w": 440,
+    "h": 40
+   },
+   {
+    "name": "P10",
+    "kind": "static_rect",
+    "x": 300,
+    "y": 320,
+    "w": 460,
+    "h": 40
+   },
+   {
+    "name": "Down",
+    "kind": "portal",
+    "x": 280,
+    "y": 2040,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Up",
+    "kind": "portal",
+    "x": 300,
+    "y": 280,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Branch",
+    "kind": "portal",
+    "x": 820,
+    "y": 1160,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_trunk_low",
+    "kind": "marker",
+    "x": 200,
+    "y": 2058,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_trunk_mid",
+    "kind": "marker",
+    "x": 220,
+    "y": 298,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_twig_grad",
+    "kind": "marker",
+    "x": 700,
+    "y": 1178,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "BattleA",
+    "kind": "?",
+    "x": 240,
+    "y": 1580,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "BattleB",
+    "kind": "?",
+    "x": 620,
+    "y": 890,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "SaveMid",
+    "kind": "save_point",
+    "x": 260,
+    "y": 1110,
+    "w": 60,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 450,
+    "y": 2160,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "tree_root": {
+  "file": "tree_root.tscn",
+  "nodes": [
+   {
+    "name": "TreeRoot",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 1200,
+    "y": 440,
+    "w": 2400,
+    "h": 80
+   },
+   {
+    "name": "Up",
+    "kind": "portal",
+    "x": 2260,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "start",
+    "kind": "marker",
+    "x": 160,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_trunk_low",
+    "kind": "marker",
+    "x": 2180,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "IntFaceBattle",
+    "kind": "?",
+    "x": 1600,
+    "y": 382,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 1200,
+    "y": 400,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "SaveBeforeIntFace",
+    "kind": "?",
+    "x": 1250,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   }
+  ]
+ },
+ "trunk_high": {
+  "file": "trunk_high.tscn",
+  "nodes": [
+   {
+    "name": "TrunkHigh",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 2060,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P2",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 1860,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P3",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 1660,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P4",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 1460,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P5",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 1260,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P6",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 1060,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P7",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 860,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P8",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 660,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P9",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 460,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P10",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 260,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "Down",
+    "kind": "portal",
+    "x": 470,
+    "y": 1820,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Up",
+    "kind": "portal",
+    "x": 360,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Branch",
+    "kind": "portal",
+    "x": 620,
+    "y": 1020,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_mid",
+    "kind": "marker",
+    "x": 390,
+    "y": 1838,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_upper",
+    "kind": "marker",
+    "x": 280,
+    "y": 238,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_twig_contour",
+    "kind": "marker",
+    "x": 540,
+    "y": 1038,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 360,
+    "y": 2160,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "trunk_low": {
+  "file": "trunk_low.tscn",
+  "nodes": [
+   {
+    "name": "TrunkLow",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 1360,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P2",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 1160,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P3",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 960,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P4",
+    "kind": "static_rect",
+    "x": 560,
+    "y": 760,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P5",
+    "kind": "static_rect",
+    "x": 100,
+    "y": 760,
+    "w": 200,
+    "h": 40
+   },
+   {
+    "name": "P6",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 560,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P7",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 380,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "Down",
+    "kind": "portal",
+    "x": 250,
+    "y": 1320,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Up",
+    "kind": "portal",
+    "x": 470,
+    "y": 340,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Branch",
+    "kind": "portal",
+    "x": 80,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_root",
+    "kind": "marker",
+    "x": 170,
+    "y": 1338,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_lower",
+    "kind": "marker",
+    "x": 390,
+    "y": 358,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_branch",
+    "kind": "marker",
+    "x": 160,
+    "y": 738,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_twig_matrix",
+    "kind": "marker",
+    "x": 160,
+    "y": 738,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 360,
+    "y": 1782,
+    "w": 0,
+    "h": 0
+   }
+  ]
+ },
+ "trunk_mid": {
+  "file": "trunk_mid.tscn",
+  "nodes": [
+   {
+    "name": "TrunkMid",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 1720,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P2",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 1520,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P3",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 1320,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P4",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 1120,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P5",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 920,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P6",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 720,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P7",
+    "kind": "static_rect",
+    "x": 470,
+    "y": 520,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "P8",
+    "kind": "static_rect",
+    "x": 250,
+    "y": 320,
+    "w": 500,
+    "h": 40
+   },
+   {
+    "name": "Down",
+    "kind": "portal",
+    "x": 250,
+    "y": 1480,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Up",
+    "kind": "portal",
+    "x": 470,
+    "y": 280,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_lower",
+    "kind": "marker",
+    "x": 330,
+    "y": 1498,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_mid",
+    "kind": "marker",
+    "x": 390,
+    "y": 298,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 360,
+    "y": 1800,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "twig_contour": {
+  "file": "twig_contour.tscn",
+  "nodes": [
+   {
+    "name": "TwigContour",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 700,
+    "y": 440,
+    "w": 1400,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 120,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "End",
+    "kind": "portal",
+    "x": 1280,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_trunk_high",
+    "kind": "marker",
+    "x": 200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_branch",
+    "kind": "marker",
+    "x": 1200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 700,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "twig_epsdelta": {
+  "file": "twig_epsdelta.tscn",
+  "nodes": [
+   {
+    "name": "TwigEpsDelta",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 700,
+    "y": 440,
+    "w": 1400,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 120,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "End",
+    "kind": "portal",
+    "x": 1280,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_mid",
+    "kind": "marker",
+    "x": 200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_branch",
+    "kind": "marker",
+    "x": 1200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 700,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "twig_grad": {
+  "file": "twig_grad.tscn",
+  "nodes": [
+   {
+    "name": "TwigGrad",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 700,
+    "y": 440,
+    "w": 1400,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 120,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "End",
+    "kind": "portal",
+    "x": 1280,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_lower",
+    "kind": "marker",
+    "x": 200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_branch",
+    "kind": "marker",
+    "x": 1200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 700,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "twig_matrix": {
+  "file": "twig_matrix.tscn",
+  "nodes": [
+   {
+    "name": "TwigMatrix",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 700,
+    "y": 440,
+    "w": 1400,
+    "h": 80
+   },
+   {
+    "name": "Back",
+    "kind": "portal",
+    "x": 120,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "End",
+    "kind": "portal",
+    "x": 1280,
+    "y": 380,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "from_trunk_low",
+    "kind": "marker",
+    "x": 200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "from_branch",
+    "kind": "marker",
+    "x": 1200,
+    "y": 382,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 700,
+    "y": 400,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ },
+ "upper": {
+  "file": "upper.tscn",
+  "nodes": [
+   {
+    "name": "Upper",
+    "kind": "map_root",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "P1",
+    "kind": "static_rect",
+    "x": 240,
+    "y": 1300,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P2",
+    "kind": "static_rect",
+    "x": 560,
+    "y": 1120,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P3",
+    "kind": "static_rect",
+    "x": 900,
+    "y": 940,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P4",
+    "kind": "static_rect",
+    "x": 1220,
+    "y": 800,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P5",
+    "kind": "static_rect",
+    "x": 900,
+    "y": 620,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P6",
+    "kind": "static_rect",
+    "x": 560,
+    "y": 460,
+    "w": 320,
+    "h": 40
+   },
+   {
+    "name": "P7",
+    "kind": "static_rect",
+    "x": 800,
+    "y": 300,
+    "w": 400,
+    "h": 40
+   },
+   {
+    "name": "Down",
+    "kind": "portal",
+    "x": 240,
+    "y": 1260,
+    "w": 80,
+    "h": 80
+   },
+   {
+    "name": "Exit",
+    "kind": "portal",
+    "x": 800,
+    "y": 190,
+    "w": 140,
+    "h": 140
+   },
+   {
+    "name": "from_trunk_high",
+    "kind": "marker",
+    "x": 160,
+    "y": 1278,
+    "w": 0,
+    "h": 0
+   },
+   {
+    "name": "BattleFinal",
+    "kind": "?",
+    "x": 1220,
+    "y": 760,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "BattleI",
+    "kind": "?",
+    "x": 300,
+    "y": 1140,
+    "w": 80,
+    "h": 700
+   },
+   {
+    "name": "SaveUpper",
+    "kind": "save_point",
+    "x": 900,
+    "y": 860,
+    "w": 60,
+    "h": 700
+   },
+   {
+    "name": "Scenery",
+    "kind": "scenery",
+    "x": 800,
+    "y": 1440,
+    "w": 12,
+    "h": 18
+   }
+  ]
+ }
+}

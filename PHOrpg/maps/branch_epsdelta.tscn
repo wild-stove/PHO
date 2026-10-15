@@ -40,9 +40,12 @@ script = ExtResource("6_save")
 size = Vector2(60, 700)
 
 [node name="Scenery" type="Node2D" parent="."]
-position = Vector2(450, 400)
 script = ExtResource("4_scen")
 recipe = 6
-grid_cols = 75
-grid_rows = 40
 cell_size = Vector2(12, 18)
+
+position = Vector2(450, 1062)
+tree_mode = true
+tree_map_id = "lv0_branch_epsdelta"
+grid_cols = 182
+grid_rows = 80

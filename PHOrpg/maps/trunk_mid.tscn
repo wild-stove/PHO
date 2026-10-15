@@ -71,9 +71,12 @@ position = Vector2(330, 1498)
 position = Vector2(390, 298)
 
 [node name="Scenery" type="Node2D" parent="."]
-position = Vector2(360, 1800)
 script = ExtResource("4_scen")
 recipe = 1
-grid_cols = 60
-grid_rows = 100
 cell_size = Vector2(12, 18)
+
+position = Vector2(360, 2142)
+tree_mode = true
+tree_map_id = "lv0_trunk_mid"
+grid_cols = 167
+grid_rows = 140
