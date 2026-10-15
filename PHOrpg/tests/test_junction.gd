@@ -56,6 +56,37 @@ func test_branch_roots_have_weld_then_bark() -> void:
 	assert_gt(float(with_weld), float(BRANCH_OK_MIN - 1), "有焊缝的侧枝太少：%d" % with_weld)
 	assert_gt(float(with_bark), float(BRANCH_OK_MIN - 1), "有树皮的侧枝太少：%d" % with_bark)
 
+## 纹理**不许铺满**：覆盖率在 1/3 量级，且两条纹理之间必须是**整块**原填充。
+## 口径来自用户："把 2/3 的纹理块整块改回原填充"（种子 ArtPalette.BARK_SEED 可改）。
+func test_texture_is_not_everywhere_and_gaps_are_whole_blocks() -> void:
+	var bark := 0
+	var fill := 0
+	for y in range(1300, 1990, 4):
+		for x in range(2660, 2941, 4):
+			var fx := float(x)
+			var fy := float(y)
+			var ch := TreeSource.char_at(fx, fy)
+			if ch == " ":
+				continue
+			if ch != ArtPalette.fill_for(TreeSource._struct_ink(fx, fy), fx, fy):
+				bark += 1
+			else:
+				fill += 1
+	var frac := float(bark) / float(maxi(1, bark + fill))
+	assert_true(frac >= 0.08 and frac <= 0.40, "纹理覆盖率 %.2f 不在 1/3 量级（不许铺满）" % frac)
+	var longest := 0
+	for y in range(1400, 1900, 20):
+		var r := 0
+		for x in range(2660, 2941):
+			var ch2 := TreeSource.char_at(float(x), float(y))
+			var isb := ch2 != " " and ch2 != ArtPalette.fill_for(TreeSource._struct_ink(float(x), float(y)), float(x), float(y))
+			if isb:
+				longest = maxi(longest, r)
+				r = 0
+			elif ch2 != " ":
+				r += 1
+	assert_gt(float(longest), 20.0, "两条纹理之间没有整块填充（最长只有 %d 格）" % longest)
+
 func test_trunk_keeps_its_bark() -> void:
 	var n := 0
 	for i in range(900):
