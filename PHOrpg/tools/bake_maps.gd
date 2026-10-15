@@ -36,6 +36,8 @@ func _initialize() -> void:
 				if k > 0.0:
 					img.fill_rect(Rect2i(int(c * PX), int(r * PX), int(PX), int(PX)),
 						Color(0.26 + 0.34 * k, 0.36 + 0.34 * k, 0.32 + 0.28 * k, 1.0))
+		# 编辑器要的是**干净底图**（只有树），框由编辑器自己画；下面那张带框的留作实装校验图。
+		img.save_png("res://tools/ref/map_%s_clean.png" % key)
 		var mx := float(spr.x - eng.x) * 0.5
 		var my := float(spr.y - eng.y) * 0.5
 		_frame(img, Rect2i(int(mx * PX), int(my * PX), int(eng.x * PX), int(eng.y * PX)), Color(0.5, 1.0, 0.5, 0.9))
