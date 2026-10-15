@@ -14,12 +14,22 @@ map_id = "lv0_branch_contour"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(450, 440)
+position = Vector2(600, 620)
 script = ExtResource("2_rect")
-size = Vector2(900, 80)
+size = Vector2(560, 40)
+
+[node name="P2" type="Node2D" parent="."]
+position = Vector2(300, 400)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
+
+[node name="P3" type="Node2D" parent="."]
+position = Vector2(300, 180)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(140, 380)
+position = Vector2(90, 340)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_twig_contour"
@@ -29,13 +39,13 @@ target_spawn = "from_branch"
 position = Vector2(220, 382)
 
 [node name="Battle" type="Node2D" parent="."]
-position = Vector2(640, 382)
+position = Vector2(640, -210)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="Save" type="Node2D" parent="."]
-position = Vector2(400, 382)
+position = Vector2(400, 360)
 script = ExtResource("6_save")
 size = Vector2(60, 700)
 

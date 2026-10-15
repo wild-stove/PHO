@@ -11,19 +11,29 @@ map_id = "lv0_twig_matrix"
 default_spawn = "from_trunk"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(700, 440)
+position = Vector2(421.2, 620)
 script = ExtResource("2_rect")
-size = Vector2(1400, 80)
+size = Vector2(560, 40)
+
+[node name="P2" type="Node2D" parent="."]
+position = Vector2(870.48, 400)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
+
+[node name="P3" type="Node2D" parent="."]
+position = Vector2(421.2, 180)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(120, 380)
+position = Vector2(90, 340)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_trunk_low"
 target_spawn = "from_twig_matrix"
 
 [node name="End" type="Node2D" parent="."]
-position = Vector2(1280, 380)
+position = Vector2(1314, 340)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_branch_matrix"

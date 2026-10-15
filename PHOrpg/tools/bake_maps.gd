@@ -49,13 +49,12 @@ func _initialize() -> void:
 				col = Color(0.4, 0.8, 1.0, 0.95)
 			elif kind == "marker":
 				col = Color(1.0, 1.0, 1.0, 0.8)
-			var x0 := (mx + float(n.get("x", 0.0)) / 12.0) * PX
-			var y0 := (my + float(n.get("y", 0.0)) / 18.0) * PX
+			# 场景里 position 是**矩形中心**（StaticRect.world_rect = pos - size/2）
+			var cx := (mx + float(n.get("x", 0.0)) / 12.0) * PX
+			var cy := (my + float(n.get("y", 0.0)) / 18.0) * PX
 			var bw := maxf(2.0, float(n.get("w", 0.0)) / 12.0 * PX)
 			var bh := maxf(2.0, float(n.get("h", 0.0)) / 18.0 * PX)
-			if kind == "static_rect":
-				y0 -= bh
-			_frame(img, Rect2i(int(x0), int(y0 - bh * 0.5), int(bw), int(bh)), col)
+			_frame(img, Rect2i(int(cx - bw * 0.5), int(cy - bh * 0.5), int(bw), int(bh)), col)
 		var path := "res://tools/ref/map_%s.png" % key
 		img.save_png(path)
 		done.append({"id": map_id, "sprite": spr, "window": [w.position.x, w.position.y], "objs": objs.size(), "path": path})

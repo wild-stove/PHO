@@ -12,13 +12,23 @@
 script = ExtResource("1_root")
 map_id = "lv0_root"
 
-[node name="P1" type="Node2D" parent="." unique_id=1656660124]
-position = Vector2(1200, 440)
+[node name="P1" type="Node2D" parent="."]
+position = Vector2(720, 620)
 script = ExtResource("2_rect")
-size = Vector2(2400, 80)
+size = Vector2(560, 40)
+
+[node name="P2" type="Node2D" parent="."]
+position = Vector2(1488, 400)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
+
+[node name="P3" type="Node2D" parent="."]
+position = Vector2(720, 180)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
 
 [node name="Up" type="Node2D" parent="." unique_id=276181854]
-position = Vector2(2260, 380)
+position = Vector2(2310, 340)
 script = ExtResource("3_portal")
 target_map = "lv0_trunk_low"
 target_spawn = "from_root"
@@ -31,7 +41,7 @@ position = Vector2(160, 382)
 position = Vector2(2180, 382)
 
 [node name="IntFaceBattle" type="Node2D" parent="." unique_id=850574062]
-position = Vector2(1600, 382)
+position = Vector2(1600, -210)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)

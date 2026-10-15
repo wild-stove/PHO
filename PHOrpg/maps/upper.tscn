@@ -15,49 +15,44 @@ map_id = "lv0_upper"
 default_spawn = "from_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(240, 1300)
+position = Vector2(478.8, 1340)
 script = ExtResource("2_rect")
-size = Vector2(320, 40)
+size = Vector2(560, 40)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(560, 1120)
+position = Vector2(989.52, 1120)
 script = ExtResource("2_rect")
-size = Vector2(320, 40)
+size = Vector2(560, 40)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(900, 940)
+position = Vector2(1296, 900)
 script = ExtResource("2_rect")
-size = Vector2(320, 40)
+size = Vector2(560, 40)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(1220, 800)
+position = Vector2(300, 680)
 script = ExtResource("2_rect")
-size = Vector2(320, 40)
+size = Vector2(560, 40)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(900, 620)
+position = Vector2(478.8, 460)
 script = ExtResource("2_rect")
-size = Vector2(320, 40)
+size = Vector2(560, 40)
 
 [node name="P6" type="Node2D" parent="."]
-position = Vector2(560, 460)
+position = Vector2(989.52, 240)
 script = ExtResource("2_rect")
-size = Vector2(320, 40)
-
-[node name="P7" type="Node2D" parent="."]
-position = Vector2(800, 300)
-script = ExtResource("2_rect")
-size = Vector2(400, 40)
+size = Vector2(560, 40)
 
 [node name="Down" type="Node2D" parent="."]
-position = Vector2(240, 1260)
+position = Vector2(90, 1280)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_trunk_high"
 target_spawn = "from_upper"
 
 [node name="Exit" type="Node2D" parent="."]
-position = Vector2(800, 190)
+position = Vector2(800, 180)
 script = ExtResource("3_portal")
 size = Vector2(140, 140)
 
@@ -66,13 +61,13 @@ position = Vector2(160, 1278)
 
 
 [node name="BattleFinal" type="Node2D" parent="."]
-position = Vector2(1220, 760)
+position = Vector2(1220, -150)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="BattleI" type="Node2D" parent="."]
-position = Vector2(300, 1140)
+position = Vector2(300, 290)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc_i")
 size = Vector2(80, 700)

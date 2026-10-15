@@ -1,0 +1,16 @@
+地图            工程(px)      平台  门  落点  战斗
+lv0_root        2400x720      3    1     2     1
+lv0_trunk_low    720x1440     6    3     4     0
+lv0_twig_matrix 1404x720      3    2     2     0
+lv0_branch_matrix  900x720      3    1     1     1
+lv0_lower        900x2160     9    3     3     2
+lv0_twig_epsdelta 1404x720      3    2     2     0
+lv0_branch_epsdelta  900x720      3    1     1     1
+lv0_trunk_mid    720x1800     8    2     2     0
+lv0_mid          900x2520    11    3     3     0
+lv0_twig_grad   1404x720      3    2     2     0
+lv0_branch_grad  900x720      3    1     1     1
+lv0_trunk_high   720x2160     9    3     3     0
+lv0_twig_contour 1404x720      3    2     2     0
+lv0_branch_contour  900x720      3    1     1     1
+lv0_upper       1596x1440     6    2     1     2
