@@ -1,17 +1,29 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-<title>工程层编辑器 · PHO Lv0</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>工程层编辑器 · PHO Lv0</title>
 <style>
 :root{--bg:#1b1f1c;--fg:#dfe6df;--dim:#8d9a8d;--acc:#5fd35f}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 ui-monospace,Consolas,monospace}
 #bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #333;position:sticky;top:0;background:var(--bg);z-index:5}
 button{background:#2a302c;color:var(--fg);border:1px solid #444;border-radius:4px;padding:3px 8px;cursor:pointer;font:inherit}
 button.on{background:var(--acc);color:#111;border-color:var(--acc)}button:hover{border-color:var(--acc)}
-#wrap{overflow:auto;max-height:60vh;padding:8px}canvas{image-rendering:pixelated;cursor:crosshair;touch-action:none}
-#out{width:calc(100% - 16px);height:140px;margin:0 8px 8px;background:#101312;color:#bfe6bf;border:1px solid #333;font:11px/1.4 ui-monospace,monospace}
-.hint{color:var(--dim);padding:0 8px 8px}</style>
-<div id="bar"><span id="maps"></span><span style="flex:1"></span><button id="zoomOut">－</button><span id="zoomTxt">2.0x</span><button id="zoomIn">＋</button><button id="add">添加判定框</button><button id="addSave">添加存档点</button><button id="del">删除选中</button><button id="undo">撤销</button><button id="toggleCam" class="on">屏幕框</button><button id="exp">导出 JSON</button></div>
-<div id="wrap"><canvas id="cv"></canvas></div><div class="hint" id="hint"></div>
-<textarea id="out" spellcheck="false" placeholder="点「导出 JSON」后出现在这里，整段复制发我"></textarea>
+#main{display:flex;align-items:flex-start;gap:8px;padding:8px}
+#wrap{overflow:auto;max-height:66vh;border:1px solid #2c322e}canvas{image-rendering:pixelated;display:block;touch-action:none}
+#side{width:280px;max-height:66vh;overflow:auto;border:1px solid #2c322e;padding:6px}
+.grp{color:var(--acc);margin:8px 0 3px;font-size:12px}
+.row{display:flex;align-items:center;gap:5px;padding:2px 4px;cursor:pointer;border-radius:3px}
+.row:hover{background:#252a26}.row.on{background:#3a4436}
+.row em{color:var(--dim);font-style:normal;font-size:11px;margin-left:auto}
+.dot{width:8px;height:8px;border-radius:2px;flex:none}
+.del{margin-left:4px;padding:0 5px;line-height:1.2}
+#out{width:calc(100% - 16px);height:110px;margin:0 8px 8px;background:#101312;color:#bfe6bf;border:1px solid #333;font:11px/1.4 ui-monospace,monospace}
+.hint{color:var(--dim);padding:0 8px 8px}.ok{color:var(--acc)}.bad{color:#ff7f7f}
+</style>
+<div id="bar"><span id="maps"></span><span style="flex:1"></span>
+<button id="zoomOut">－</button><span id="zoomTxt">2.0x</span><button id="zoomIn">＋</button>
+<button id="add">添加判定框</button><button id="addSave">添加存档点</button><button id="del">删除选中</button><button id="undo">撤销</button><button id="toggleCam" class="on">屏幕框</button>
+<button id="saveProj">保存到项目</button><button id="dl">下载 JSON</button><button id="exp">导出到文本框</button></div>
+<div id="main"><div id="wrap"><canvas id="cv"></canvas></div><div id="side"><div id="list"></div></div></div>
+<div class="hint" id="hint"></div><div class="hint" id="status">改完点「保存到项目」（选一次 E:\2D RPG 目录）→ 双击 一键应用并进游戏.bat。浏览器不支持写盘时用「下载 JSON」并把文件拖到那个 .bat 上。</div>
+<textarea id="out" spellcheck="false"></textarea>
 <script src="工程层编辑器.data.js"></script>
 <script>
 var ORDER=["lv0_root","lv0_trunk_low","lv0_twig_matrix","lv0_branch_matrix","lv0_lower","lv0_twig_epsdelta","lv0_branch_epsdelta","lv0_trunk_mid","lv0_mid","lv0_twig_grad","lv0_branch_grad","lv0_trunk_high","lv0_twig_contour","lv0_branch_contour","lv0_upper"],D=window.EDIT_DATA,MX=53.5,MY=20;
@@ -19,13 +31,15 @@ var cur=ORDER[0],zoom=2,boxes=[],sel=-1,hist=[],camOn=true,drag=null;
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),img=new Image(),ready=false;
 function toI(x,y){return [(MX+x/12)*2,(MY+y/18)*2]}
 function toL(ix,iy){return [(ix/2-MX)*12,(iy/2-MY)*18]}
-function sized(b){return b.w>0&&b.h>0}   /* 有尺寸的节点都能顶点编辑；落点没有尺寸，只能拖 */
+function sized(b){return b.w>0&&b.h>0}
 function color(k){return k==='static_rect'?'#ff9a3c':k==='portal'?'#54b8ff':k==='battle_trigger'?'#ff5f5f':k==='save_point'?'#c08cff':'#dddddd'}
+function label(k){return k==='static_rect'?'判定框':k==='save_point'?'存档点':k==='battle_trigger'?'战斗触发':k==='portal'?'门':'落点'}
+function status(t,cls){var e=document.getElementById('status');e.className='hint '+(cls||'');e.textContent=t}
+function payload(){var o={};for(var i=0;i<ORDER.length;i++){var id=ORDER[i];o[id]=(id===cur?boxes:D[id].nodes)}return o}
 function load(id){cur=id;boxes=D[id].nodes.map(function(n){return Object.assign({},n)});sel=-1;hist=[];drag=null;
  var e=D[id].eng;cv.width=(e[0]+107)*2*zoom;cv.height=(e[1]+40)*2*zoom;ready=false;
- img.onload=function(){ready=true;draw()};img.src='data:image/png;base64,'+D[id].img;
- cv.style.cursor='not-allowed';
- document.querySelectorAll('#maps button').forEach(function(b){b.classList.toggle('on',b.dataset.id===id)})}
+ img.onload=function(){ready=true;draw()};img.src='data:image/png;base64,'+D[id].img;cv.style.cursor='not-allowed';
+ document.querySelectorAll('#maps button').forEach(function(b){b.classList.toggle('on',b.dataset.id===id)});renderList()}
 function snap(){hist.push(JSON.stringify(boxes));if(hist.length>80)hist.shift()}
 function draw(){var e=D[cur].eng;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
  ctx.save();ctx.scale(zoom,zoom);
@@ -36,38 +50,46 @@ function draw(){var e=D[cur].eng;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0
  boxes.forEach(function(b,i){var c=toI(b.x,b.y),w=Math.max(4,Math.abs(b.w)/12*2),h=Math.max(4,Math.abs(b.h)/18*2);
   ctx.strokeStyle=(i===sel)?'#ffe14d':color(b.k);ctx.lineWidth=(i===sel)?2:1.4;ctx.strokeRect(c[0]-w/2,c[1]-h/2,w,h);
   if(i===sel&&sized(b)){ctx.fillStyle='#ffe14d';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(d){ctx.fillRect(c[0]+d[0]*w/2-3,c[1]+d[1]*h/2-3,6,6)})}
-  if(!sized(b)){ctx.fillStyle=color(b.k);ctx.fillRect(c[0]-4,c[1]-4,8,8);ctx.strokeStyle=color(b.k);ctx.lineWidth=1;ctx.strokeRect(c[0]-9,c[1]-9,18,18)}
+  if(!sized(b)){ctx.fillStyle=color(b.k);ctx.fillRect(c[0]-4,c[1]-4,8,8);ctx.strokeStyle=color(b.k);ctx.lineWidth=1;ctx.strokeRect(c[0]-11,c[1]-11,22,22)}
   ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='9px monospace';ctx.fillText(b.n,c[0]-w/2+2,c[1]-h/2-2)});
  ctx.restore();
- document.getElementById('hint').textContent=cur+'  工程 '+e[0]+'x'+e[1]+' 格（'+(e[0]*12)+'x'+(e[1]*18)+' px）  框 '+boxes.length+' 个 —— 框内拖动移动 / 角上拖动缩放（有尺寸的都能） / Delete 删判定框或存档点 / Ctrl+Z 撤销'}
+ document.getElementById('hint').textContent=cur+'  工程 '+e[0]+'x'+e[1]+' 格（'+(e[0]*12)+'x'+(e[1]*18)+' px）  节点 '+boxes.length+' 个 —— 框内拖移动 / 角上拖缩放 / 右侧列表点选 / Delete 删除 / Ctrl+Z 撤销';renderList()}
+function renderList(){var el=document.getElementById('list');el.textContent='';
+ var groups={static_rect:[],save_point:[],battle_trigger:[],portal:[],marker:[]};
+ boxes.forEach(function(b,i){if(!groups[b.k])groups[b.k]=[];groups[b.k].push(i)});
+ Object.keys(groups).forEach(function(k){if(!groups[k].length)return;
+  var hd=document.createElement('div');hd.className='grp';hd.textContent=label(k)+'（'+groups[k].length+'）';el.appendChild(hd);
+  groups[k].forEach(function(i){var b=boxes[i],row=document.createElement('div');row.className='row'+(i===sel?' on':'');
+   var dot=document.createElement('span');dot.className='dot';dot.style.background=color(b.k);row.appendChild(dot);
+   var tx=document.createElement('span');tx.textContent=b.n+(sized(b)?(' '+Math.round(b.x)+','+Math.round(b.y)+' '+Math.round(b.w)+'x'+Math.round(b.h)):(' '+Math.round(b.x)+','+Math.round(b.y)));row.appendChild(tx);
+   var del=document.createElement('button');del.className='del';del.textContent='×';del.onclick=function(ev){ev.stopPropagation();delNode(i)};row.appendChild(del);
+   row.onclick=function(){sel=i;draw();var c=toI(b.x,b.y);document.getElementById('wrap').scrollTo(Math.max(0,c[0]*zoom-200),Math.max(0,c[1]*zoom-150))};
+   el.appendChild(row)})})}
 function mLocal(ev){var r=cv.getBoundingClientRect();return toL((ev.clientX-r.left)/zoom,(ev.clientY-r.top)/zoom)}
 function hit(m){var bi=-1,ba=1e18,bc=false;
- for(var i=0;i<boxes.length;i++){var b=boxes[i];var hw=Math.max(Math.abs(b.w)/2,16),hh=Math.max(Math.abs(b.h)/2,16);
+ for(var i=0;i<boxes.length;i++){var b=boxes[i];var hw=Math.max(Math.abs(b.w)/2,24),hh=Math.max(Math.abs(b.h)/2,24);
   var dx=Math.abs(m[0]-b.x)/hw,dy=Math.abs(m[1]-b.y)/hh;
   if(dx<=1&&dy<=1){var a=Math.max(Math.abs(b.w),32)*Math.max(Math.abs(b.h),32);if(a<ba){ba=a;bi=i;bc=sized(b)&&dx>0.7&&dy>0.7}}}
  return {i:bi,corner:bc}}
 cv.addEventListener('mousedown',function(ev){var m=mLocal(ev),r=hit(m);sel=r.i;if(sel<0){draw();return}
  snap();var b=boxes[sel];
  if(r.corner){drag={i:sel,mode:'resize',fx:b.x+((m[0]<b.x)?b.w/2:-b.w/2),fy:b.y+((m[1]<b.y)?b.h/2:-b.h/2)}}
- else{drag={i:sel,mode:'move',ox:b.x-m[0],oy:b.y-m[1]}}   /* 抓哪按哪：起点偏移决定全程 */
- draw()});
+ else{drag={i:sel,mode:'move',ox:b.x-m[0],oy:b.y-m[1]}}draw()});
 cv.addEventListener('mousemove',function(ev){var m=mLocal(ev);
  if(drag){var b=boxes[drag.i];
   if(drag.mode==='move'){b.x=m[0]+drag.ox;b.y=m[1]+drag.oy}
   else{var x0=Math.min(drag.fx,m[0]),x1=Math.max(drag.fx,m[0]),y0=Math.min(drag.fy,m[1]),y1=Math.max(drag.fy,m[1]);
-   b.x=(x0+x1)/2;b.y=(y0+y1)/2;b.w=Math.max(12,x1-x0);b.h=Math.max(18,y1-y0)}
-  draw();return}
- var r=hit(m),c='not-allowed';   /* 光标就是这个位置能干什么 */
- if(r.i>=0){var b=boxes[r.i];
-  if(r.corner){c=((m[0]-b.x)*(m[1]-b.y)>0)?'nwse-resize':'nesw-resize'}else{c='move'}}
+   b.x=(x0+x1)/2;b.y=(y0+y1)/2;b.w=Math.max(12,x1-x0);b.h=Math.max(18,y1-y0)}draw();return}
+ var r=hit(m),c='not-allowed';if(r.i>=0){var b=boxes[r.i];c=r.corner?(((m[0]-b.x)*(m[1]-b.y)>0)?'nwse-resize':'nesw-resize'):'move'}
  if(cv.style.cursor!==c)cv.style.cursor=c});
 window.addEventListener('mouseup',function(){drag=null});
-function delSel(){if(sel>=0&&(boxes[sel].k==='static_rect'||boxes[sel].k==='save_point')){snap();boxes.splice(sel,1);sel=-1;draw()}}
-document.getElementById('del').onclick=delSel;
-window.addEventListener('keydown',function(ev){if(ev.key==='Delete')delSel();
+function delNode(i){var b=boxes[i];if(!b)return;
+ if((b.k==='portal'||b.k==='battle_trigger')&&!confirm(b.n+' 带着连接/战斗数据，确定删除？'))return;
+ snap();boxes.splice(i,1);sel=-1;draw()}
+window.addEventListener('keydown',function(ev){if(ev.key==='Delete')delNode(sel);
  if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&hist.length){boxes=JSON.parse(hist.pop());sel=-1;draw()}});
-function addNode(kind){snap();var e=D[cur].eng,pfx=(kind==='static_rect')?'P':'Save',n=1;
- while(boxes.some(function(b){return b.n===pfx+n}))n++;
+document.getElementById('del').onclick=function(){delNode(sel)};
+function addNode(kind){snap();var e=D[cur].eng,pfx=(kind==='static_rect')?'P':'Save',n=1;while(boxes.some(function(b){return b.n===pfx+n}))n++;
  var x=e[0]*6,y=e[1]*9,w=560,h=40;
  if(kind==='static_rect'){var lo=0;boxes.forEach(function(b){if(b.k==='static_rect'&&b.y>lo)lo=b.y});y=lo?(lo-220):(e[1]*18-120)}
  else{w=60;h=700;var ps=boxes.filter(function(b){return b.k==='static_rect'});if(ps.length){var q=ps[ps.length-1];x=q.x;y=q.y-q.h/2-h/2}}
@@ -78,8 +100,17 @@ document.getElementById('undo').onclick=function(){if(hist.length){boxes=JSON.pa
 document.getElementById('toggleCam').onclick=function(ev){camOn=!camOn;ev.target.classList.toggle('on',camOn);draw()};
 var z=2;function setZ(v){z=Math.min(6,Math.max(1,v));zoom=z;document.getElementById('zoomTxt').textContent=z.toFixed(1)+'x';load(cur)}
 document.getElementById('zoomIn').onclick=function(){setZ(z*1.25)};document.getElementById('zoomOut').onclick=function(){setZ(z/1.25)};
-document.getElementById('exp').onclick=function(){var o={};for(var i=0;i<ORDER.length;i++){var id=ORDER[i];o[id]=(id===cur?boxes:D[id].nodes)}
- var t=document.getElementById('out');t.value=JSON.stringify(o);t.select()};
+function dl(name,text){var b=new Blob([text],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+document.getElementById('dl').onclick=function(){dl('engine_edit_in.json',JSON.stringify(payload()));status('已下载 engine_edit_in.json —— 把它拖到 一键应用并进游戏.bat 上即可','')};
+document.getElementById('exp').onclick=function(){var t=document.getElementById('out');t.value=JSON.stringify(payload());t.select()};
+document.getElementById('saveProj').onclick=async function(){
+ try{ if(!window.showDirectoryPicker)throw new Error('此浏览器不支持写盘');
+  var root=await window.showDirectoryPicker({id:'pho',mode:'readwrite'});
+  var pho=await root.getDirectoryHandle('PHOrpg'),tl=await pho.getDirectoryHandle('tools'),rf=await tl.getDirectoryHandle('ref');
+  var fh=await rf.getFileHandle('engine_edit_in.json',{create:true}),w=await fh.createWritable();
+  await w.write(JSON.stringify(payload()));await w.close();
+  status('已写入 PHOrpg/tools/ref/engine_edit_in.json —— 双击「一键应用并进游戏.bat」','ok');
+ }catch(e){status('写盘失败：'+e.message+'（用「下载 JSON」再把文件拖到 .bat 上）','bad')}};
 var mb=document.getElementById('maps');ORDER.forEach(function(id){var b=document.createElement('button');b.textContent=id.replace('lv0_','');b.dataset.id=id;b.onclick=function(){load(id)};mb.appendChild(b)});
 load(ORDER[0]);
 </script></html>
