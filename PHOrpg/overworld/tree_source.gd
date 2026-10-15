@@ -411,13 +411,14 @@ static func _bark_at(x: float, y: float, best: float) -> String:
 	var wid := float(ArtPalette.BARK_WID_MIN + _lh2(fid, 3) % span)
 	var si := int(floor(across / wid))
 	var key := fid * 977 + si
-	# 稀疏度按**整条**决定：每条纹理是**连续的长沟槽**，被丢掉的条**整块还原成原填充**。
-	# 三分之一的条保留、三分之二整块还原（伪随机，种子 ArtPalette.BARK_SEED 可改）。
+	# 稀疏度**按段**决定（用户口径：「一条上面的一段算一块」）：
+	# 一段 = 沿枝干方向 27~53 格的一整块；保留 1/3 的段，其余整段还原成原填充。
+	# 段内符号不变（所以一段就是一条短沟槽），伪随机种子 ArtPalette.BARK_SEED 可改。
 	var segs := ArtPalette.BARK_SEG_MAX - ArtPalette.BARK_SEG_MIN + 1
 	var seglen := float(ArtPalette.BARK_SEG_MIN + _lh2(key, 7) % segs)
 	var phase := float(_lh2(key, 11) % 1009)
 	var seg := int(floor((along + phase) / seglen))
-	if _lh2(ArtPalette.BARK_SEED + key, 5) % ArtPalette.BARK_KEEP != 0:
+	if _lh2(ArtPalette.BARK_SEED + key * 131 + seg, 5) % ArtPalette.BARK_KEEP != 0:
 		return ""
 	return String(ArtPalette.BARK[_lh2(key * 31 + seg, 13) % ArtPalette.BARK.size()][0])
 
