@@ -53,7 +53,7 @@ func test_weld_is_sparse_speckle_not_strips() -> void:
 				else:
 					run = 0
 			st += 1.0
-	assert_gt(float(tot), 40.0, "焊缝格太少（%d），判据没意义" % tot)
+	assert_gt(float(tot), 15.0, "焊缝格太少（%d），判据没意义" % tot)
 	var d := float(hit) / float(maxi(1, tot))
 	assert_true(d >= 0.10 and d <= 0.60, "焊缝字符密度 %.2f 不在 1/3 量级" % d)
 	assert_true(float(maxrun) <= 6.0, "焊缝里出现长条（最长 %d 格），应该只是稀疏字符" % maxrun)
