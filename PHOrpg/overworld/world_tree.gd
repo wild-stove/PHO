@@ -53,7 +53,9 @@ func _ready() -> void:
 	font_size = FONT_SIZE
 	z_index = -100
 	# **压暗**：远景是「远处」，不能和地图抢注意力。
-	color = Color(0.45, 0.52, 0.45, 0.35)
+	## 远景必须在近景之后仍然"看得见"：太淡就等于没有（用户实测看不到）。
+	## 亮度/透明度是这个远景唯一的可调项 —— 想更明显就提 alpha。
+	color = Color(0.66, 0.74, 0.66, 0.85)
 	# 横向把**窗口自己**居中（窗口是 WINDOW_COLS 格宽）。
 	origin = Vector2(-float(WINDOW_COLS) * 0.5 * CELL.x, 0.0)
 	window_for()
