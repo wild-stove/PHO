@@ -407,9 +407,14 @@ static func _bark_at(x: float, y: float, best: float) -> String:
 	var fid := int(ft["id"])
 	if float(ft["radius"]) <= 0.0:
 		return ""
-	var span := ArtPalette.BARK_WID_MAX - ArtPalette.BARK_WID_MIN + 1
-	var wid := float(ArtPalette.BARK_WID_MIN + _lh2(fid, 3) % span)
-	var si := int(floor(across / wid))
+	# 周期决定块的位置/疏密；条只占周期的一部分（粗细 = 周期 × BARK_WID_RATIO）。
+	# 直接把"宽度"调小会让**条数翻倍**（面积不变、观感变成密密麻麻的细虚线），所以拆开。
+	var pspan := ArtPalette.BARK_PITCH_MAX - ArtPalette.BARK_PITCH_MIN + 1
+	var pitch := float(ArtPalette.BARK_PITCH_MIN + _lh2(fid, 3) % pspan)
+	var wid := maxf(1.0, pitch * ArtPalette.BARK_WID_RATIO)
+	var si := int(floor(across / pitch))
+	if across - float(si) * pitch >= wid:
+		return ""
 	var key := fid * 977 + si
 	# 稀疏度**按段**决定（用户口径：「一条上面的一段算一块」）：
 	# 一段 = 沿枝干方向 27~53 格的一整块；保留 1/3 的段，其余整段还原成原填充。

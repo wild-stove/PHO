@@ -43,8 +43,8 @@ func test_bark_strip_length_is_quarter_to_half_screen() -> void:
 		"树皮条最短要 0.25 屏：%d / %.1f" % [ArtPalette.BARK_SEG_MIN, screen])
 	assert_true(float(ArtPalette.BARK_SEG_MAX) <= screen * 0.5 + 0.5,
 		"树皮条最长只能 0.5 屏：%d / %.1f" % [ArtPalette.BARK_SEG_MAX, screen])
-	assert_true(ArtPalette.BARK_WID_MIN >= 2 and ArtPalette.BARK_WID_MAX <= 8,
-		"树皮条宽要在 2~8 格")
+	assert_true(ArtPalette.BARK_PITCH_MIN >= 2 and ArtPalette.BARK_PITCH_MAX <= 12,
+		"树皮条周期要在 2~12 格")
 
 func test_line_chars_are_thin() -> void:
 	var msg := ""

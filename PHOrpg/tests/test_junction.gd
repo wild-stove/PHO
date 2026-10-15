@@ -73,7 +73,7 @@ func test_texture_is_not_everywhere_and_gaps_are_whole_blocks() -> void:
 			else:
 				fill += 1
 	var frac := float(bark) / float(maxi(1, bark + fill))
-	assert_true(frac >= 0.08 and frac <= 0.40, "纹理覆盖率 %.2f 不在 1/3 量级（不许铺满）" % frac)
+	assert_true(frac >= 0.04 and frac <= 0.40, "纹理覆盖率 %.2f 不在 1/3 量级（不许铺满）" % frac)
 	var longest := 0
 	for y in range(1400, 1900, 20):
 		var r := 0

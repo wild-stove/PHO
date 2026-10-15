@@ -47,8 +47,12 @@ const LINE := ["─", "│", "┌", "┐", "└", "┘", "├", "┤", "┬", "�
 ## **段内符号不变**才读成一条沟槽，段长太短就成噪点了。
 const BARK_SEG_MIN := 27
 const BARK_SEG_MAX := 53
-const BARK_WID_MIN := 2
-const BARK_WID_MAX := 5
+## 纹理条的**周期**（格）：决定块的疏密与位置（每个特征各取一个周期）。
+const BARK_PITCH_MIN := 2
+const BARK_PITCH_MAX := 5
+## 粗细 = 周期 × 这个比例（0.5 = 粗细是周期的一半，周期内另一半是填充）。
+## 想让纹理更细就调小它，块的位置不动。
+const BARK_WID_RATIO := 0.5
 ## 焊缝宽度：两个圆柱浸入深度差小于它的地方不画纹理（画平滑填充）。
 ## 没有它，两套纹理会在交界处硬接。
 const BARK_WELD := 0.12
