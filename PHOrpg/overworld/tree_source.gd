@@ -401,6 +401,14 @@ static func _bark_at(x: float, y: float, best: float) -> String:
 	# **焊接带**：主干与侧枝浸入深度接近的地方就是两个圆柱相交的焊缝。
 	# 那里纹理要**褪掉**（画平滑填充），否则两套纹理在此硬接 —— 就是"侧枝直接拼上去"的观感。
 	if best - float(ft.get("sec", 0.0)) < ArtPalette.BARK_WELD:
+		# 焊缝：不画长条，但按密度撒**伪随机字符**（1/BARK_WELD_DENSITY），
+		# 让交界处有个过渡，而不是干净到像被切断。
+		var cxi := int(round(x))
+		var cyi := int(round(y))
+		# 先按格子混合一次，再混种子：直接 cxi*a+cyi*b 沿直线走会相关，密度会偏低。
+		var cell := _lh2(cxi, cyi)
+		if _lh2(cell + ArtPalette.BARK_SEED, 5) % ArtPalette.BARK_WELD_DENSITY == 0:
+			return String(ArtPalette.BARK[_lh2(cell * 31 + cyi, 13) % ArtPalette.BARK.size()][0])
 		return ""
 	var along := float(ft["along"])
 	var across := float(ft["across"])
