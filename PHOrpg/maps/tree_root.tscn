@@ -13,38 +13,38 @@ script = ExtResource("1_root")
 map_id = "lv0_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(720, 620)
+position = Vector2(1201.5, 814.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(2397, 171)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(1488, 400)
+position = Vector2(2024, 633)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(1756, 195)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(720, 180)
+position = Vector2(2112, 319.5)
 script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="Up" type="Node2D" parent="." unique_id=276181854]
-position = Vector2(2310, 340)
+position = Vector2(2354.5, -33.75)
 script = ExtResource("3_portal")
 target_map = "lv0_trunk_low"
 target_spawn = "from_root"
-size = Vector2(80, 80)
+size = Vector2(79, 643.5)
 
 [node name="start" type="Marker2D" parent="." unique_id=1696486528]
-position = Vector2(160, 382)
+position = Vector2(280, 611.5)
 
 [node name="from_trunk_low" type="Marker2D" parent="." unique_id=2135486533]
-position = Vector2(2180, 382)
+position = Vector2(2246, 188.5)
 
 [node name="IntFaceBattle" type="Node2D" parent="." unique_id=850574062]
-position = Vector2(1600, -210)
+position = Vector2(1513.5, 236.5)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
-size = Vector2(80, 700)
+size = Vector2(81, 1166)
 
 [node name="Scenery" type="Node2D" parent="." unique_id=1272105544]
 script = ExtResource("4_scen")
@@ -56,3 +56,8 @@ grid_cols = 307
 grid_rows = 80
 [node name="SaveBeforeIntFace" parent="." unique_id=1883298532 instance=ExtResource("7_1yvd0")]
 position = Vector2(1250, 382)
+[node name="P4" type="Node2D" parent="."]
+position = Vector2(2446.5, 440)
+script = ExtResource("2_rect")
+size = Vector2(93, 349)
+

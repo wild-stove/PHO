@@ -18,15 +18,48 @@ var moved := 0
 var removed := 0
 
 func _initialize() -> void:
-	var f := FileAccess.open(JSON_PATH, FileAccess.READ)
-	if f == null:
-		print("APPLY_ERR 读不到 ", JSON_PATH)
+	# 每张图一个文件：engine_edit_<map_id>.json（editor 分别导出）。
+	# 也兼容旧的整包 engine_edit_in.json —— 名字同样以 engine_edit_ 开头，一起读。
+	var data := {}
+	var dir := DirAccess.open("res://tools/ref")
+	if dir == null:
+		print("APPLY_ERR 打不开 res://tools/ref")
 		quit()
 		return
-	var data = JSON.parse_string(f.get_as_text())
-	f.close()
-	if typeof(data) != TYPE_DICTIONARY:
-		print("APPLY_ERR JSON 解析失败")
+	var names := dir.get_files()
+	names.sort()
+	for fn in names:
+		if not (fn.begins_with("engine_edit_") and fn.ends_with(".json")):
+			continue
+		var txt := FileAccess.get_file_as_string("res://tools/ref/" + fn)
+		var d = JSON.parse_string(txt)
+		if typeof(d) != TYPE_DICTIONARY:
+			print("APPLY_WARN 跳过解析失败的 ", fn)
+			continue
+		var ks: Array = d.keys()
+		ks.sort()
+		var took := []
+		var bad := []
+		for k in ks:
+			# 严格校验：必须是 [{n,k,x,y,w,h}, ...]，否则宁可跳过（别把编辑器自己的数据文件当节点表写进场景）
+			var arr = d[k]
+			if typeof(arr) != TYPE_ARRAY:
+				bad.append(String(k))
+				continue
+			var ok := true
+			for n in arr:
+				if typeof(n) != TYPE_DICTIONARY or not n.has("n") or not n.has("k"):
+					ok = false
+					break
+			if not ok:
+				bad.append(String(k))
+				continue
+			data[k] = arr
+			took.append(String(k))
+		print("  读入 %s -> %s%s" % [fn, ", ".join(took), ("（跳过不成形的：%s）" % ", ".join(bad)) if bad.size() > 0 else ""])
+	if data.is_empty():
+		# 没有导出文件 = 没有要应用的改动，直接进游戏（不是错误）
+		print("APPLY_SKIP res://tools/ref 下没有 engine_edit_*.json —— 没改动，直接启动游戏")
 		quit()
 		return
 	var out := ""

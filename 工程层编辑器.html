@@ -20,14 +20,14 @@ button.on{background:var(--acc);color:#111;border-color:var(--acc)}button:hover{
 <div id="bar"><span id="maps"></span><span style="flex:1"></span>
 <button id="zoomOut">－</button><span id="zoomTxt">2.0x</span><button id="zoomIn">＋</button>
 <button id="add">添加判定框</button><button id="addSave">添加存档点</button><button id="del">删除选中</button><button id="undo">撤销</button><button id="toggleCam" class="on">屏幕框</button>
-<button id="saveProj">保存到项目</button><button id="dl">下载 JSON</button><button id="exp">导出到文本框</button></div>
+<button id="saveOne">保存本图到项目</button><button id="saveAll">保存全部到项目</button><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部 JSON</button></div>
 <div id="main"><div id="wrap"><canvas id="cv"></canvas></div><div id="side"><div id="list"></div></div></div>
 <div class="hint" id="hint"></div><div class="hint" id="status">改完点「保存到项目」（选一次 E:\2D RPG 目录）→ 双击 一键应用并进游戏.bat。浏览器不支持写盘时用「下载 JSON」并把文件拖到那个 .bat 上。</div>
 <textarea id="out" spellcheck="false"></textarea>
 <script src="工程层编辑器.data.js"></script>
 <script>
 var ORDER=["lv0_root","lv0_trunk_low","lv0_twig_matrix","lv0_branch_matrix","lv0_lower","lv0_twig_epsdelta","lv0_branch_epsdelta","lv0_trunk_mid","lv0_mid","lv0_twig_grad","lv0_branch_grad","lv0_trunk_high","lv0_twig_contour","lv0_branch_contour","lv0_upper"],D=window.EDIT_DATA,MX=53.5,MY=20;
-var cur=ORDER[0],zoom=2,boxes=[],sel=-1,hist=[],camOn=true,drag=null;
+var cur=ORDER[0],zoom=2,boxes=[],sel=-1,hist=[],camOn=true,drag=null,WORK={};   /* WORK: 每张图的在编辑副本，切图不丢 */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),img=new Image(),ready=false;
 function toI(x,y){return [(MX+x/12)*2,(MY+y/18)*2]}
 function toL(ix,iy){return [(ix/2-MX)*12,(iy/2-MY)*18]}
@@ -35,8 +35,9 @@ function sized(b){return b.w>0&&b.h>0}
 function color(k){return k==='static_rect'?'#ff9a3c':k==='portal'?'#54b8ff':k==='battle_trigger'?'#ff5f5f':k==='save_point'?'#c08cff':'#dddddd'}
 function label(k){return k==='static_rect'?'判定框':k==='save_point'?'存档点':k==='battle_trigger'?'战斗触发':k==='portal'?'门':'落点'}
 function status(t,cls){var e=document.getElementById('status');e.className='hint '+(cls||'');e.textContent=t}
-function payload(){var o={};for(var i=0;i<ORDER.length;i++){var id=ORDER[i];o[id]=(id===cur?boxes:D[id].nodes)}return o}
-function load(id){cur=id;boxes=D[id].nodes.map(function(n){return Object.assign({},n)});sel=-1;hist=[];drag=null;
+function payload(){return allPayload()}
+function load(id){if(cur&&id!==cur)WORK[cur]=boxes.map(function(b){return Object.assign({},b)});   /* 切走前先存下这张图的编辑 */
+ cur=id;boxes=(WORK[id]||D[id].nodes).map(function(n){return Object.assign({},n)});sel=-1;hist=[];drag=null;
  var e=D[id].eng;cv.width=(e[0]+107)*2*zoom;cv.height=(e[1]+40)*2*zoom;ready=false;
  img.onload=function(){ready=true;draw()};img.src='data:image/png;base64,'+D[id].img;cv.style.cursor='not-allowed';
  document.querySelectorAll('#maps button').forEach(function(b){b.classList.toggle('on',b.dataset.id===id)});renderList()}
@@ -53,7 +54,7 @@ function draw(){var e=D[cur].eng;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0
   if(!sized(b)){ctx.fillStyle=color(b.k);ctx.fillRect(c[0]-4,c[1]-4,8,8);ctx.strokeStyle=color(b.k);ctx.lineWidth=1;ctx.strokeRect(c[0]-11,c[1]-11,22,22)}
   ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='9px monospace';ctx.fillText(b.n,c[0]-w/2+2,c[1]-h/2-2)});
  ctx.restore();
- document.getElementById('hint').textContent=cur+'  工程 '+e[0]+'x'+e[1]+' 格（'+(e[0]*12)+'x'+(e[1]*18)+' px）  节点 '+boxes.length+' 个 —— 框内拖移动 / 角上拖缩放 / 右侧列表点选 / Delete 删除 / Ctrl+Z 撤销';renderList()}
+ markMaps();document.getElementById('hint').textContent=cur+'  工程 '+e[0]+'x'+e[1]+' 格（'+(e[0]*12)+'x'+(e[1]*18)+' px）  节点 '+boxes.length+' 个 —— 框内拖移动 / 角上拖缩放 / 右侧列表点选 / Delete 删除 / Ctrl+Z 撤销';renderList()}
 function renderList(){var el=document.getElementById('list');el.textContent='';
  var groups={static_rect:[],save_point:[],battle_trigger:[],portal:[],marker:[]};
  boxes.forEach(function(b,i){if(!groups[b.k])groups[b.k]=[];groups[b.k].push(i)});
@@ -100,17 +101,29 @@ document.getElementById('undo').onclick=function(){if(hist.length){boxes=JSON.pa
 document.getElementById('toggleCam').onclick=function(ev){camOn=!camOn;ev.target.classList.toggle('on',camOn);draw()};
 var z=2;function setZ(v){z=Math.min(6,Math.max(1,v));zoom=z;document.getElementById('zoomTxt').textContent=z.toFixed(1)+'x';load(cur)}
 document.getElementById('zoomIn').onclick=function(){setZ(z*1.25)};document.getElementById('zoomOut').onclick=function(){setZ(z/1.25)};
+function curPayload(){var o={};o[cur]=boxes;return o}
+function allPayload(){var o={};for(var i=0;i<ORDER.length;i++){var id=ORDER[i];o[id]=(id===cur?boxes:(WORK[id]||D[id].nodes))}return o}
 function dl(name,text){var b=new Blob([text],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-document.getElementById('dl').onclick=function(){dl('engine_edit_in.json',JSON.stringify(payload()));status('已下载 engine_edit_in.json —— 把它拖到 一键应用并进游戏.bat 上即可','')};
-document.getElementById('exp').onclick=function(){var t=document.getElementById('out');t.value=JSON.stringify(payload());t.select()};
-document.getElementById('saveProj').onclick=async function(){
- try{ if(!window.showDirectoryPicker)throw new Error('此浏览器不支持写盘');
+document.getElementById('dlOne').onclick=function(){dl('engine_edit_'+cur+'.json',JSON.stringify(curPayload()));status('已下载 engine_edit_'+cur+'.json —— 拖到 一键应用并进游戏.bat 上（只影响这张图）','')};
+document.getElementById('dlAll').onclick=function(){dl('engine_edit_in.json',JSON.stringify(allPayload()));status('已下载 engine_edit_in.json（15 张全量）','')};
+
+async function saveFiles(obj,label){
+ try{
+  if(!window.showDirectoryPicker)throw new Error('此浏览器不支持写盘');
   var root=await window.showDirectoryPicker({id:'pho',mode:'readwrite'});
   var pho=await root.getDirectoryHandle('PHOrpg'),tl=await pho.getDirectoryHandle('tools'),rf=await tl.getDirectoryHandle('ref');
-  var fh=await rf.getFileHandle('engine_edit_in.json',{create:true}),w=await fh.createWritable();
-  await w.write(JSON.stringify(payload()));await w.close();
-  status('已写入 PHOrpg/tools/ref/engine_edit_in.json —— 双击「一键应用并进游戏.bat」','ok');
- }catch(e){status('写盘失败：'+e.message+'（用「下载 JSON」再把文件拖到 .bat 上）','bad')}};
+  var n=0;
+  for(var k in obj){
+   var one={};one[k]=obj[k];                       /* 每张图一个文件：engine_edit_<map>.json */
+   var fh=await rf.getFileHandle('engine_edit_'+k+'.json',{create:true}),w=await fh.createWritable();
+   await w.write(JSON.stringify(one));await w.close();n++;
+  }
+  status('已写入 '+n+' 个文件：PHOrpg/tools/ref/engine_edit_*.json —— 双击「一键应用并进游戏.bat」','ok');
+ }catch(e){status('写盘失败：'+e.message+'（改用「下载…JSON」再把文件拖到 .bat 上）','bad')}
+}
+document.getElementById('saveOne').onclick=function(){saveFiles(curPayload(),1)};
+document.getElementById('saveAll').onclick=function(){saveFiles(allPayload(),15)};
+function markMaps(){document.querySelectorAll('#maps button').forEach(function(b){var id=b.dataset.id;var ch=WORK[id]&&JSON.stringify(WORK[id])!==JSON.stringify(D[id].nodes);b.textContent=id.replace('lv0_','')+(ch?' •':'')})}
 var mb=document.getElementById('maps');ORDER.forEach(function(id){var b=document.createElement('button');b.textContent=id.replace('lv0_','');b.dataset.id=id;b.onclick=function(){load(id)};mb.appendChild(b)});
 load(ORDER[0]);
 </script></html>
