@@ -18,8 +18,11 @@ const COLOR_AGENT := Color(1.0, 0.4, 0.85, 1.0)
 const COLOR_DEAD_ZONE := Color(1.0, 1.0, 1.0, 0.25)
 
 @export var enabled: bool = true
-## 判定框调试边框的粗细（用户口径：判定框只在这里显示，画粗一点看得清）。
+## 调试边框的粗细（用户口径：判定框只在这里显示，画粗一点看得清）。
+## 一律用这一条 —— 判定框、门/触发区（含战斗框）、玩家框都是 5 倍粗。
 const COLLIDER_LINE_W := 5.0
+const TRIGGER_LINE_W := 5.0
+const AGENT_LINE_W := 5.0
 @export var show_triggers: bool = true
 @export var show_colliders: bool = true
 @export var show_spawns: bool = true
@@ -81,7 +84,7 @@ func _draw() -> void:
 		var a := _agent()
 		if a != null and a.get("half_extent") != null:
 			var half: Vector2 = a.get("half_extent")
-			draw_rect(Rect2(a.global_position - half, half * 2.0), COLOR_AGENT, false, 1.0)
+			draw_rect(Rect2(a.global_position - half, half * 2.0), COLOR_AGENT, false, AGENT_LINE_W)
 
 func _draw_trigger(t: TriggerArea) -> void:
 	var col := COLOR_TRIGGER_ACTIVE if t.inside_count() > 0 else COLOR_TRIGGER
@@ -93,9 +96,9 @@ func _draw_trigger(t: TriggerArea) -> void:
 			pts.append(t.global_transform * p)
 	if pts.size() >= 3:
 		pts.append(pts[0])
-		draw_polyline(pts, col, 1.0)
+		draw_polyline(pts, col, TRIGGER_LINE_W)
 	else:
-		draw_rect(Rect2(t.global_position - t.size * 0.5, t.size), col, false, 1.0)
+		draw_rect(Rect2(t.global_position - t.size * 0.5, t.size), col, false, TRIGGER_LINE_W)
 
 	var label := ""
 	if t is Portal:
