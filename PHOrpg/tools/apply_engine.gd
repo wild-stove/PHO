@@ -59,7 +59,8 @@ func _initialize() -> void:
 		print("  读入 %s -> %s%s" % [fn, ", ".join(took), ("（跳过不成形的：%s）" % ", ".join(bad)) if bad.size() > 0 else ""])
 	if data.is_empty():
 		# 没有导出文件 = 没有要应用的改动，直接进游戏（不是错误）
-		print("APPLY_SKIP res://tools/ref 下没有 engine_edit_*.json —— 没改动，直接启动游戏")
+		var refreshed := _refresh_editor_data()
+		print("APPLY_SKIP res://tools/ref 下没有 engine_edit_*.json —— 没改动，直接启动游戏（编辑器数据%s）" % refreshed)
 		quit()
 		return
 	var out := ""
