@@ -110,13 +110,13 @@ tree_mode = true
 tree_map_id = "lv0_mid"
 grid_cols = 182
 grid_rows = 180[node name="Save1" type="Node2D" parent="."]
-position = Vector2(573, 79.5)
+position = Vector2(775.5, 1236.25)
 script = ExtResource("6_save")
-size = Vector2(60, 700)
+size = Vector2(69, 132.5)
 
 [node name="BattleTeach" type="Node2D" parent="."]
-position = Vector2(315, 70)
+position = Vector2(741, 168.75)
 script = ExtResource("5_battle")
 definition = ExtResource("9_npc_int")
-size = Vector2(80, 700)
+size = Vector2(80, 976.5)
 

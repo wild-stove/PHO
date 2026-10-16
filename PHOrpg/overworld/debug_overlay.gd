@@ -105,12 +105,15 @@ func _draw_trigger(t: TriggerArea) -> void:
 		label = "%s -> %s/%s" % [t.name, t.target_map, t.target_spawn]
 	else:
 		label = "%s [%d]" % [t.name, t.inside_count()]
-	draw_string(ThemeDB.fallback_font, t.global_position + t.size * 0.5 + Vector2(4.0, 12.0), label,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+	# 细长/超高的框很容易"看着像没画"：中心画个十字，标签放在**中心上方**
+	# （原来放在右下角，976 高的框标签会跑到屏幕外，等于没有）。
+	_draw_cross(t.global_position, 10.0, col, TRIGGER_LINE_W)
+	draw_string(ThemeDB.fallback_font, t.global_position + Vector2(-40.0, -14.0), label,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 
-func _draw_cross(pos: Vector2, r: float, col: Color) -> void:
-	draw_line(pos - Vector2(r, 0.0), pos + Vector2(r, 0.0), col, 1.0)
-	draw_line(pos - Vector2(0.0, r), pos + Vector2(0.0, r), col, 1.0)
+func _draw_cross(pos: Vector2, r: float, col: Color, w: float = 1.0) -> void:
+	draw_line(pos - Vector2(r, 0.0), pos + Vector2(r, 0.0), col, w)
+	draw_line(pos - Vector2(0.0, r), pos + Vector2(0.0, r), col, w)
 
 func _walk(node: Node) -> Array:
 	var out: Array = []
