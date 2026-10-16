@@ -18,6 +18,8 @@ const COLOR_AGENT := Color(1.0, 0.4, 0.85, 1.0)
 const COLOR_DEAD_ZONE := Color(1.0, 1.0, 1.0, 0.25)
 
 @export var enabled: bool = true
+## 判定框调试边框的粗细（用户口径：判定框只在这里显示，画粗一点看得清）。
+const COLLIDER_LINE_W := 5.0
 @export var show_triggers: bool = true
 @export var show_colliders: bool = true
 @export var show_spawns: bool = true
@@ -59,7 +61,7 @@ func _draw() -> void:
 	if show_colliders:
 		for n in _walk(map):
 			if n is StaticRect and n.enabled:
-				draw_rect(n.world_rect(), COLOR_COLLIDER, false, 1.0)
+				draw_rect(n.world_rect(), COLOR_COLLIDER, false, COLLIDER_LINE_W)
 
 	if show_triggers:
 		for n in _walk(map):
