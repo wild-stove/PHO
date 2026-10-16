@@ -79,6 +79,7 @@
   <div class="hint">尺寸 = 行数 × 最长行字符数（每行不足的按空格补齐）。</div>
 
   <h3>存到项目</h3>
+  <div class="row"><button id="loadProj">从项目读取</button></div>
   <div class="row"><button id="saveOne">保存本图到项目</button><button id="saveAll">保存全部</button></div>
   <div class="row"><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部</button><button id="dlStyles">下载样式 JSON</button></div>
   <div class="hint">选一次项目根目录（<b>E:\2D RPG</b>）即可：写出 <code>PHOrpg/data/near/&lt;图&gt;.json</code> + <code>styles.json</code>，**游戏直接读，不需要再"应用"**。</div>
@@ -314,7 +315,20 @@ $('delStyle').onclick = () => { if (!sel || !confirm('删除样式 ' + styleOf(s
 //   PHOrpg/data/near/styles.json      {"<style_id>": {"name":…, "cells":[…]}}
 const mapKey = (id) => String(id).replace('lv0_', '');
 let rootDir = null;
-function payload(id) { const w = getW(id); return { [id]: { ops: w.ops, cells: w.cells } }; }
+// 用到的样式（连同定义一起塞进地图文件）—— 这样"只导地图、忘了导样式库"也不会坏。
+function usedStyles(id) {
+  const w = getW(id), used = {};
+  for (const op of w.ops) {
+    const s = styleOf(op.style);
+    used[op.style] = s ? { name: s.name, kind: s.kind, cells: s.cells } : { name: '(缺失) ' + op.style, kind: 'other', cells: ['??'] };
+  }
+  return used;
+}
+function payload(id) {
+  const w = getW(id);
+  const ops = w.ops.map(op => ({ ...op, color: op.color || colorOfStyle(op.style) }));
+  return { [id]: { ops, cells: w.cells, _styles: usedStyles(id) } };
+}
 function hasEdits(id) { const w = work[id]; return !!(w && (w.ops.length || w.cells.length)); }
 async function pick() { if (!rootDir) rootDir = await window.showDirectoryPicker({ mode: 'readwrite' }); return rootDir; }
 async function nearDir() { let d = await pick(); for (const part of ['PHOrpg', 'data', 'near']) d = await d.getDirectoryHandle(part, { create: true }); return d; }
@@ -325,10 +339,41 @@ async function writeOne(id) { if (!hasEdits(id)) return '(本图无改动，跳�
 async function writeAll() { let n = 0; for (const id of ORDER) if (hasEdits(id)) { await writeOne(id); n++; } await writeFile('styles.json', stylesPayload()); return n; }
 $('saveOne').onclick = async () => { try { const r = await writeOne(mapId); const s = await writeFile('styles.json', stylesPayload()); $('saveOne').textContent = '已写 ' + r; console.log('styles ->', s); } catch (e) { alert('写入失败：' + e.message + '（浏览器不支持写盘时用「下载 JSON」）'); } };
 $('saveAll').onclick = async () => { try { const n = await writeAll(); $('saveAll').textContent = '已写 ' + n + ' 图 + styles.json'; } catch (e) { alert('写入失败：' + e.message); } };
+$('loadProj').onclick = async () => {
+  try {
+    const r = await readProject();
+    $('loadProj').textContent = '读回 ' + r.nMap + ' 图 / ' + r.nStyle + ' 样式';
+    if (r.missing.length) alert('读回完成。注意：有 ' + r.missing.length + ' 个自建样式在项目里找不到定义（已在样式库标为「(缺失)」）：\n' + r.missing.join('、') + '\n\n如果它们在样式库里是正常的，点一次「保存全部」就会一起写进项目。');
+  } catch (e) { alert('读取失败：' + e.message); }
+};
 function dl(name, text) { const b = new Blob([text], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); }
 $('dlOne').onclick = () => dl(mapKey(mapId) + '.json', JSON.stringify(payload(mapId)));
 $('dlAll').onclick = () => { const o = {}; for (const id of ORDER) if (hasEdits(id)) Object.assign(o, payload(id)); dl('near_all.json', JSON.stringify(o)); };
 $('dlStyles').onclick = () => dl('styles.json', stylesPayload());
+// ---------- 从项目读取（浏览器拿不到本地文件，所以走同一个目录句柄） ----------
+async function readProject() {
+  const d = await nearDir();
+  let nMap = 0, nStyle = 0;
+  const missing = [];
+  for await (const [name, handle] of d.entries()) {
+    if (!name.endsWith('.json')) continue;
+    const txt = await (await handle.getFile()).text();
+    let j; try { j = JSON.parse(txt); } catch (e) { console.warn('跳过无法解析的', name, e); continue; }
+    if (name === 'styles.json') { for (const [k, v] of Object.entries(j)) { const ex = styleOf(k); if (ex) Object.assign(ex, { name: v.name || k, kind: v.kind || ex.kind, cells: v.cells || ex.cells }); else styles.push({ id: k, name: v.name || k, kind: v.kind || 'other', cells: v.cells || [' '] }); nStyle++; } continue; }
+    const key = 'lv0_' + name.replace(/\.json$/, '');
+    const body = j[key] || j;
+    const id = ND.maps[key] ? key : null;
+    if (!id) { console.warn('项目里有本编辑器不认识的地图', name); continue; }
+    work[id] = { ops: body.ops || [], cells: body.cells || [] };
+    // 图内自带样式也并进库
+    for (const [sid, sv] of Object.entries(body._styles || {})) if (!styleOf(sid)) styles.push({ id: sid, name: sv.name || sid, kind: sv.kind || 'other', cells: sv.cells || [' '] });
+    nMap++;
+  }
+  // 把"引用了但库里没有"的样式在列表里标出来，别让它们悄悄消失
+  for (const id of ORDER) for (const op of getW(id).ops) if (!styleOf(op.style) && !styles.some(s => s.id === op.style)) { styles.push({ id: op.style, name: '(缺失) ' + op.style, kind: 'other', cells: ['??'] }); missing.push(op.style); }
+  saveStyles(); buildList(); buildPal(); draw();
+  return { nMap, nStyle, missing: Array.from(new Set(missing)) };
+}
 // ---------- 启动 ----------
 styles = loadStyles(); sel = styles[0] && styles[0].id;
 buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }

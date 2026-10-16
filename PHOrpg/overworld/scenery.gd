@@ -65,13 +65,19 @@ static func is_gone() -> bool:
 
 ## 近景编辑器加的格子（带颜色），由 _draw 覆盖画一遍 —— 游戏里因此能看出哪些是加的。
 var _tinted: Array = []
+static var _warned_missing: Dictionary = {}
 
 func rebuild() -> void:
 	var lines := compose()
 	_tinted = []
 	if tree_mode:
 		# 近景编辑器导出的改动（样式块 + 单格）叠在树窗口字符之上
-		_tinted = NearOverlay.for_map(tree_map_id).apply(lines)
+		var ov := NearOverlay.for_map(tree_map_id)
+		var miss := ov.missing_styles()
+		if not miss.is_empty() and not _warned_missing.has(tree_map_id):
+			_warned_missing[tree_map_id] = true
+			push_warning("近景：地图 %s 引用了找不到定义的样式 %s —— 这些改动不会显示（请在近景编辑器里点一次「保存全部」或「下载样式 JSON」再导入）" % [tree_map_id, str(miss)])
+		_tinted = ov.apply(lines)
 	set_text(lines)
 	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y)
 	queue_redraw()

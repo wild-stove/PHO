@@ -58,6 +58,13 @@ static func for_map(map_id: String) -> NearOverlay:
 		body = d
 	ov.ops = body.get("ops", [])
 	ov.cells = body.get("cells", [])
+	# 地图文件自带的样式（_styles）：自建样式随图走，漏了 styles.json 也不会失效
+	var inline_styles: Dictionary = body.get("_styles", {})
+	if not inline_styles.is_empty():
+		var merged: Dictionary = ov.styles.duplicate()
+		for k in inline_styles.keys():
+			merged[k] = inline_styles[k]
+		ov.styles = merged
 	_cache[key] = ov
 	return ov
 
@@ -78,6 +85,15 @@ static func _read_json(path: String) -> Dictionary:
 
 func is_empty() -> bool:
 	return ops.is_empty() and cells.is_empty()
+
+## 引用了但找不到定义的样式 id —— 这些 op 会被跳过（**必须报出来**，不能静默不画）
+func missing_styles() -> Array:
+	var out: Array = []
+	for op in ops:
+		var id := String(op.get("style", ""))
+		if not styles.has(id) and not out.has(id):
+			out.append(id)
+	return out
 
 func style_size(id: String) -> Vector2i:
 	var st: Dictionary = styles.get(id, {})
