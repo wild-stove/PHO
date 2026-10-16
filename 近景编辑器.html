@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>近景编辑器 · PHO</title>
+<style>
+  :root{--bg:#1b1d22;--pan:#23262d;--line:#333844;--fg:#d7dbe4;--acc:#f0c04a;--eng:#3ee07a;--sel:#ff7bd0}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 "Segoe UI",system-ui,sans-serif}
+  header{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  #maps button{background:var(--pan);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 9px;cursor:pointer}
+  #maps button.on{background:var(--acc);color:#222;border-color:var(--acc);font-weight:700}
+  main{display:flex;height:calc(100vh - 50px)}
+  #stage{flex:1;position:relative;overflow:hidden;background:#15171b;cursor:crosshair}
+  #cv{position:absolute;left:0;top:0}
+  aside{width:330px;border-left:1px solid var(--line);overflow:auto;padding:10px}
+  h3{margin:14px 0 6px;font-size:12px;color:#9aa3b2;letter-spacing:.05em;text-transform:uppercase}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+  button{background:var(--pan);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
+  button.on{background:var(--acc);color:#222;font-weight:700}
+  button:hover{border-color:#5a6273}
+  #pal{display:flex;flex-wrap:wrap;gap:2px}
+  #pal span{width:22px;height:22px;display:grid;place-items:center;background:#2b2f38;border:1px solid #3a3f4b;border-radius:3px;cursor:pointer;font:14px/1 Consolas,monospace}
+  #pal span.on{background:var(--acc);color:#222}
+  #list div{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer}
+  #list div:hover{background:#2b2f38} #list div.on{background:#39404e;outline:1px solid var(--acc)}
+  #list .nm{flex:1} #list .wh{color:#8b94a3;font-size:11px}
+  textarea{width:100%;background:#14161a;color:var(--fg);border:1px solid var(--line);border-radius:4px;font:13px/1.25 Consolas,monospace;padding:6px}
+  input[type=text]{background:#14161a;color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
+  .hint{color:#8b94a3;font-size:11px;line-height:1.6}
+  .nb{font-weight:700;color:var(--acc)}
+</style></head>
+<body>
+<header>
+  <b>近景编辑器</b>
+  <span id="maps"></span>
+  <span style="flex:1"></span>
+  <label><input type="checkbox" id="tNear" checked> 近景字符</label>
+  <label><input type="checkbox" id="tEng" checked> 工程层</label>
+  <label><input type="checkbox" id="tGrid"> 格线</label>
+  <button id="zOut">−</button><span id="zoom" style="width:36px;text-align:center">1.0×</span><button id="zIn">+</button>
+</header>
+<main><div id="stage"><canvas id="cv"></canvas></div>
+<aside>
+  <h3>工具</h3>
+  <div class="row">
+    <button id="tSel" class="on">框选</button><button id="tBrush">画笔</button><button id="tPan">平移</button>
+  </div>
+  <div class="hint" id="toolHint">框选：按住拖出一个矩形（<b>从起始角开始平铺</b>）。Shift 再拖可继续加框。</div>
+  <div class="row">
+    <button id="apply">把当前样式铺满框选</button><button id="clearSel">清空框选</button>
+  </div>
+  <div class="row"><button id="undo">撤销</button><button id="clearMap">清空本图改动</button></div>
+
+  <h3>调色板（点击选用）</h3>
+  <div id="pal"></div>
+  <div class="hint">画笔模式下点击画布写入选中的字符；右键擦除（恢复近景原字符）。</div>
+
+  <h3>样式库</h3>
+  <div id="list"></div>
+  <div class="row"><button id="newStyle">新建样式</button><button id="dupStyle">复制样式</button><button id="delStyle">删除</button></div>
+  <h3>编辑选中样式</h3>
+  <div class="row"><input type="text" id="sn" style="flex:1" placeholder="样式名">
+    <span class="hint">每行一格，直接改字符</span></div>
+  <textarea id="sc" rows="8" spellcheck="false"></textarea>
+  <div class="hint">尺寸 = 行数 × 最长行字符数（每行不足的按空格补齐）。</div>
+
+  <h3>存到项目</h3>
+  <div class="row"><button id="saveOne">保存本图到项目</button><button id="saveAll">保存全部</button></div>
+  <div class="row"><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部</button></div>
+  <div class="hint">选一次项目根目录（<b>E:\2D RPG</b>）即可，会写出 <code>PHOrpg/tools/ref/near_edit_&lt;map&gt;.json</code>（与工程层编辑器同一套流程）。</div>
+</aside></main>
+<script src="工程层编辑器.data.js"></script>
+<script src="PHOrpg/tools/ref/near_editor_data.js"></script>
+<script>
+const ND = window.NEAR_DATA, ED = window.EDIT_DATA || {};
+const MX = 53.5, MY = 20;             // 工程区在贴图里的边距（格）——与工程层编辑器一致
+const ORDER = Object.keys(ND.maps);
+const $ = (i) => document.getElementById(i);
+let mapId = ORDER[0], zoom = 1, camX = 0, camY = 0, tool = 'sel';
+let sel = null, brush = null, selRect = null, dragging = null, work = {}, styles = [];
+
+// ---------- 数据（每图独立改动，切图不丢） ----------
+function blank() { return { ops: [], cells: [] }; }
+function getW(id) { if (!work[id]) work[id] = blank(); return work[id]; }
+function styleOf(id) { return styles.find(s => s.id === id); }
+function styleDims(s) { const w = Math.max(...s.cells.map(r => r.length)); return [w, s.cells.length]; }
+function loadStyles() { try { const s = JSON.parse(localStorage.getItem('pho_near_styles') || 'null'); if (s && s.length) return s; } catch (e) { } return JSON.parse(JSON.stringify(ND.styles)); }
+function saveStyles() { try { localStorage.setItem('pho_near_styles', JSON.stringify(styles)); } catch (e) { } }
+
+// ---------- 底图 + 应用改动 → 网格 ----------
+function gridOf(id) {
+  const m = ND.maps[id], g = m.lines.map(r => r.split(''));
+  const w = getW(id);
+  for (const op of w.ops) {
+    const s = styleOf(op.style); if (!s) continue;
+    const [sw, sh] = styleDims(s);
+    const rows = s.cells.map(r => (r + ' '.repeat(sw)).slice(0, sw).split(''));
+    for (let y = op.y; y < op.y + op.h; y++) for (let x = op.x; x < op.x + op.w; x++) {
+      if (y < 0 || y >= g.length || x < 0 || x >= g[y].length) continue;
+      g[y][x] = rows[((y - op.y) % sh + sh) % sh][((x - op.x) % sw + sw) % sw];
+    }
+  }
+  for (const c of w.cells) { const [x, y, ch] = c; if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; }
+  return g;
+}
+function baseRows(id) { return ND.maps[id].lines.map(r => r.split('')); }
+
+// ---------- 画布 ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+const CW = 12, CH = 18;                       // 每格世界像素（= 游戏里 12×18）
+function resize() { const st = $('stage'); cv.width = st.clientWidth; cv.height = st.clientHeight; draw(); }
+window.addEventListener('resize', resize);
+function toW(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / zoom + camX, y: (e.clientY - r.top) / zoom + camY }; }
+function toC(p) { return { x: Math.floor(p.x / CW), y: Math.floor(p.y / CH) }; }
+function draw() {
+  const g = gridOf(mapId), m = ND.maps[mapId], eng = m.eng;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.save(); ctx.scale(zoom, zoom); ctx.translate(-camX, -camY);
+  const x0 = Math.max(0, Math.floor(camX / CW)), x1 = Math.min(m.cols, Math.ceil((camX + cv.width / zoom) / CW));
+  const y0 = Math.max(0, Math.floor(camY / CH)), y1 = Math.min(m.rows, Math.ceil((camY + cv.height / zoom) / CH));
+  // 贴图范围（工程 + 一屏）
+  ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, m.cols * CW, m.rows * CH);
+  if ($('tNear').checked) {
+    ctx.font = CH * 0.72 + 'px Consolas,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let y = y0; y < y1; y++) { const row = g[y]; if (!row) continue;
+      for (let x = x0; x < x1; x++) { const ch = row[x]; if (!ch || ch === ' ') continue;
+        ctx.fillStyle = nearTone(ch); ctx.fillText(ch, x * CW + CW / 2, y * CH + CH / 2 + 1); } }
+  }
+  if ($('tGrid').checked) { ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+    for (let x = x0; x <= x1; x++) { ctx.beginPath(); ctx.moveTo(x * CW, y0 * CH); ctx.lineTo(x * CW, y1 * CH); ctx.stroke(); }
+    for (let y = y0; y <= y1; y++) { ctx.beginPath(); ctx.moveTo(x0 * CW, y * CH); ctx.lineTo(x1 * CW, y * CH); ctx.stroke(); } }
+  // 工程区边界（贴图里内缩一屏，与游戏一致）
+  ctx.strokeStyle = 'rgba(62,224,122,.55)'; ctx.lineWidth = 2;
+  ctx.strokeRect(MX * CW, MY * CH, eng[0] * CW, eng[1] * CH);
+  if ($('tEng').checked) drawEng();
+  if (selRect) { const r = norm(selRect); ctx.fillStyle = 'rgba(255,123,208,.18)'; ctx.fillRect(r.x * CW, r.y * CH, r.w * CW, r.h * CH);
+    ctx.strokeStyle = '#ff7bd0'; ctx.lineWidth = 2; ctx.strokeRect(r.x * CW, r.y * CH, r.w * CW, r.h * CH); }
+  ctx.restore();
+}
+function nearTone(ch) {           // 近似游戏里的明暗（按墨量粗分档）
+  const dense = '█▉▊▋▌▓◉▎▒¶░', mid = 'Φ∈∋β∞Ω≡≠∇§√∂Ψαρ≈σΣ‡∮¤ε†ν∫', line = '─│┌┐└┘├┤┬┴┼╔╗╚╝║═╭╮╰╯╱╲';
+  if (dense.includes(ch)) return '#e8ecf3'; if (mid.includes(ch)) return '#9aa6b6';
+  if (line.includes(ch)) return '#c8d0dc'; return '#7e8899';
+}
+function drawEng() {              // 工程层：判定框 / 门 / 战斗 / 存档 / 落点
+  const ed = ED[mapId]; if (!ed || !ed.nodes) return;
+  const col = { static_rect: '#3ee07a', portal: '#f0c04a', battle_trigger: '#ff6b6b', save_point: '#c58cff', marker: '#5fb8ff', spawn_marker: '#5fb8ff' };
+  ctx.lineWidth = 2; ctx.font = '11px Consolas,monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  for (const n of ed.nodes) {
+    // 工程层数据是「2 图像像素 = 1 地图格」的坐标：先换成格，再换成世界像素
+    const gx = MX + n.x / 2, gy = MY + n.y / 2, gw = n.w / 2, gh = n.h / 2;
+    const c = col[n.k] || '#888';
+    ctx.strokeStyle = c; ctx.fillStyle = c;
+    if (n.k === 'marker' || n.k === 'spawn_marker') { ctx.beginPath(); ctx.arc(gx * CW + 5, gy * CH + 8, 5, 0, 7); ctx.stroke(); }
+    else ctx.strokeRect(gx * CW, gy * CH, gw * CW, gh * CH);
+    ctx.fillText(n.n + ' ' + Math.round(gw) + 'x' + Math.round(gh), gx * CW, gy * CH - 2);
+  }
+}
+const norm = (r) => ({ x: Math.min(r.x0, r.x1), y: Math.min(r.y0, r.y1), w: Math.abs(r.x1 - r.x0) + 1, h: Math.abs(r.y1 - r.y0) + 1 });
+// 编辑器坐标（工程层编辑器用的 2px/格） ↔ 本编辑器格坐标
+
+// ---------- 交互 ----------
+cv.addEventListener('mousedown', (e) => {
+  const w = toW(e), c = toC(w);
+  if (e.button === 1 || tool === 'pan') { dragging = { pan: true, sx: e.clientX, sy: e.clientY, cx: camX, cy: camY }; return; }
+  if (e.button === 2) { paint(c, null); return; }
+  if (tool === 'sel') { dragging = { sel: true, x0: c.x, y0: c.y, x1: c.x, y1: c.y }; selRect = { ...dragging }; draw(); return; }
+  if (tool === 'brush') { paint(c, brush); }
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  if (dragging.pan) { camX = dragging.cx - (e.clientX - dragging.sx) / zoom; camY = dragging.cy - (e.clientY - dragging.sy) / zoom; draw(); return; }
+  const c = toC(toW(e)); dragging.x1 = c.x; dragging.y1 = c.y; selRect = { ...dragging }; draw();
+});
+window.addEventListener('mouseup', () => { dragging = null; });
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = toW(e), z0 = zoom; zoom = Math.max(0.35, Math.min(3, zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+  camX += p.x * (1 - z0 / zoom); camY += p.y * (1 - z0 / zoom); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); }, { passive: false });
+
+function paint(c, ch) {
+  const w = getW(mapId), m = ND.maps[mapId];
+  if (c.x < 0 || c.y < 0 || c.x >= m.cols || c.y >= m.rows) return;
+  const base = ch === null ? baseRows(mapId)[c.y][c.x] : ch;
+  w.cells = w.cells.filter(v => !(v[0] === c.x && v[1] === c.y));
+  w.cells.push([c.x, c.y, base]);
+  draw();
+}
+function applyStyle() {
+  if (!selRect || !sel) { alert('先框选一块区域，并选中一个样式'); return; }
+  const r = norm(selRect), w = getW(mapId);
+  // 从**起始角**开始平铺：记录拖动的起点方向，以起点为平铺原点
+  const ox = selRect.x0 <= selRect.x1 ? r.x : r.x + r.w - 1;
+  const oy = selRect.y0 <= selRect.y1 ? r.y : r.y + r.h - 1;
+  w.ops.push({ style: sel, x: ox, y: oy, w: r.w, h: r.h, anchor: [selRect.x0, selRect.y0] });
+  draw();
+}
+// ---------- 面板 ----------
+function buildMaps() { $('maps').innerHTML = ORDER.map((id) => '<button data-id="' + id + '" class="' + (id === mapId ? 'on' : '') + '">' + id.replace('lv0_', '') + '</button>').join('');
+  $('maps').querySelectorAll('button').forEach(b => b.onclick = () => { mapId = b.dataset.id; selRect = null; buildMaps(); draw(); }); }
+function buildPal() {
+  const seen = new Set(), chars = [];
+  for (const k of ['fill', 'bark', 'line', 'leaf']) for (const ch of (ND.palette[k] || [])) if (!seen.has(ch)) { seen.add(ch); chars.push(ch); }
+  for (const s of styles) for (const row of s.cells) for (const ch of row) if (!seen.has(ch) && ch !== ' ') { seen.add(ch); chars.push(ch); }
+  $('pal').innerHTML = chars.map(ch => '<span data-ch="' + ch + '">' + ch + '</span>').join('');
+  $('pal').querySelectorAll('span').forEach(s => s.onclick = () => { brush = s.dataset.ch; $('pal').querySelectorAll('span').forEach(o => o.classList.remove('on')); s.classList.add('on'); setTool('brush'); });
+}
+function buildList() {
+  $('list').innerHTML = styles.map(s => { const [w, h] = styleDims(s);
+    return '<div data-id="' + s.id + '" class="' + (s.id === sel ? 'on' : '') + '"><span class="nm">' + s.name + '</span><span class="wh">' + w + '×' + h + '</span></div>'; }).join('');
+  $('list').querySelectorAll('div').forEach(d => d.onclick = () => { sel = d.dataset.id; const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); buildList(); draw(); });
+}
+function readStyleEdits() { const s = styleOf(sel); if (!s) return; s.name = $('sn').value || s.id; s.cells = $('sc').value.replace(/\r/g, '').split('\n'); if (!s.cells.length) s.cells = [' ']; saveStyles(); buildList(); buildPal(); draw(); }
+function setTool(t) { tool = t; for (const [id, k] of [['tSel', 'sel'], ['tBrush', 'brush'], ['tPan', 'pan']]) $(id).classList.toggle('on', k === t); }
+$('tSel').onclick = () => setTool('sel'); $('tBrush').onclick = () => setTool('brush'); $('tPan').onclick = () => setTool('pan');
+$('apply').onclick = applyStyle; $('clearSel').onclick = () => { selRect = null; draw(); };
+$('undo').onclick = () => { const w = getW(mapId); if (w.cells.length) w.cells.pop(); else w.ops.pop(); draw(); };
+$('clearMap').onclick = () => { if (confirm('清空 ' + mapId + ' 的全部改动？')) { work[mapId] = blank(); draw(); } };
+$('tNear').onchange = draw; $('tEng').onchange = draw; $('tGrid').onchange = draw;
+$('zIn').onclick = () => { zoom = Math.min(3, zoom * 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
+$('zOut').onclick = () => { zoom = Math.max(0.35, zoom / 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
+$('newStyle').onclick = () => { const id = 'style_' + Date.now().toString(36); styles.push({ id, name: '新样式', kind: 'texture', cells: ['██', '██'] }); sel = id; saveStyles(); buildList(); buildPal(); $('sn').value = '新样式'; $('sc').value = '██\n██'; };
+$('dupStyle').onclick = () => { const s = styleOf(sel); if (!s) return; const c = JSON.parse(JSON.stringify(s)); c.id = s.id + '_copy'; c.name = s.name + ' 副本'; styles.push(c); sel = c.id; saveStyles(); buildList(); };
+$('delStyle').onclick = () => { if (!sel || !confirm('删除样式 ' + styleOf(sel).name + '？')) return; styles = styles.filter(s => s.id !== sel); sel = styles[0] && styles[0].id; saveStyles(); buildList(); buildPal(); };
+['sn', 'sc'].forEach(i => $(i).addEventListener('change', readStyleEdits));
+
+// ---------- 存盘（与工程层编辑器同一套：选目录 → 写 near_edit_<map>.json） ----------
+let dir = null;
+function payload(id) { const w = getW(id); return { [id]: { ops: w.ops, cells: w.cells } }; }
+async function pick() { if (dir) return dir; dir = await window.showDirectoryPicker({ mode: 'readwrite' }); return dir; }
+async function writeOne(id) { const d = await pick(); const fh = await d.getFileHandle('near_edit_' + id + '.json', { create: true }); const f = await fh.createWritable(); await f.write(JSON.stringify(payload(id))); await f.close(); return 'PHOrpg/tools/ref/near_edit_' + id + '.json'; }
+async function writeAll() { for (const id of ORDER) if (work[id] && (work[id].ops.length || work[id].cells.length)) await writeOne(id); }
+$('saveOne').onclick = async () => { try { $('saveOne').textContent = '已写 ' + (await writeOne(mapId)); } catch (e) { alert('写入失败：' + e.message + '（浏览器不支持写盘时用「下载 JSON」）'); } };
+$('saveAll').onclick = async () => { try { await writeAll(); $('saveAll').textContent = '全部已写'; } catch (e) { alert('写入失败：' + e.message); } };
+function dl(name, obj) { const b = new Blob([JSON.stringify(obj)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); }
+$('dlOne').onclick = () => dl('near_edit_' + mapId + '.json', payload(mapId));
+$('dlAll').onclick = () => { const o = {}; for (const id of ORDER) if (work[id] && (work[id].ops.length || work[id].cells.length)) Object.assign(o, payload(id)); dl('near_edit_all.json', o); };
+// ---------- 启动 ----------
+styles = loadStyles(); sel = styles[0] && styles[0].id;
+buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
+resize();
+</script></body></html>
