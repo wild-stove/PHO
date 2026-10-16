@@ -16,6 +16,7 @@ const KIND_PATH := {
 var added := 0
 var moved := 0
 var removed := 0
+var skipped: Array = []
 
 func _initialize() -> void:
 	# 每张图一个文件：engine_edit_<map_id>.json（editor 分别导出）。
@@ -67,7 +68,8 @@ func _initialize() -> void:
 	for id in data.keys():
 		out += "%s\n" % _apply(String(id), data[id])
 	var refreshed := _refresh_editor_data()
-	print("APPLY_OK 新增 %d 移动/改尺寸 %d 删除 %d，编辑器数据%s\n%s" % [added, moved, removed, refreshed, out])
+	var skip_note := "" if skipped.is_empty() else ("\n  跳过无法新建：%s（要连连接/定义属性一起写，请在编辑器里删掉重加或手工改场景）" % ", ".join(skipped))
+	print("APPLY_OK 新增 %d 移动/改尺寸 %d 删除 %d，编辑器数据%s%s\n%s" % [added, moved, removed, refreshed, skip_note, out])
 	quit()
 
 ## 把当前场景状态重新写进 ⟨工程层编辑器.data.js⟩（含干净底图的 base64），
@@ -214,7 +216,10 @@ func _apply(id: String, nodes: Array) -> String:
 			keep.append("[node name=\"%s\" type=\"Marker2D\" parent=\".\"]\nposition = Vector2(%s, %s)\n\n" % [nm, _num(n["x"]), _num(n["y"])])
 			added += 1
 			continue
-		if not KIND_PATH.has(kind):
+		# 只新建"自包含"的种类：判定框、存档点。
+		# 门/战斗/落点带着连接或定义属性（target_map、definition…），凭空造会造出坏节点 —— 宁可跳过并报出来。
+		if kind != "static_rect" and kind != "save_point":
+			skipped.append("%s(%s)" % [nm, kind])
 			continue
 		var sid2 := _ext_id(head, KIND_PATH[kind])
 		if sid2 == "":
