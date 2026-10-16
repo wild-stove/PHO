@@ -65,6 +65,12 @@
   </div>
   <div class="row"><button id="undo">撤销 (Ctrl+Z)</button><button id="clearMap">清空本图改动</button></div>
 
+  <h3>分色（新增内容的显示色）</h3>
+  <div id="colorsPanel"></div>
+  <div class="row"><label><input type="checkbox" id="tintOn"> 分色显示</label>
+    <button id="saveColors">保存分色</button></div>
+  <div class="hint">改完即时预览；「保存分色」会写 <code>PHOrpg/data/near/colors.json</code> + <code>colors.js</code>。游戏里敲一次控制台命令 <b>colors</b> 即生效（<b>tint off</b> 可整体关闭分色）。</div>
+
   <h3>调色板（点击选用）</h3>
   <div id="pal"></div>
   <div class="hint">画笔模式下点击画布写入选中的字符；右键擦除（恢复近景原字符）。</div>
@@ -89,6 +95,7 @@
 <script src="PHOrpg/tools/ref/near_editor_data.js"></script>
 <script src="PHOrpg/data/near/styles.js"></script>
 <script src="PHOrpg/data/near/_bundle.js"></script>
+<script src="PHOrpg/data/near/colors.js"></script>
 <script>
 const ND = window.NEAR_DATA, ED = window.EDIT_DATA || {};
 const MX = 53.5, MY = 20;             // 工程区在贴图里的边距（格）——与工程层编辑器一致
@@ -100,10 +107,14 @@ let hist = [], redoStack = [];
 let stylesDirty = false;              // 样式库有未写入项目的改动 —— 不再让它悄悄丢
 let viewMode = 'all';                 // all=原图+新增 / new=只看新增 / base=只看原图
 // 分色：新增内容按**样式种类**着色（编辑器与游戏用同一套，游戏里才能一眼看出你加了什么）
-const KIND_COLOR = { platform: '#ffd479', object: '#8fe3ff', texture: '#c8b6ff', other: '#ff9ec4' };
-const KIND_NAME = { platform: '平台', object: '物体', texture: '纹理', other: '其它' };
-const BRUSH_COLOR = '#ff9ec4';        // 画笔单格的色
+// 分色表：来自 PHOrpg/data/near/colors.js（游戏读同名 .json，两边共用一套）
+const KIND_NAME = { platform: '平台', object: '物体', texture: '纹理', other: '画笔/单格' };
+const KIND_ORDER = ['platform', 'object', 'texture', 'other'];
+const CFG = Object.assign({ platform: '#ffd479', object: '#8fe3ff', texture: '#c8b6ff', other: '#ff9ec4', tint: true }, window.NEAR_COLORS || {});
+const KIND_COLOR = { platform: CFG.platform, object: CFG.object, texture: CFG.texture, other: CFG.other };
+const BRUSH_COLOR = CFG.other;        // 画笔单格的色（= 颜色表里的 other）
 const NEW_TONE = KIND_COLOR.platform; // 兜底
+let tintOn = CFG.tint !== false;      // 关掉就是「新增内容与树同色」的最终观感
 function colorOfStyle(id) { const s = styleOf(id); return KIND_COLOR[(s && s.kind) || 'other'] || BRUSH_COLOR; }
 
 // ---------- 数据（每图独立改动，切图不丢） ----------
@@ -191,7 +202,7 @@ function draw() {
         if (viewMode === 'new' && !isNew) continue;          // 只看新增
         const ch = row[x]; if (!ch || ch === ' ') continue;
         // 新增内容按种类分色，原树保持冷灰 —— 一眼看出哪些是你加的、加的是什么
-        ctx.fillStyle = isNew ? mask.get(key) : nearTone(ch);
+        ctx.fillStyle = (isNew && tintOn) ? mask.get(key) : nearTone(ch);
         ctx.fillText(ch, x * CW + CW / 2, y * CH + CH / 2 + 1);
       } }
     if (viewMode !== 'base') {                                 // 样式矩形描边（虚线）
@@ -438,10 +449,38 @@ async function readProject() {
 }
 // ---------- 启动 ----------
 styles = loadStyles();
+function buildColorsPanel() {
+  const box = $('colorsPanel'); if (!box) return;
+  box.innerHTML = KIND_ORDER.map(k => '<label style="display:flex;align-items:center;gap:6px;margin:2px 0">'
+    + '<input type="color" data-kind="' + k + '" value="' + KIND_COLOR[k] + '" style="width:34px;height:22px;padding:0;border:1px solid #333844;background:#14161a">'
+    + '<span style="font-size:12px">' + (KIND_NAME[k] || k) + '</span><code style="color:#8b94a3">' + KIND_COLOR[k] + '</code></label>').join('');
+  box.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = () => {
+    KIND_COLOR[inp.dataset.kind] = inp.value;
+    if (inp.dataset.kind === 'other') { CFG.other = inp.value; }
+    buildColorsPanel(); buildLegend(); draw();
+  });
+  $('tintOn').checked = tintOn;
+}
+function buildLegend() {
+  const el = $('legend'); if (!el) return;
+  el.innerHTML = KIND_ORDER.map(k => '<span style="color:' + KIND_COLOR[k] + '">■</span>' + (KIND_NAME[k] || k)).join(' ')
+    + ' <span style="color:#3ee07a">■</span>判定框 <span style="color:#f0c04a">■</span>门 <span style="color:#ff6b6b">■</span>战斗 <span style="color:#c58cff">■</span>存档点 <span style="color:#5fb8ff">■</span>落点';
+}
+function colorsPayload() { return JSON.stringify({ platform: KIND_COLOR.platform, object: KIND_COLOR.object, texture: KIND_COLOR.texture, brush: KIND_COLOR.other, tint: tintOn }); }
 const seeded = seedFromBundle();          // 项目快照当底（不需要任何权限）
 sel = styles[0] && styles[0].id;
 markStyleState();
-buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
+$('tintOn').onchange = () => { tintOn = $('tintOn').checked; draw(); };
+$('saveColors').onclick = async () => {
+  const txt = colorsPayload();
+  dl('colors.json', txt);                       // 先下载（不依赖权限）
+  try {
+    await writeFile('colors.json', txt);
+    await writeFile('colors.js', 'window.NEAR_COLORS = ' + txt + ';\n');
+    $('saveColors').textContent = '已写项目 + 已下载';
+  } catch (e) { $('saveColors').textContent = '已下载（拖 bat 或手动放进 data/near）'; }
+};
+buildColorsPanel(); buildLegend(); buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
 resize();
 if (seeded.nMap) {                       // 提示读回了什么，别让它悄悄发生
   const el = document.createElement('div');

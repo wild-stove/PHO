@@ -109,8 +109,41 @@ func style_size(id: String) -> Vector2i:
 const DEFAULT_COLOR := "#ffd479"
 const KIND_COLOR := {"platform": "#ffd479", "object": "#8fe3ff", "texture": "#c8b6ff", "other": "#ff9ec4"}
 
-## 分色开关（调试核对用）：控制台 `tint off` 就是"干净"的样子。
+## **颜色表**：res://data/near/colors.json 是唯一真源，形如
+##   { "platform": "#ffd479", "object": "#8fe3ff", "texture": "#c8b6ff", "brush": "#ff9ec4", "tint": true }
+## 改完在控制台敲一次 colors 命令即生效（不必重启）。tint=false 就是「新增内容与树同色」。
+const COLORS_PATH := "res://data/near/colors.json"
+static var kind_colors: Dictionary = {}
+static var colors_loaded := false
+
+## 分色开关（调试核对用）：控制台 tint off 就是「干净」的样子。
 static var tint_enabled := true
+
+static func load_colors(force := false) -> Dictionary:
+	if colors_loaded and not force:
+		return kind_colors
+	colors_loaded = true
+	kind_colors = KIND_COLOR.duplicate()
+	var d := _read_json(COLORS_PATH)
+	for k in d.keys():
+		var key := String(k)
+		if key == "tint":
+			tint_enabled = bool(d[k])
+		elif key == "brush":
+			kind_colors["other"] = String(d[k])
+		else:
+			kind_colors[key] = String(d[k])
+	return kind_colors
+
+## 重新读颜色表（控制台 colors 命令用）
+static func reload_colors() -> Dictionary:
+	var c := load_colors(true)
+	_cache.clear()
+	return c
+
+static func kind_color(kind: String) -> Color:
+	var m := load_colors()
+	return Color(String(m.get(kind, m.get("other", DEFAULT_COLOR))))
 
 static func parse_color(hex: String) -> Color:
 	return Color(hex) if hex.is_valid_html_color() else Color(DEFAULT_COLOR)
@@ -121,7 +154,7 @@ func color_for(op: Dictionary) -> Color:
 	if explicit != "" and explicit.is_valid_html_color():
 		return Color(explicit)
 	var st: Dictionary = styles.get(String(op.get("style", "")), {})
-	return Color(String(KIND_COLOR.get(String(st.get("kind", "other")), DEFAULT_COLOR)))
+	return kind_color(String(st.get("kind", "other")))
 
 ## 改 lines 并返回需要**重画上色**的格子
 func apply(lines: Array) -> Array:
@@ -167,7 +200,7 @@ func apply(lines: Array) -> Array:
 		if x < 0 or x >= row.size():
 			continue
 		row[x] = String(c[2])
-		colored.append([x, y, String(c[2]), parse_color(String(c[3]) if c.size() > 3 else String(KIND_COLOR["other"]))])
+		colored.append([x, y, String(c[2]), parse_color(String(c[3]) if c.size() > 3 else String(load_colors().get("other", DEFAULT_COLOR)))])
 	var out: Array = []
 	for row in rows:
 		out.append("".join(row))

@@ -283,6 +283,7 @@ func _register_default_commands() -> void:
 	register_command("spawns", "[on|off]", "落点标记", _cmd_spawns)
 	register_command("agent", "[on|off]", "玩家判定框", _cmd_agent)
 	register_command("tint", "[on|off]", "近景新增内容分色（调试核对，默认 on）", _cmd_tint)
+	register_command("colors", "", "重读近景分色表（res://data/near/colors.json）", _cmd_colors)
 	register_command("save", "[槽位]", "存档", _cmd_save)
 	register_command("load", "<槽位>", "读档", _cmd_load)
 	register_command("slots", "", "存档槽位概览", _cmd_slots)
@@ -293,6 +294,20 @@ func _register_default_commands() -> void:
 	register_command("quit", "", "退出游戏", _cmd_quit)
 
 # ---------------------------------------------------------------- 观察
+
+## 重读颜色表并让已加载的近景重新上色 —— 改 colors.json 后敲一次即可生效
+func _cmd_colors(_argv: Array) -> Array:
+	var m := NearOverlay.reload_colors()
+	var out: Array = ["近景分色表（改 data/near/colors.json 后敲本命令即生效）："]
+	for k in m.keys():
+		out.append("  %s = %s" % [k, m[k]])
+	out.append("  tint = %s" % ("on" if NearOverlay.tint_enabled else "off"))
+	for nd in get_tree().get_nodes_in_group("scenery"):
+		if nd is CanvasItem:
+			(nd as CanvasItem).queue_redraw()
+		if nd.has_method("rebuild"):
+			nd.call("rebuild")
+	return out
 
 ## 分色开关：关掉就是「新增内容和树一个色」的最终观感
 func _cmd_tint(argv: Array) -> Array:

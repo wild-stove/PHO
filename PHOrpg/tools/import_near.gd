@@ -23,6 +23,10 @@ func _initialize() -> void:
 		# 直接就是样式数组
 		_written_style(v)
 		written.append("styles.json")
+	elif _looks_like_colors(d):
+		_write("colors.json", JSON.stringify(d, "  ") + "\n")
+		_write("colors.js", "window.NEAR_COLORS = " + JSON.stringify(d) + ";\n")
+		written.append("colors.json")
 	elif _looks_like_styles(d):
 		_written_style(d)
 		written.append("styles.json")
@@ -96,6 +100,18 @@ func _write(name: String, text: String) -> void:
 	var f := FileAccess.open("res://data/near/" + name, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
+
+## 颜色表的样子：键都是 platform/object/texture/brush/tint 这类，值不是字典
+func _looks_like_colors(d: Dictionary) -> bool:
+	if d.is_empty():
+		return false
+	for k in d.keys():
+		var key := String(k)
+		if key in ["platform", "object", "texture", "brush", "tint"]:
+			var v: Variant = d[k]
+			if not (v is Dictionary):
+				return true
+	return false
 
 func _written_style(data) -> void:
 	_write("styles.json", JSON.stringify(data))
