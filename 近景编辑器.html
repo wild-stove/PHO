@@ -70,6 +70,7 @@
   <div class="hint">画笔模式下点击画布写入选中的字符；右键擦除（恢复近景原字符）。</div>
 
   <h3>样式库</h3>
+  <div class="hint" id="styleState">✓ 样式库已写入项目</div>
   <div id="list"></div>
   <div class="row"><button id="newStyle">新建样式</button><button id="dupStyle">复制样式</button><button id="delStyle">删除</button></div>
   <h3>编辑选中样式</h3>
@@ -79,13 +80,14 @@
   <div class="hint">尺寸 = 行数 × 最长行字符数（每行不足的按空格补齐）。</div>
 
   <h3>存到项目</h3>
-  <div class="row"><button id="loadProj">从项目读取</button></div>
+  <div class="row"><button id="loadProj">从项目读取</button><button id="backupStyles">只备份样式</button></div>
   <div class="row"><button id="saveOne">保存本图到项目</button><button id="saveAll">保存全部</button></div>
   <div class="row"><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部</button><button id="dlStyles">下载样式 JSON</button></div>
   <div class="hint">选一次项目根目录（<b>E:\2D RPG</b>）即可：写出 <code>PHOrpg/data/near/&lt;图&gt;.json</code> + <code>styles.json</code>，**游戏直接读，不需要再"应用"**。</div>
 </aside></main>
 <script src="工程层编辑器.data.js"></script>
 <script src="PHOrpg/tools/ref/near_editor_data.js"></script>
+<script src="PHOrpg/data/near/styles.js"></script>
 <script>
 const ND = window.NEAR_DATA, ED = window.EDIT_DATA || {};
 const MX = 53.5, MY = 20;             // 工程区在贴图里的边距（格）——与工程层编辑器一致
@@ -94,6 +96,7 @@ const $ = (i) => document.getElementById(i);
 let mapId = ORDER[0], zoom = 1, camX = 0, camY = 0, tool = 'sel';
 let sel = null, brush = null, selRect = null, dragging = null, work = {}, styles = [];
 let hist = [], redoStack = [];
+let stylesDirty = false;              // 样式库有未写入项目的改动 —— 不再让它悄悄丢
 let viewMode = 'all';                 // all=原图+新增 / new=只看新增 / base=只看原图
 // 分色：新增内容按**样式种类**着色（编辑器与游戏用同一套，游戏里才能一眼看出你加了什么）
 const KIND_COLOR = { platform: '#ffd479', object: '#8fe3ff', texture: '#c8b6ff', other: '#ff9ec4' };
@@ -107,8 +110,28 @@ function blank() { return { ops: [], cells: [] }; }
 function getW(id) { if (!work[id]) work[id] = blank(); return work[id]; }
 function styleOf(id) { return styles.find(s => s.id === id); }
 function styleDims(s) { const w = Math.max(...s.cells.map(r => r.length)); return [w, s.cells.length]; }
-function loadStyles() { try { const s = JSON.parse(localStorage.getItem('pho_near_styles') || 'null'); if (s && s.length) return s; } catch (e) { } return JSON.parse(JSON.stringify(ND.styles)); }
-function saveStyles() { try { localStorage.setItem('pho_near_styles', JSON.stringify(styles)); } catch (e) { } }
+// 样式来源优先级：项目里的 data/near/styles.js（由「保存/备份」写出）→ localStorage（本地未落盘时的最新）
+// 这样"刷新页面就丢"不会再发生：项目状态永远是起始点，本地会话只是覆盖在上面。
+function loadStyles() {
+  const base = (window.NEAR_STYLES && Array.isArray(window.NEAR_STYLES))
+    ? JSON.parse(JSON.stringify(window.NEAR_STYLES))
+    : (window.NEAR_STYLES && typeof window.NEAR_STYLES === 'object')
+      ? Object.entries(window.NEAR_STYLES).map(([id, v]) => ({ id, name: v.name || id, kind: v.kind || 'other', cells: v.cells || [' '] }))
+      : JSON.parse(JSON.stringify(ND.styles));
+  let local = null; try { local = JSON.parse(localStorage.getItem('pho_near_styles') || 'null'); } catch (e) { }
+  if (Array.isArray(local) && local.length) {
+    const byId = new Map(base.map(s => [s.id, s]));
+    for (const s of local) byId.set(s.id, s);      // 本地版本覆盖项目版本
+    return Array.from(byId.values());
+  }
+  return base;
+}
+function saveStyles() { try { localStorage.setItem('pho_near_styles', JSON.stringify(styles)); } catch (e) { console.warn('样式写入浏览器存储失败（file:// 下可能被禁）', e); } }
+function markStyleState() {
+  const el = document.getElementById('styleState'); if (!el) return;
+  el.textContent = stylesDirty ? '⚠ 样式库有未写入项目的改动 —— 点「只备份样式」' : '✓ 样式库已写入项目';
+  el.style.color = stylesDirty ? '#ffd479' : '#8b94a3';
+}
 
 // ---------- 底图 + 应用改动 → 网格 ----------
 function gridOf(id) {
@@ -294,7 +317,7 @@ function buildList() {
     return '<div data-id="' + s.id + '" class="' + (s.id === sel ? 'on' : '') + '"><span class="nm">' + s.name + '</span><span class="wh">' + w + '×' + h + '</span></div>'; }).join('');
   $('list').querySelectorAll('div').forEach(d => d.onclick = () => { sel = d.dataset.id; const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); buildList(); draw(); });
 }
-function readStyleEdits() { const s = styleOf(sel); if (!s) return; s.name = $('sn').value || s.id; s.cells = $('sc').value.replace(/\r/g, '').split('\n'); if (!s.cells.length) s.cells = [' ']; saveStyles(); buildList(); buildPal(); draw(); }
+function readStyleEdits() { const s = styleOf(sel); if (!s) return; stylesDirty = true; markStyleState(); s.name = $('sn').value || s.id; s.cells = $('sc').value.replace(/\r/g, '').split('\n'); if (!s.cells.length) s.cells = [' ']; saveStyles(); buildList(); buildPal(); draw(); }
 function setTool(t) { tool = t; for (const [id, k] of [['tSel', 'sel'], ['tBrush', 'brush'], ['tPan', 'pan']]) $(id).classList.toggle('on', k === t); }
 $('tSel').onclick = () => setTool('sel'); $('tBrush').onclick = () => setTool('brush'); $('tPan').onclick = () => setTool('pan');
 $('apply').onclick = applyStyle; $('clearSel').onclick = () => { selRect = null; draw(); };
@@ -304,7 +327,7 @@ $('tNear').onchange = draw; $('tEng').onchange = draw; $('tGrid').onchange = dra
 $('view').onchange = () => { viewMode = $('view').value; draw(); };
 $('zIn').onclick = () => { zoom = Math.min(3, zoom * 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
 $('zOut').onclick = () => { zoom = Math.max(0.35, zoom / 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
-$('newStyle').onclick = () => { const id = 'style_' + Date.now().toString(36); styles.push({ id, name: '新样式', kind: 'texture', cells: ['██', '██'] }); sel = id; saveStyles(); buildList(); buildPal(); $('sn').value = '新样式'; $('sc').value = '██\n██'; };
+$('newStyle').onclick = () => { const id = 'style_' + Date.now().toString(36); styles.push({ id, name: '新样式', kind: 'texture', cells: ['██', '██'] }); sel = id; stylesDirty = true; markStyleState(); saveStyles(); buildList(); buildPal(); $('sn').value = '新样式'; $('sc').value = '██\n██'; };
 $('dupStyle').onclick = () => { const s = styleOf(sel); if (!s) return; const c = JSON.parse(JSON.stringify(s)); c.id = s.id + '_copy'; c.name = s.name + ' 副本'; styles.push(c); sel = c.id; saveStyles(); buildList(); };
 $('delStyle').onclick = () => { if (!sel || !confirm('删除样式 ' + styleOf(sel).name + '？')) return; styles = styles.filter(s => s.id !== sel); sel = styles[0] && styles[0].id; saveStyles(); buildList(); buildPal(); };
 ['sn', 'sc'].forEach(i => $(i).addEventListener('change', readStyleEdits));
@@ -334,11 +357,20 @@ async function pick() { if (!rootDir) rootDir = await window.showDirectoryPicker
 async function nearDir() { let d = await pick(); for (const part of ['PHOrpg', 'data', 'near']) d = await d.getDirectoryHandle(part, { create: true }); return d; }
 async function writeFile(name, text) { const d = await nearDir(); const fh = await d.getFileHandle(name, { create: true });
   const f = await fh.createWritable(); await f.write(text); await f.close(); return 'PHOrpg/data/near/' + name; }
+// 写两份：.json 给游戏读，.js 给编辑器下次打开时当种子（绕过 file:// 的 CORS）
+async function writeStylesBoth() { await writeFile('styles.json', stylesPayload()); await writeFile('styles.js', 'window.NEAR_STYLES = ' + stylesPayload() + ';'); }
 function stylesPayload() { const o = {}; for (const s of styles) o[s.id] = { name: s.name, kind: s.kind, cells: s.cells }; return JSON.stringify(o); }
 async function writeOne(id) { if (!hasEdits(id)) return '(本图无改动，跳过)'; return await writeFile(mapKey(id) + '.json', JSON.stringify(payload(id))); }
-async function writeAll() { let n = 0; for (const id of ORDER) if (hasEdits(id)) { await writeOne(id); n++; } await writeFile('styles.json', stylesPayload()); return n; }
-$('saveOne').onclick = async () => { try { const r = await writeOne(mapId); const s = await writeFile('styles.json', stylesPayload()); $('saveOne').textContent = '已写 ' + r; console.log('styles ->', s); } catch (e) { alert('写入失败：' + e.message + '（浏览器不支持写盘时用「下载 JSON」）'); } };
-$('saveAll').onclick = async () => { try { const n = await writeAll(); $('saveAll').textContent = '已写 ' + n + ' 图 + styles.json'; } catch (e) { alert('写入失败：' + e.message); } };
+async function writeAll() { let n = 0; for (const id of ORDER) if (hasEdits(id)) { await writeOne(id); n++; } await writeStylesBoth(); return n; }
+$('saveOne').onclick = async () => { try { const r = await writeOne(mapId); const s = (await writeStylesBoth(), 'styles.json'); stylesDirty = false; markStyleState(); $('saveOne').textContent = '已写 ' + r; console.log('styles ->', s); } catch (e) { alert('写入失败：' + e.message + '（浏览器不支持写盘时用「下载 JSON」）'); } };
+$('saveAll').onclick = async () => { try { const n = await writeAll(); stylesDirty = false; markStyleState(); $('saveAll').textContent = '已写 ' + n + ' 图 + styles.json'; } catch (e) { alert('写入失败：' + e.message); } };
+$('backupStyles').onclick = async () => {
+  const name = 'styles_backup_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+  dl(name, stylesPayload());           // 先下载一份（不依赖任何权限）
+  try { await writeStylesBoth(); $('backupStyles').textContent = '已写项目 + 已下载'; }
+  catch (e) { $('backupStyles').textContent = '已下载（项目写入失败）'; }
+  stylesDirty = false; markStyleState();
+};
 $('loadProj').onclick = async () => {
   try {
     const r = await readProject();
@@ -375,7 +407,7 @@ async function readProject() {
   return { nMap, nStyle, missing: Array.from(new Set(missing)) };
 }
 // ---------- 启动 ----------
-styles = loadStyles(); sel = styles[0] && styles[0].id;
+styles = loadStyles(); sel = styles[0] && styles[0].id; markStyleState();
 buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
 resize();
 </script></body></html>
