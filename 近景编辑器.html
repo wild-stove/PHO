@@ -15,7 +15,8 @@
   button{background:var(--pan);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
   button.on{background:var(--acc);color:#222;font-weight:700}
   button:hover{border-color:#5a6273}
-  #pal{display:flex;flex-wrap:wrap;gap:2px}
+  #pal .fam{color:#8b94a3;font-size:11px;margin:6px 0 2px}
+  #pal .palrow{display:flex;flex-wrap:wrap;gap:2px}
   #pal span{width:22px;height:22px;display:grid;place-items:center;background:#2b2f38;border:1px solid #3a3f4b;border-radius:3px;cursor:pointer;font:14px/1 Consolas,monospace}
   #pal span.on{background:var(--acc);color:#222}
   #list div{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer}
@@ -46,7 +47,7 @@
   <div class="row">
     <button id="apply">把当前样式铺满框选</button><button id="clearSel">清空框选</button>
   </div>
-  <div class="row"><button id="undo">撤销</button><button id="clearMap">清空本图改动</button></div>
+  <div class="row"><button id="undo">撤销 (Ctrl+Z)</button><button id="clearMap">清空本图改动</button></div>
 
   <h3>调色板（点击选用）</h3>
   <div id="pal"></div>
@@ -64,7 +65,7 @@
   <h3>存到项目</h3>
   <div class="row"><button id="saveOne">保存本图到项目</button><button id="saveAll">保存全部</button></div>
   <div class="row"><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部</button></div>
-  <div class="hint">选一次项目根目录（<b>E:\2D RPG</b>）即可，会写出 <code>PHOrpg/tools/ref/near_edit_&lt;map&gt;.json</code>（与工程层编辑器同一套流程）。</div>
+  <div class="hint">选一次项目根目录（<b>E:\2D RPG</b>）即可：写出 <code>PHOrpg/data/near/&lt;图&gt;.json</code> + <code>styles.json</code>，**游戏直接读，不需要再"应用"**。</div>
 </aside></main>
 <script src="工程层编辑器.data.js"></script>
 <script src="PHOrpg/tools/ref/near_editor_data.js"></script>
@@ -75,6 +76,7 @@ const ORDER = Object.keys(ND.maps);
 const $ = (i) => document.getElementById(i);
 let mapId = ORDER[0], zoom = 1, camX = 0, camY = 0, tool = 'sel';
 let sel = null, brush = null, selRect = null, dragging = null, work = {}, styles = [];
+let hist = [], redoStack = [];
 
 // ---------- 数据（每图独立改动，切图不丢） ----------
 function blank() { return { ops: [], cells: [] }; }
@@ -92,9 +94,10 @@ function gridOf(id) {
     const s = styleOf(op.style); if (!s) continue;
     const [sw, sh] = styleDims(s);
     const rows = s.cells.map(r => (r + ' '.repeat(sw)).slice(0, sw).split(''));
+    const ax = (op.ax === undefined ? op.x : op.ax), ay = (op.ay === undefined ? op.y : op.ay);
     for (let y = op.y; y < op.y + op.h; y++) for (let x = op.x; x < op.x + op.w; x++) {
       if (y < 0 || y >= g.length || x < 0 || x >= g[y].length) continue;
-      g[y][x] = rows[((y - op.y) % sh + sh) % sh][((x - op.x) % sw + sw) % sw];
+      g[y][x] = rows[((y - ay) % sh + sh) % sh][((x - ax) % sw + sw) % sw];
     }
   }
   for (const c of w.cells) { const [x, y, ch] = c; if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; }
@@ -176,29 +179,53 @@ cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = toW(e), z0 =
 
 function paint(c, ch) {
   const w = getW(mapId), m = ND.maps[mapId];
+  snap();
   if (c.x < 0 || c.y < 0 || c.x >= m.cols || c.y >= m.rows) return;
   const base = ch === null ? baseRows(mapId)[c.y][c.x] : ch;
   w.cells = w.cells.filter(v => !(v[0] === c.x && v[1] === c.y));
   w.cells.push([c.x, c.y, base]);
   draw();
 }
+function snap() { hist.push({ map: mapId, state: JSON.stringify(getW(mapId)) }); if (hist.length > 120) hist.shift(); redoStack = []; }
+function undo() { const h = hist.pop(); if (!h) return; redoStack.push({ map: mapId, state: JSON.stringify(getW(mapId)) });
+  work[h.map] = JSON.parse(h.state); if (h.map !== mapId) { mapId = h.map; buildMaps(); } draw(); }
+function redo() { const r = redoStack.pop(); if (!r) return; hist.push({ map: r.map, state: JSON.stringify(getW(r.map)) });
+  work[r.map] = JSON.parse(r.state); if (r.map !== mapId) { mapId = r.map; buildMaps(); } draw(); }
+window.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (k === 'y') { e.preventDefault(); redo(); }
+});
 function applyStyle() {
   if (!selRect || !sel) { alert('先框选一块区域，并选中一个样式'); return; }
+  snap();
   const r = norm(selRect), w = getW(mapId);
   // 从**起始角**开始平铺：记录拖动的起点方向，以起点为平铺原点
-  const ox = selRect.x0 <= selRect.x1 ? r.x : r.x + r.w - 1;
-  const oy = selRect.y0 <= selRect.y1 ? r.y : r.y + r.h - 1;
-  w.ops.push({ style: sel, x: ox, y: oy, w: r.w, h: r.h, anchor: [selRect.x0, selRect.y0] });
+  // 矩形 = 框选范围；平铺原点 = 按下的那个角（框选可以往任意方向长）
+  const ax = selRect.x0, ay = selRect.y0;
+  w.ops.push({ style: sel, x: r.x, y: r.y, w: r.w, h: r.h, ax, ay });
   draw();
 }
 // ---------- 面板 ----------
 function buildMaps() { $('maps').innerHTML = ORDER.map((id) => '<button data-id="' + id + '" class="' + (id === mapId ? 'on' : '') + '">' + id.replace('lv0_', '') + '</button>').join('');
   $('maps').querySelectorAll('button').forEach(b => b.onclick = () => { mapId = b.dataset.id; selRect = null; buildMaps(); draw(); }); }
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function buildPal() {
-  const seen = new Set(), chars = [];
-  for (const k of ['fill', 'bark', 'line', 'leaf']) for (const ch of (ND.palette[k] || [])) if (!seen.has(ch)) { seen.add(ch); chars.push(ch); }
-  for (const s of styles) for (const row of s.cells) for (const ch of row) if (!seen.has(ch) && ch !== ' ') { seen.add(ch); chars.push(ch); }
-  $('pal').innerHTML = chars.map(ch => '<span data-ch="' + ch + '">' + ch + '</span>').join('');
+  // 注意：ND.palette 的每一项是 **[字符, 墨量]** 对（墨量是量出来的覆盖率），不是裸字符。
+  const fam = [['fill', '填充 · 由亮到暗'], ['bark', '树皮'], ['line', '线框'], ['leaf', '叶']];
+  let html = '';
+  for (const [k, label] of fam) {
+    const arr = ND.palette[k] || []; if (!arr.length) continue;
+    html += '<div class="fam">' + label + '</div><div class="palrow">' + arr.map(e => {
+      const ch = Array.isArray(e) ? e[0] : e, ink = Array.isArray(e) ? e[1] : '';
+      return '<span data-ch="' + esc(ch) + '" title="' + esc(label) + ' · 墨量 ' + ink + '">' + esc(ch) + '</span>';
+    }).join('') + '</div>';
+  }
+  const extra = new Set();
+  for (const s of styles) for (const row of s.cells) for (const ch of row) if (ch !== ' ') extra.add(ch);
+  html += '<div class="fam">样式里用到的</div><div class="palrow">' + Array.from(extra).map(ch => '<span data-ch="' + esc(ch) + '">' + esc(ch) + '</span>').join('') + '</div>';
+  $('pal').innerHTML = html;
   $('pal').querySelectorAll('span').forEach(s => s.onclick = () => { brush = s.dataset.ch; $('pal').querySelectorAll('span').forEach(o => o.classList.remove('on')); s.classList.add('on'); setTool('brush'); });
 }
 function buildList() {
@@ -210,8 +237,8 @@ function readStyleEdits() { const s = styleOf(sel); if (!s) return; s.name = $('
 function setTool(t) { tool = t; for (const [id, k] of [['tSel', 'sel'], ['tBrush', 'brush'], ['tPan', 'pan']]) $(id).classList.toggle('on', k === t); }
 $('tSel').onclick = () => setTool('sel'); $('tBrush').onclick = () => setTool('brush'); $('tPan').onclick = () => setTool('pan');
 $('apply').onclick = applyStyle; $('clearSel').onclick = () => { selRect = null; draw(); };
-$('undo').onclick = () => { const w = getW(mapId); if (w.cells.length) w.cells.pop(); else w.ops.pop(); draw(); };
-$('clearMap').onclick = () => { if (confirm('清空 ' + mapId + ' 的全部改动？')) { work[mapId] = blank(); draw(); } };
+$('undo').onclick = undo; $('undo').textContent = '撤销 (Ctrl+Z)';
+$('clearMap').onclick = () => { if (confirm('清空 ' + mapId + ' 的全部改动？')) { snap(); work[mapId] = blank(); draw(); } };
 $('tNear').onchange = draw; $('tEng').onchange = draw; $('tGrid').onchange = draw;
 $('zIn').onclick = () => { zoom = Math.min(3, zoom * 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
 $('zOut').onclick = () => { zoom = Math.max(0.35, zoom / 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
@@ -220,17 +247,26 @@ $('dupStyle').onclick = () => { const s = styleOf(sel); if (!s) return; const c 
 $('delStyle').onclick = () => { if (!sel || !confirm('删除样式 ' + styleOf(sel).name + '？')) return; styles = styles.filter(s => s.id !== sel); sel = styles[0] && styles[0].id; saveStyles(); buildList(); buildPal(); };
 ['sn', 'sc'].forEach(i => $(i).addEventListener('change', readStyleEdits));
 
-// ---------- 存盘（与工程层编辑器同一套：选目录 → 写 near_edit_<map>.json） ----------
-let dir = null;
+// ---------- 存盘：直接写游戏读取的 PHOrpg/data/near/ ----------
+// 游戏侧 ⟨overworld/near_overlay.gd⟩ 读的就是这两个文件，所以**不需要任何"应用"步骤**：
+//   PHOrpg/data/near/<map_key>.json   {"<map_id>": {"ops":[…], "cells":[…]}}
+//   PHOrpg/data/near/styles.json      {"<style_id>": {"name":…, "cells":[…]}}
+const mapKey = (id) => String(id).replace('lv0_', '');
+let rootDir = null;
 function payload(id) { const w = getW(id); return { [id]: { ops: w.ops, cells: w.cells } }; }
-async function pick() { if (dir) return dir; dir = await window.showDirectoryPicker({ mode: 'readwrite' }); return dir; }
-async function writeOne(id) { const d = await pick(); const fh = await d.getFileHandle('near_edit_' + id + '.json', { create: true }); const f = await fh.createWritable(); await f.write(JSON.stringify(payload(id))); await f.close(); return 'PHOrpg/tools/ref/near_edit_' + id + '.json'; }
-async function writeAll() { for (const id of ORDER) if (work[id] && (work[id].ops.length || work[id].cells.length)) await writeOne(id); }
-$('saveOne').onclick = async () => { try { $('saveOne').textContent = '已写 ' + (await writeOne(mapId)); } catch (e) { alert('写入失败：' + e.message + '（浏览器不支持写盘时用「下载 JSON」）'); } };
-$('saveAll').onclick = async () => { try { await writeAll(); $('saveAll').textContent = '全部已写'; } catch (e) { alert('写入失败：' + e.message); } };
-function dl(name, obj) { const b = new Blob([JSON.stringify(obj)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); }
-$('dlOne').onclick = () => dl('near_edit_' + mapId + '.json', payload(mapId));
-$('dlAll').onclick = () => { const o = {}; for (const id of ORDER) if (work[id] && (work[id].ops.length || work[id].cells.length)) Object.assign(o, payload(id)); dl('near_edit_all.json', o); };
+function hasEdits(id) { const w = work[id]; return !!(w && (w.ops.length || w.cells.length)); }
+async function pick() { if (!rootDir) rootDir = await window.showDirectoryPicker({ mode: 'readwrite' }); return rootDir; }
+async function nearDir() { let d = await pick(); for (const part of ['PHOrpg', 'data', 'near']) d = await d.getDirectoryHandle(part, { create: true }); return d; }
+async function writeFile(name, text) { const d = await nearDir(); const fh = await d.getFileHandle(name, { create: true });
+  const f = await fh.createWritable(); await f.write(text); await f.close(); return 'PHOrpg/data/near/' + name; }
+function stylesPayload() { const o = {}; for (const s of styles) o[s.id] = { name: s.name, kind: s.kind, cells: s.cells }; return JSON.stringify(o); }
+async function writeOne(id) { if (!hasEdits(id)) return '(本图无改动，跳过)'; return await writeFile(mapKey(id) + '.json', JSON.stringify(payload(id))); }
+async function writeAll() { let n = 0; for (const id of ORDER) if (hasEdits(id)) { await writeOne(id); n++; } await writeFile('styles.json', stylesPayload()); return n; }
+$('saveOne').onclick = async () => { try { const r = await writeOne(mapId); const s = await writeFile('styles.json', stylesPayload()); $('saveOne').textContent = '已写 ' + r; console.log('styles ->', s); } catch (e) { alert('写入失败：' + e.message + '（浏览器不支持写盘时用「下载 JSON」）'); } };
+$('saveAll').onclick = async () => { try { const n = await writeAll(); $('saveAll').textContent = '已写 ' + n + ' 图 + styles.json'; } catch (e) { alert('写入失败：' + e.message); } };
+function dl(name, text) { const b = new Blob([text], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); }
+$('dlOne').onclick = () => dl(mapKey(mapId) + '.json', JSON.stringify(payload(mapId)));
+$('dlAll').onclick = () => { const o = {}; for (const id of ORDER) if (hasEdits(id)) Object.assign(o, payload(id)); dl('near_all.json', JSON.stringify(o)); };
 // ---------- 启动 ----------
 styles = loadStyles(); sel = styles[0] && styles[0].id;
 buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }

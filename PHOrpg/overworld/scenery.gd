@@ -65,6 +65,9 @@ static func is_gone() -> bool:
 
 func rebuild() -> void:
 	var lines := compose()
+	if tree_mode:
+		# 近景编辑器导出的改动（样式块 + 单格）叠在树窗口字符之上
+		NearOverlay.for_map(tree_map_id).apply(lines)
 	set_text(lines)
 	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y)
 
