@@ -14,19 +14,19 @@ map_id = "lv0_branch_epsdelta"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(394.25, 468.75)
+position = Vector2(396, 477)
 script = ExtResource("2_rect")
-size = Vector2(208.5, 124.5)
+size = Vector2(216, 126)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(173.75, 316)
+position = Vector2(174, 315)
 script = ExtResource("2_rect")
-size = Vector2(343.5, 115)
+size = Vector2(348, 126)
 
 [node name="P3" type="Node2D" parent="."]
 position = Vector2(780, 549)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 54)
 
 [node name="Back" type="Node2D" parent="."]
 position = Vector2(1031.75, 214.75)
@@ -59,7 +59,7 @@ tree_mode = true
 tree_map_id = "lv0_branch_epsdelta"
 grid_cols = 182
 grid_rows = 80[node name="P4" type="Node2D" parent="."]
-position = Vector2(-37, -162)
+position = Vector2(-36, -162)
 script = ExtResource("2_rect")
-size = Vector2(69, 855)
+size = Vector2(72, 864)
 

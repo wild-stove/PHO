@@ -13,19 +13,19 @@ script = ExtResource("1_root")
 map_id = "lv0_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(1201.5, 814.5)
+position = Vector2(1200, 819)
 script = ExtResource("2_rect")
-size = Vector2(2397, 171)
+size = Vector2(2400, 162)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(2024, 633)
+position = Vector2(2028, 639)
 script = ExtResource("2_rect")
-size = Vector2(1756, 195)
+size = Vector2(1752, 198)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(2112, 319.5)
+position = Vector2(2112, 324)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 36)
 
 [node name="Up" type="Node2D" parent="." unique_id=276181854]
 position = Vector2(2354.5, -33.75)
@@ -57,7 +57,7 @@ grid_rows = 80
 [node name="SaveBeforeIntFace" parent="." unique_id=1883298532 instance=ExtResource("7_1yvd0")]
 position = Vector2(1250, 382)
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(2446.5, 440)
+position = Vector2(2448, 441)
 script = ExtResource("2_rect")
-size = Vector2(93, 349)
+size = Vector2(96, 342)
 

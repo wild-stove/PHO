@@ -15,49 +15,49 @@ map_id = "lv0_lower"
 default_spawn = "from_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(300, 2060)
+position = Vector2(300, 2061)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 54)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(353.5, 1838.5)
+position = Vector2(354, 1836)
 script = ExtResource("2_rect")
-size = Vector2(151, 37)
+size = Vector2(156, 36)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(597, 1609.25)
+position = Vector2(600, 1611)
 script = ExtResource("2_rect")
-size = Vector2(192, 18.5)
+size = Vector2(192, 18)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(781.5, 1395.75)
+position = Vector2(786, 1395)
 script = ExtResource("2_rect")
-size = Vector2(231, 31.5)
+size = Vector2(228, 18)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(300, 1180)
+position = Vector2(300, 1179)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 54)
 
 [node name="P6" type="Node2D" parent="."]
-position = Vector2(590.5, 964.75)
+position = Vector2(588, 963)
 script = ExtResource("2_rect")
-size = Vector2(625, 30.5)
+size = Vector2(624, 18)
 
 [node name="P7" type="Node2D" parent="."]
-position = Vector2(300, 740)
+position = Vector2(300, 738)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 36)
 
 [node name="P8" type="Node2D" parent="."]
-position = Vector2(558, 520)
+position = Vector2(558, 522)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(564, 36)
 
 [node name="P9" type="Node2D" parent="."]
-position = Vector2(300, 300)
+position = Vector2(300, 306)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 36)
 
 [node name="Down" type="Node2D" parent="."]
 position = Vector2(64, 2000)
@@ -116,7 +116,7 @@ tree_mode = true
 tree_map_id = "lv0_lower"
 grid_cols = 182
 grid_rows = 160[node name="P10" type="Node2D" parent="."]
-position = Vector2(823, 1119.25)
+position = Vector2(822, 1116)
 script = ExtResource("2_rect")
-size = Vector2(148, 29.5)
+size = Vector2(156, 36)
 

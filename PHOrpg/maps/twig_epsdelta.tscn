@@ -11,19 +11,19 @@ map_id = "lv0_twig_epsdelta"
 default_spawn = "from_trunk"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(1457, 304.25)
+position = Vector2(1458, 306)
 script = ExtResource("2_rect")
-size = Vector2(111, 671.5)
+size = Vector2(108, 684)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(705.35, 613)
+position = Vector2(708, 621)
 script = ExtResource("2_rect")
-size = Vector2(1398.3, 18)
+size = Vector2(1392, 18)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(-40, 265.5)
+position = Vector2(-42, 261)
 script = ExtResource("2_rect")
-size = Vector2(87, 774)
+size = Vector2(84, 774)
 
 [node name="Back" type="Node2D" parent="."]
 position = Vector2(1356.75, 114.625)

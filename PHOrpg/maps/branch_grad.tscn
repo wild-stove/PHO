@@ -14,19 +14,19 @@ map_id = "lv0_branch_grad"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(1012.25, 159.125)
+position = Vector2(1014, 162)
 script = ExtResource("2_rect")
-size = Vector2(232.5, 1033.75)
+size = Vector2(228, 1044)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(618, 683.5)
+position = Vector2(618, 684)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(564, 36)
 
 [node name="P3" type="Node2D" parent="."]
 position = Vector2(-126, 261)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(564, 54)
 
 [node name="Back" type="Node2D" parent="."]
 position = Vector2(-42.25, -246.5)
@@ -59,7 +59,7 @@ tree_mode = true
 tree_map_id = "lv0_branch_grad"
 grid_cols = 182
 grid_rows = 80[node name="P4" type="Node2D" parent="."]
-position = Vector2(450, 463.5)
+position = Vector2(450, 468)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(564, 36)
 

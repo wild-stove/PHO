@@ -15,34 +15,34 @@ map_id = "lv0_upper"
 default_spawn = "from_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(1508, 1380)
+position = Vector2(1506, 1377)
 script = ExtResource("2_rect")
-size = Vector2(159, 120)
+size = Vector2(156, 126)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(1371.5, 1126)
+position = Vector2(1374, 1125)
 script = ExtResource("2_rect")
-size = Vector2(54, 52)
+size = Vector2(60, 54)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(924.5, 903.5)
+position = Vector2(924, 909)
 script = ExtResource("2_rect")
-size = Vector2(600, 47)
+size = Vector2(600, 54)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(300, 680)
+position = Vector2(300, 684)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 36)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(478.8, 460)
+position = Vector2(480, 459)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 54)
 
 [node name="P6" type="Node2D" parent="."]
-position = Vector2(989.52, 240)
+position = Vector2(990, 234)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(564, 36)
 
 [node name="Down" type="Node2D" parent="."]
 position = Vector2(1596, 1289)
@@ -87,7 +87,7 @@ tree_mode = true
 tree_map_id = "lv0_upper"
 grid_cols = 240
 grid_rows = 120[node name="P7" type="Node2D" parent="."]
-position = Vector2(797, -62.25)
+position = Vector2(798, -63)
 script = ExtResource("2_rect")
-size = Vector2(1599, 124.5)
+size = Vector2(1596, 126)
 

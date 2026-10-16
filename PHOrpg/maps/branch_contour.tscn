@@ -14,19 +14,19 @@ map_id = "lv0_branch_contour"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(600, 620)
+position = Vector2(600, 621)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(552, 54)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(160.25, 491.5)
+position = Vector2(156, 486)
 script = ExtResource("2_rect")
-size = Vector2(310.5, 70)
+size = Vector2(312, 72)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(815.75, 383.75)
+position = Vector2(816, 378)
 script = ExtResource("2_rect")
-size = Vector2(157.5, 33.5)
+size = Vector2(168, 36)
 
 [node name="Back" type="Node2D" parent="."]
 position = Vector2(61.25, -26)
@@ -59,7 +59,7 @@ tree_mode = true
 tree_map_id = "lv0_branch_contour"
 grid_cols = 182
 grid_rows = 80[node name="P4" type="Node2D" parent="."]
-position = Vector2(940.25, -77.75)
+position = Vector2(942, -81)
 script = ExtResource("2_rect")
-size = Vector2(64.5, 947.5)
+size = Vector2(60, 954)
 

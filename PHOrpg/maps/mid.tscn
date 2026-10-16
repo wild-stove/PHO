@@ -17,59 +17,59 @@ map_id = "lv0_mid"
 default_spawn = "from_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(160, 2452.5)
+position = Vector2(162, 2448)
 script = ExtResource("2_rect")
-size = Vector2(280, 105)
+size = Vector2(276, 108)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(353.5, 2200.75)
+position = Vector2(354, 2196)
 script = ExtResource("2_rect")
-size = Vector2(151, 41.5)
+size = Vector2(156, 36)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(510.5, 1980.5)
+position = Vector2(510, 1980)
 script = ExtResource("2_rect")
-size = Vector2(139, 41)
+size = Vector2(132, 36)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(801, 1764.75)
+position = Vector2(804, 1764)
 script = ExtResource("2_rect")
-size = Vector2(192, 49.5)
+size = Vector2(192, 36)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(470, 1544.5)
+position = Vector2(468, 1539)
 script = ExtResource("2_rect")
-size = Vector2(220, 49)
+size = Vector2(216, 54)
 
 [node name="P6" type="Node2D" parent="."]
-position = Vector2(752, 1319.75)
+position = Vector2(756, 1314)
 script = ExtResource("2_rect")
-size = Vector2(172, 39.5)
+size = Vector2(168, 36)
 
 [node name="P7" type="Node2D" parent="."]
-position = Vector2(865.5, 1099.312)
+position = Vector2(864, 1098)
 script = ExtResource("2_rect")
-size = Vector2(51, 38.625)
+size = Vector2(48, 36)
 
 [node name="P8" type="Node2D" parent="."]
-position = Vector2(788, 881.312)
+position = Vector2(792, 882)
 script = ExtResource("2_rect")
-size = Vector2(100, 42.625)
+size = Vector2(96, 36)
 
 [node name="P9" type="Node2D" parent="."]
-position = Vector2(739.5, 661.062)
+position = Vector2(744, 666)
 script = ExtResource("2_rect")
-size = Vector2(51, 42.125)
+size = Vector2(48, 36)
 
 [node name="P10" type="Node2D" parent="."]
-position = Vector2(315, 437.25)
+position = Vector2(318, 432)
 script = ExtResource("2_rect")
-size = Vector2(630, 34.5)
+size = Vector2(636, 36)
 
 [node name="P11" type="Node2D" parent="."]
-position = Vector2(834, 259.75)
+position = Vector2(834, 261)
 script = ExtResource("2_rect")
-size = Vector2(126, 29.5)
+size = Vector2(132, 18)
 
 [node name="Down" type="Node2D" parent="."]
 position = Vector2(62, 2351.5)

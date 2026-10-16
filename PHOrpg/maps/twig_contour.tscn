@@ -11,19 +11,19 @@ map_id = "lv0_twig_contour"
 default_spawn = "from_trunk"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(1343.75, 545.25)
+position = Vector2(1344, 549)
 script = ExtResource("2_rect")
-size = Vector2(175.5, 43.5)
+size = Vector2(168, 54)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(415.25, 563.5)
+position = Vector2(414, 558)
 script = ExtResource("2_rect")
-size = Vector2(826.5, 106)
+size = Vector2(828, 108)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(997.85, 334.25)
+position = Vector2(1002, 333)
 script = ExtResource("2_rect")
-size = Vector2(423.3, 42.5)
+size = Vector2(420, 54)
 
 [node name="Back" type="Node2D" parent="."]
 position = Vector2(39.75, 66.25)

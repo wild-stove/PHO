@@ -14,19 +14,19 @@ map_id = "lv0_branch_matrix"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(711.75, 484.5)
+position = Vector2(714, 486)
 script = ExtResource("2_rect")
-size = Vector2(420.5, 102)
+size = Vector2(420, 108)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(972.5, 373.5)
+position = Vector2(972, 378)
 script = ExtResource("2_rect")
-size = Vector2(144, 711)
+size = Vector2(144, 720)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(275.75, 655.75)
+position = Vector2(276, 657)
 script = ExtResource("2_rect")
-size = Vector2(529.5, 132.5)
+size = Vector2(528, 126)
 
 [node name="Back" type="Node2D" parent="."]
 position = Vector2(849, 385)
