@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/lim.tres" id="7_npc0"]
 [ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc1"]
+[ext_resource type="Resource" uid="uid://c1xqwhwgba28f" path="res://data/npc/int_face.tres" id="9_npc_int"]
 
 [node name="Mid" type="Node2D"]
 script = ExtResource("1_root")
@@ -15,89 +16,89 @@ map_id = "lv0_mid"
 default_spawn = "from_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(300, 2420)
+position = Vector2(160, 2452.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(280, 105)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(558, 2200)
+position = Vector2(353.5, 2200.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(151, 41.5)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(300, 1980)
+position = Vector2(510.5, 1980.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(139, 41)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(558, 1760)
+position = Vector2(801, 1764.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(192, 49.5)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(300, 1540)
+position = Vector2(470, 1544.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(220, 49)
 
 [node name="P6" type="Node2D" parent="."]
-position = Vector2(558, 1320)
+position = Vector2(752, 1319.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(172, 39.5)
 
 [node name="P7" type="Node2D" parent="."]
-position = Vector2(300, 1100)
+position = Vector2(865.5, 1099.312)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(51, 38.625)
 
 [node name="P8" type="Node2D" parent="."]
-position = Vector2(558, 880)
+position = Vector2(788, 881.312)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(100, 42.625)
 
 [node name="P9" type="Node2D" parent="."]
-position = Vector2(300, 660)
+position = Vector2(739.5, 661.062)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(51, 42.125)
 
 [node name="P10" type="Node2D" parent="."]
-position = Vector2(558, 440)
+position = Vector2(315, 437.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(630, 34.5)
 
 [node name="P11" type="Node2D" parent="."]
-position = Vector2(300, 220)
+position = Vector2(834, 259.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(126, 29.5)
 
 [node name="Down" type="Node2D" parent="."]
-position = Vector2(620, 2140)
+position = Vector2(62, 2351.5)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_trunk_mid"
 target_spawn = "from_mid"
 
 [node name="Up" type="Node2D" parent="."]
-position = Vector2(260, 160)
+position = Vector2(905, 218.5)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_trunk_high"
 target_spawn = "from_mid"
 
 [node name="Branch" type="Node2D" parent="."]
-position = Vector2(90, 1260)
+position = Vector2(12, 391.5)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_twig_epsdelta"
 target_spawn = "from_mid"
 
 [node name="from_trunk_mid" type="Marker2D" parent="."]
-position = Vector2(540, 2198)
+position = Vector2(171, 2297)
 
 [node name="from_trunk_high" type="Marker2D" parent="."]
-position = Vector2(340, 238)
+position = Vector2(784, 170.5)
 
 [node name="from_twig_epsdelta" type="Marker2D" parent="."]
-position = Vector2(220, 1318)
+position = Vector2(115, 319)
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")
@@ -108,4 +109,14 @@ position = Vector2(450, 2862)
 tree_mode = true
 tree_map_id = "lv0_mid"
 grid_cols = 182
-grid_rows = 180
+grid_rows = 180[node name="Save1" type="Node2D" parent="."]
+position = Vector2(573, 79.5)
+script = ExtResource("6_save")
+size = Vector2(60, 700)
+
+[node name="BattleTeach" type="Node2D" parent="."]
+position = Vector2(315, 70)
+script = ExtResource("5_battle")
+definition = ExtResource("9_npc_int")
+size = Vector2(80, 700)
+

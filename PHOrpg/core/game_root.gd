@@ -13,6 +13,10 @@ const GROUP := "mode_layer"
 
 @onready var map_manager: Node = $MapManager
 
+## 掉出地图下边缘 = 死（用户口径）。只在俯瞰模式判 —— 战斗层里玩家坐标是另一套。
+@export var fall_margin: float = 48.0
+var _fall_dead := false
+
 func _ready() -> void:
 	GameState.top_changed.connect(_on_top_changed)
 	refresh()
@@ -22,6 +26,7 @@ func _process(delta: float) -> void:
 	var p := get_tree().get_first_node_in_group("player")
 	if p != null and p is AgentBody:
 		(p as AgentBody).speed_scale = Progress.effects.speed_multiplier()
+		_check_fall_death(p as Node2D)
 
 func _on_top_changed(_from: int, _to: int) -> void:
 	refresh()
@@ -38,8 +43,40 @@ func refresh() -> void:
 		if m is int and int(m) >= 0:
 			(layer as CanvasItem).visible = active.has(int(m))
 
+## 当前地图的下边缘（地图局部像素）。地图局部 y 从**上缘**往下数，工程高度 = MAP_ENG.y 格。
+func map_bottom_y() -> float:
+	var mm := get_tree().get_first_node_in_group("map_manager")
+	if mm == null:
+		return INF
+	var id := String(mm.get("current_map_id"))
+	if id == "" or not TreeSource.MAP_ENG.has(id):
+		return INF
+	return float((TreeSource.MAP_ENG[id] as Vector2i).y) * 18.0
+
+func _check_fall_death(p: Node2D) -> void:
+	if _fall_dead or not GameState.has_mode(GameState.Mode.OVERWORLD):
+		return
+	var bottom := map_bottom_y()
+	if bottom == INF or p.global_position.y <= bottom + fall_margin:
+		return
+	_fall_dead = true
+	Progress.player_hp = 0.0
+	var fd := _find_flow_director()
+	if fd == null:
+		push_warning("GameRoot: 掉出地图下边缘，但找不到 FlowDirector")
+		return
+	fd.call("set_game_visible", false)
+	fd.call("play_death")
+
+func _find_flow_director() -> Node:
+	for n in get_tree().root.find_children("*", "Node", true, false):
+		if n.get_script() != null and String(n.get_script().get_global_name()) == "FlowDirector":
+			return n
+	return null
+
 ## 开始（或读档后重新开始）游戏。可重复调用。
 func start_game() -> void:
+	_fall_dead = false
 	if not GameState.has_mode(GameState.Mode.OVERWORLD):
 		GameState.push_mode(GameState.Mode.OVERWORLD)
 	refresh()

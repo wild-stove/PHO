@@ -14,38 +14,38 @@ map_id = "lv0_branch_matrix"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(300, 620)
+position = Vector2(711.75, 484.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(420.5, 102)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(558, 400)
+position = Vector2(972.5, 373.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(144, 711)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(300, 180)
+position = Vector2(275.75, 655.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(529.5, 132.5)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(90, 340)
+position = Vector2(849, 385)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_twig_matrix"
 target_spawn = "from_branch"
 
 [node name="from_twig_matrix" type="Marker2D" parent="."]
-position = Vector2(220, 382)
+position = Vector2(739, 328)
 
 [node name="Battle" type="Node2D" parent="."]
-position = Vector2(640, -210)
+position = Vector2(64, 231)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="Save" type="Node2D" parent="."]
-position = Vector2(400, 360)
+position = Vector2(559, 684)
 script = ExtResource("6_save")
 size = Vector2(60, 700)
 

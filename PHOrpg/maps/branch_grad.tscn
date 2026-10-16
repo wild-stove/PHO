@@ -14,32 +14,32 @@ map_id = "lv0_branch_grad"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(300, 620)
+position = Vector2(1012.25, 159.125)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(232.5, 1033.75)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(558, 400)
+position = Vector2(618, 683.5)
 script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(300, 180)
+position = Vector2(-126, 261)
 script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(90, 340)
+position = Vector2(-42.25, -246.5)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(79.5, 1010)
 target_map = "lv0_twig_grad"
 target_spawn = "from_branch"
 
 [node name="from_twig_grad" type="Marker2D" parent="."]
-position = Vector2(220, 382)
+position = Vector2(67, 148)
 
 [node name="Battle" type="Node2D" parent="."]
-position = Vector2(640, -210)
+position = Vector2(850, 312)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
@@ -58,4 +58,8 @@ position = Vector2(450, 1062)
 tree_mode = true
 tree_map_id = "lv0_branch_grad"
 grid_cols = 182
-grid_rows = 80
+grid_rows = 80[node name="P4" type="Node2D" parent="."]
+position = Vector2(450, 463.5)
+script = ExtResource("2_rect")
+size = Vector2(560, 40)
+

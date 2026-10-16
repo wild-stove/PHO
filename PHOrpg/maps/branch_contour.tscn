@@ -19,19 +19,19 @@ script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(300, 400)
+position = Vector2(160.25, 491.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(310.5, 70)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(300, 180)
+position = Vector2(815.75, 383.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(157.5, 33.5)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(90, 340)
+position = Vector2(61.25, -26)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(124.5, 956)
 target_map = "lv0_twig_contour"
 target_spawn = "from_branch"
 
@@ -39,13 +39,13 @@ target_spawn = "from_branch"
 position = Vector2(220, 382)
 
 [node name="Battle" type="Node2D" parent="."]
-position = Vector2(640, -210)
+position = Vector2(847, 6)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="Save" type="Node2D" parent="."]
-position = Vector2(400, 360)
+position = Vector2(421, 400.5)
 script = ExtResource("6_save")
 size = Vector2(60, 700)
 
@@ -58,4 +58,8 @@ position = Vector2(450, 1062)
 tree_mode = true
 tree_map_id = "lv0_branch_contour"
 grid_cols = 182
-grid_rows = 80
+grid_rows = 80[node name="P4" type="Node2D" parent="."]
+position = Vector2(940.25, -77.75)
+script = ExtResource("2_rect")
+size = Vector2(64.5, 947.5)
+

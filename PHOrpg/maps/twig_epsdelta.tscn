@@ -11,39 +11,39 @@ map_id = "lv0_twig_epsdelta"
 default_spawn = "from_trunk"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(972, 620)
+position = Vector2(1457, 304.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(111, 671.5)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(421.2, 400)
+position = Vector2(705.35, 613)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(1398.3, 18)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(870.48, 180)
+position = Vector2(-40, 265.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(87, 774)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(90, 340)
+position = Vector2(1356.75, 114.625)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(90.5, 944.75)
 target_map = "lv0_mid"
 target_spawn = "from_twig_epsdelta"
 
 [node name="End" type="Node2D" parent="."]
-position = Vector2(1314, 340)
+position = Vector2(59.75, 116.875)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(103.5, 940.25)
 target_map = "lv0_branch_epsdelta"
 target_spawn = "from_twig_epsdelta"
 
 [node name="from_mid" type="Marker2D" parent="."]
-position = Vector2(200, 382)
+position = Vector2(1238, 494.5)
 
 [node name="from_branch" type="Marker2D" parent="."]
-position = Vector2(1200, 382)
+position = Vector2(177, 490)
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")

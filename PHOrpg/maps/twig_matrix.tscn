@@ -11,39 +11,39 @@ map_id = "lv0_twig_matrix"
 default_spawn = "from_trunk"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(421.2, 620)
+position = Vector2(571.2, 507.5)
 script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(870.48, 400)
+position = Vector2(1134.48, 368.5)
 script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(421.2, 180)
+position = Vector2(157.85, 287)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(321.3, 38)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(90, 340)
+position = Vector2(1362, 295)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_trunk_low"
 target_spawn = "from_twig_matrix"
 
 [node name="End" type="Node2D" parent="."]
-position = Vector2(1314, 340)
+position = Vector2(48, 227.5)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_branch_matrix"
 target_spawn = "from_twig_matrix"
 
 [node name="from_trunk_low" type="Marker2D" parent="."]
-position = Vector2(200, 382)
+position = Vector2(1256, 242.5)
 
 [node name="from_branch" type="Marker2D" parent="."]
-position = Vector2(1200, 382)
+position = Vector2(156, 166)
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")

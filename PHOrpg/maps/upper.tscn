@@ -15,19 +15,19 @@ map_id = "lv0_upper"
 default_spawn = "from_root"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(478.8, 1340)
+position = Vector2(1508, 1380)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(159, 120)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(989.52, 1120)
+position = Vector2(1371.5, 1126)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(54, 52)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(1296, 900)
+position = Vector2(924.5, 903.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(600, 47)
 
 [node name="P4" type="Node2D" parent="."]
 position = Vector2(300, 680)
@@ -45,7 +45,7 @@ script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="Down" type="Node2D" parent="."]
-position = Vector2(90, 1280)
+position = Vector2(1596, 1289)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_trunk_high"
@@ -57,20 +57,20 @@ script = ExtResource("3_portal")
 size = Vector2(140, 140)
 
 [node name="from_trunk_high" type="Marker2D" parent="."]
-position = Vector2(160, 1278)
+position = Vector2(1474, 1219.5)
 
 
 [node name="BattleFinal" type="Node2D" parent="."]
-position = Vector2(1220, -150)
+position = Vector2(1218.75, -130.75)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
-size = Vector2(80, 700)
+size = Vector2(77.5, 738.5)
 
 [node name="BattleI" type="Node2D" parent="."]
-position = Vector2(300, 290)
+position = Vector2(301.25, 573.75)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc_i")
-size = Vector2(80, 700)
+size = Vector2(82.5, 220.5)
 
 [node name="SaveUpper" type="Node2D" parent="."]
 position = Vector2(900, 860)
@@ -86,4 +86,8 @@ position = Vector2(798, 1782)
 tree_mode = true
 tree_map_id = "lv0_upper"
 grid_cols = 240
-grid_rows = 120
+grid_rows = 120[node name="P7" type="Node2D" parent="."]
+position = Vector2(797, -62.25)
+script = ExtResource("2_rect")
+size = Vector2(1599, 124.5)
+

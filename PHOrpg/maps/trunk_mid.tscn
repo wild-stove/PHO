@@ -16,59 +16,59 @@ script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(420, 1480)
+position = Vector2(531.5, 1477)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(337, 34)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(300, 1260)
+position = Vector2(233.5, 1261.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(427, 42.5)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(420, 1040)
+position = Vector2(549.5, 1043.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(301, 46.5)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(300, 820)
+position = Vector2(220, 825.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(400, 50.5)
 
 [node name="P6" type="Node2D" parent="."]
-position = Vector2(420, 600)
+position = Vector2(575, 602.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(250, 45.5)
 
 [node name="P7" type="Node2D" parent="."]
-position = Vector2(300, 380)
+position = Vector2(194.5, 380.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(349, 40.5)
 
 [node name="P8" type="Node2D" parent="."]
-position = Vector2(420, 160)
+position = Vector2(630.5, 317.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(187, 40)
 
 [node name="Down" type="Node2D" parent="."]
-position = Vector2(250, 1420)
+position = Vector2(535, 1636)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_lower"
 target_spawn = "from_trunk_mid"
 
 [node name="Up" type="Node2D" parent="."]
-position = Vector2(470, 320)
+position = Vector2(704, -22.5)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(98, 666)
 target_map = "lv0_mid"
 target_spawn = "from_trunk_mid"
 
 [node name="from_lower" type="Marker2D" parent="."]
-position = Vector2(330, 1498)
+position = Vector2(420, 1592.5)
 
 [node name="from_mid" type="Marker2D" parent="."]
-position = Vector2(390, 298)
+position = Vector2(564, 181)
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")

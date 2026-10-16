@@ -16,24 +16,24 @@ script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(420, 1840)
+position = Vector2(537.5, 1838.5)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(325, 37)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(300, 1620)
+position = Vector2(145, 1618.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(250, 36.5)
 
 [node name="P4" type="Node2D" parent="."]
-position = Vector2(420, 1400)
+position = Vector2(13.5, 1412.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(21, 64.5)
 
 [node name="P5" type="Node2D" parent="."]
-position = Vector2(300, 1180)
+position = Vector2(69, 1180.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(60, 41.5)
 
 [node name="P6" type="Node2D" parent="."]
 position = Vector2(420, 960)
@@ -41,49 +41,49 @@ script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="P7" type="Node2D" parent="."]
-position = Vector2(300, 740)
+position = Vector2(196.75, 740.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(353.5, 40.5)
 
 [node name="P8" type="Node2D" parent="."]
-position = Vector2(420, 520)
+position = Vector2(601.25, 522.25)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(197.5, 44.5)
 
 [node name="P9" type="Node2D" parent="."]
-position = Vector2(300, 300)
+position = Vector2(193.75, 299.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(347.5, 39.5)
 
 [node name="Down" type="Node2D" parent="."]
-position = Vector2(470, 1780)
+position = Vector2(68, 1987)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_mid"
 target_spawn = "from_trunk_high"
 
 [node name="Up" type="Node2D" parent="."]
-position = Vector2(360, 240)
+position = Vector2(64.25, -40)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(77.5, 631)
 target_map = "lv0_upper"
 target_spawn = "from_trunk_high"
 
 [node name="Branch" type="Node2D" parent="."]
-position = Vector2(630, 900)
+position = Vector2(651, 900)
 script = ExtResource("3_portal")
 size = Vector2(80, 80)
 target_map = "lv0_twig_contour"
 target_spawn = "from_trunk_high"
 
 [node name="from_mid" type="Marker2D" parent="."]
-position = Vector2(390, 1838)
+position = Vector2(180, 1941.5)
 
 [node name="from_upper" type="Marker2D" parent="."]
-position = Vector2(388, 240)
+position = Vector2(178, 172.5)
 
 [node name="from_twig_contour" type="Marker2D" parent="."]
-position = Vector2(540, 1038)
+position = Vector2(540, 835.5)
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")

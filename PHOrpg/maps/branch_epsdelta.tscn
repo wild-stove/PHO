@@ -14,38 +14,38 @@ map_id = "lv0_branch_epsdelta"
 default_spawn = "from_twig"
 
 [node name="P1" type="Node2D" parent="."]
-position = Vector2(579, 620)
+position = Vector2(394.25, 468.75)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(208.5, 124.5)
 
 [node name="P2" type="Node2D" parent="."]
-position = Vector2(300, 400)
+position = Vector2(173.75, 316)
 script = ExtResource("2_rect")
-size = Vector2(560, 40)
+size = Vector2(343.5, 115)
 
 [node name="P3" type="Node2D" parent="."]
-position = Vector2(558, 180)
+position = Vector2(780, 549)
 script = ExtResource("2_rect")
 size = Vector2(560, 40)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(90, 340)
+position = Vector2(1031.75, 214.75)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(97.5, 609.5)
 target_map = "lv0_twig_epsdelta"
 target_spawn = "from_branch"
 
 [node name="from_twig_epsdelta" type="Marker2D" parent="."]
-position = Vector2(220, 382)
+position = Vector2(916, 418)
 
 [node name="Battle" type="Node2D" parent="."]
-position = Vector2(640, -210)
+position = Vector2(46, -102)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="Save" type="Node2D" parent="."]
-position = Vector2(400, 360)
+position = Vector2(421, 427.5)
 script = ExtResource("6_save")
 size = Vector2(60, 700)
 
@@ -58,4 +58,8 @@ position = Vector2(450, 1062)
 tree_mode = true
 tree_map_id = "lv0_branch_epsdelta"
 grid_cols = 182
-grid_rows = 80
+grid_rows = 80[node name="P4" type="Node2D" parent="."]
+position = Vector2(-37, -162)
+script = ExtResource("2_rect")
+size = Vector2(69, 855)
+
