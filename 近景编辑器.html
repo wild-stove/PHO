@@ -88,6 +88,7 @@
 <script src="工程层编辑器.data.js"></script>
 <script src="PHOrpg/tools/ref/near_editor_data.js"></script>
 <script src="PHOrpg/data/near/styles.js"></script>
+<script src="PHOrpg/data/near/_bundle.js"></script>
 <script>
 const ND = window.NEAR_DATA, ED = window.EDIT_DATA || {};
 const MX = 53.5, MY = 20;             // 工程区在贴图里的边距（格）——与工程层编辑器一致
@@ -353,7 +354,12 @@ function payload(id) {
   return { [id]: { ops, cells: w.cells, _styles: usedStyles(id) } };
 }
 function hasEdits(id) { const w = work[id]; return !!(w && (w.ops.length || w.cells.length)); }
-async function pick() { if (!rootDir) rootDir = await window.showDirectoryPicker({ mode: 'readwrite' }); return rootDir; }
+async function pick() {
+  if (typeof window.showDirectoryPicker !== 'function')
+    throw new Error('这个页面（file://）不支持直接读写项目目录。请用「下载本图/全部 JSON」→ 把文件拖到「近景导入并进游戏.bat」；导入后编辑器下次打开会自动读回快照。');
+  if (!rootDir) rootDir = await window.showDirectoryPicker({ mode: 'readwrite' });
+  return rootDir;
+}
 async function nearDir() { let d = await pick(); for (const part of ['PHOrpg', 'data', 'near']) d = await d.getDirectoryHandle(part, { create: true }); return d; }
 async function writeFile(name, text) { const d = await nearDir(); const fh = await d.getFileHandle(name, { create: true });
   const f = await fh.createWritable(); await f.write(text); await f.close(); return 'PHOrpg/data/near/' + name; }
@@ -374,7 +380,7 @@ $('backupStyles').onclick = async () => {
 $('loadProj').onclick = async () => {
   try {
     const r = await readProject();
-    $('loadProj').textContent = '读回 ' + r.nMap + ' 图 / ' + r.nStyle + ' 样式';
+    $('loadProj').textContent = '读回 ' + r.nMap + ' 图' + (r.fromBundle ? '（快照 ' + (r.at || '') + '）' : ' / ' + r.nStyle + ' 样式');
     if (r.missing.length) alert('读回完成。注意：有 ' + r.missing.length + ' 个自建样式在项目里找不到定义（已在样式库标为「(缺失)」）：\n' + r.missing.join('、') + '\n\n如果它们在样式库里是正常的，点一次「保存全部」就会一起写进项目。');
   } catch (e) { alert('读取失败：' + e.message); }
 };
@@ -382,8 +388,32 @@ function dl(name, text) { const b = new Blob([text], { type: 'application/json' 
 $('dlOne').onclick = () => dl(mapKey(mapId) + '.json', JSON.stringify(payload(mapId)));
 $('dlAll').onclick = () => { const o = {}; for (const id of ORDER) if (hasEdits(id)) Object.assign(o, payload(id)); dl('near_all.json', JSON.stringify(o)); };
 $('dlStyles').onclick = () => dl('styles.json', stylesPayload());
-// ---------- 从项目读取（浏览器拿不到本地文件，所以走同一个目录句柄） ----------
+// ---------- 启动时从项目快照读回（_bundle.js，由 bat 侧导入时写出） ----------
+// 这样 file:// 页面也能"读到项目状态"：不需要任何目录权限。
+function seedFromBundle() {
+  const b = window.NEAR_SAVED;
+  if (!b || !b.maps) return { nMap: 0, at: '' };
+  let n = 0;
+  for (const [id, body] of Object.entries(b.maps)) {
+    if (!ND.maps[id]) continue;
+    work[id] = { ops: (body && body.ops) || [], cells: (body && body.cells) || [] };
+    n++;
+  }
+  for (const [k, v] of Object.entries(b.styles || {})) {
+    const ex = styleOf(k);
+    if (ex) Object.assign(ex, { name: v.name || k, kind: v.kind || ex.kind, cells: v.cells || ex.cells });
+    else styles.push({ id: k, name: v.name || k, kind: v.kind || 'other', cells: v.cells || [' '] });
+  }
+  return { nMap: n, at: b.generated || '' };
+}
+
+// ---------- 从项目读取（能写盘时走目录句柄；否则用快照） ----------
 async function readProject() {
+  if (typeof window.showDirectoryPicker !== 'function') {
+    const r = seedFromBundle();
+    saveStyles(); buildList(); buildPal(); draw();
+    return { nMap: r.nMap, nStyle: 0, missing: [], fromBundle: true, at: r.at };
+  }
   const d = await nearDir();
   let nMap = 0, nStyle = 0;
   const missing = [];
@@ -407,7 +437,16 @@ async function readProject() {
   return { nMap, nStyle, missing: Array.from(new Set(missing)) };
 }
 // ---------- 启动 ----------
-styles = loadStyles(); sel = styles[0] && styles[0].id; markStyleState();
+styles = loadStyles();
+const seeded = seedFromBundle();          // 项目快照当底（不需要任何权限）
+sel = styles[0] && styles[0].id;
+markStyleState();
 buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
 resize();
+if (seeded.nMap) {                       // 提示读回了什么，别让它悄悄发生
+  const el = document.createElement('div');
+  el.className = 'hint';
+  el.textContent = '已从项目快照读回 ' + seeded.nMap + ' 张图的改动（' + (seeded.at || '') + '）。保存后再拖一次 bat 即可更新快照。';
+  document.querySelector('aside').prepend(el);
+}
 </script></body></html>

@@ -45,6 +45,7 @@ func _initialize() -> void:
 			if d.has("ops") or d.has("cells"):
 				_write(base + ".json", JSON.stringify({"lv0_" + base: d}))
 				written.append(base + ".json")
+	_write_bundle()
 	NearOverlay.clear_cache()
 	print("NEAR_IMPORT ok=%s files=%s" % [not written.is_empty(), JSON.stringify(written)])
 	quit(0 if not written.is_empty() else 1)
@@ -70,6 +71,26 @@ func _merge_styles(extra: Dictionary) -> void:
 	for k in extra.keys():
 		cur[k] = extra[k]
 	_write("styles.json", JSON.stringify(cur))
+	_write("styles.js", "window.NEAR_STYLES = " + JSON.stringify(cur) + ";\n")
+
+## 写一份编辑器可直接 <script> 加载的项目快照（file:// 下拿不到本地文件，也调不了目录选择器）
+func _write_bundle() -> void:
+	var maps: Dictionary = {}
+	var dd := DirAccess.open("res://data/near/")
+	if dd != null:
+		for f in dd.get_files():
+			if not f.ends_with(".json") or f == "styles.json":
+				continue
+			var v: Variant = JSON.parse_string(FileAccess.open("res://data/near/" + f, FileAccess.READ).get_as_text())
+			if v is Dictionary:
+				for k in (v as Dictionary).keys():
+					maps[k] = (v as Dictionary)[k]
+	var styles: Dictionary = {}
+	var sv: Variant = JSON.parse_string(FileAccess.open("res://data/near/styles.json", FileAccess.READ).get_as_text()) if FileAccess.file_exists("res://data/near/styles.json") else null
+	if sv is Dictionary:
+		styles = sv
+	var bundle := {"generated": Time.get_datetime_string_from_system(true), "maps": maps, "styles": styles}
+	_write("_bundle.js", "window.NEAR_SAVED = " + JSON.stringify(bundle) + ";\n")
 
 func _write(name: String, text: String) -> void:
 	var f := FileAccess.open("res://data/near/" + name, FileAccess.WRITE)
@@ -78,6 +99,7 @@ func _write(name: String, text: String) -> void:
 
 func _written_style(data) -> void:
 	_write("styles.json", JSON.stringify(data))
+	_write("styles.js", "window.NEAR_STYLES = " + JSON.stringify(data) + ";\n")
 
 ## 样式库的样子：键不是地图 id，值是带 cells 的字典
 func _looks_like_styles(d: Dictionary) -> bool:
