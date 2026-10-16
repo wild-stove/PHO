@@ -9,6 +9,9 @@ extends TriggerArea
 
 signal battle_done(reason: int)
 
+## **战斗对象**（优先）。状态挂在它身上：同一角色可以有多场战斗、各自独立。
+@export var battle: BattleDefinition
+## 兼容旧场景：没有 battle 时退回"按角色"的老口径（键是 npc_id）。
 @export var definition: NPCDefinition
 @export var fragment_positions: Array[Vector2] = []
 ## 开打后把自己关掉（同一张地图里不会连着触发第二次）
@@ -33,8 +36,34 @@ func _ready() -> void:
 
 ## 按全局进度恢复「这场打过了」的状态。地图加载后自动调用。
 func sync_from_progress() -> void:
-	if skip_if_resolved and is_resolved():
+	if not skip_if_resolved:
+		return
+	if battle != null:
+		# 新口径：状态在**战斗对象**上
+		if Progress.is_battle_done(state_key()):
+			enabled = false
+		return
+	if is_resolved():
+		# 老口径：状态在**角色**上
 		enabled = false
+
+## 状态键：优先战斗对象自己的 id
+func state_key() -> String:
+	if battle != null and battle.id != "":
+		return battle.id
+	return definition.id if definition != null else ""
+
+## 这一场打的是谁（角色数据）
+func unit() -> NPCDefinition:
+	if battle != null and battle.npc != null:
+		return battle.npc
+	return definition
+
+## 碎片落点：战斗对象优先
+func fragments() -> Array:
+	if battle != null and not battle.fragment_positions.is_empty():
+		return battle.fragment_positions
+	return fragment_positions
 
 func is_resolved() -> bool:
 	if definition == null or definition.id == "":
@@ -44,13 +73,17 @@ func is_resolved() -> bool:
 	return Progress.is_resolved(definition.id)
 
 func _on_triggered(_agent: Node) -> void:
-	if definition == null or battle_layer == null or battle_layer.is_active():
+	if unit() == null or battle_layer == null or battle_layer.is_active():
 		return
 	# 兜底：别的地方把 enabled 又打开了也不会重打
-	if is_resolved():
+	if battle != null:
+		if Progress.is_battle_done(state_key()):
+			enabled = false
+			return
+	elif is_resolved():
 		enabled = false
 		return
-	if not battle_layer.start_battle(definition, fragment_positions):
+	if not battle_layer.start_battle(unit(), fragments()):
 		return
 	if one_shot:
 		enabled = false
@@ -58,4 +91,7 @@ func _on_triggered(_agent: Node) -> void:
 		battle_layer.battle_finished.connect(_on_battle_finished)
 
 func _on_battle_finished(reason: int) -> void:
+	# 赢了才算"这场打过了"；被击败（读档重来）仍然保持可再触发
+	if reason != BattleSession.Reason.PLAYER_DEFEATED:
+		Progress.mark_battle_done(state_key())
 	battle_done.emit(reason)

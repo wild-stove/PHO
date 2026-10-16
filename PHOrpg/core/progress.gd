@@ -18,6 +18,9 @@ const SLOT_COUNT := 3
 ## 两者可以同时为真（先暴算、后来又打赢一次并选择理解），查询时「理解」优先。
 var understood: Dictionary = {}                 # npc_id -> true
 var defeated: Dictionary = {}                   # npc_id -> true
+## 「这一场打过了」—— 键是**战斗对象**的 id（BattleDefinition.id），不是 npc_id。
+## 与上面两个字典分开，因为它们是不同层的事实（见 battle/battle_definition.gd 的说明）。
+var battles_done: Dictionary = {}                # battle_id -> true
 ## 背包。**函数和碎片都装在这里，都是物品** —— 与理解 / 击败记录无关，
 ## 放这里是只因为它要入档。（设计定稿：物品独立存储，不和进度挂钩。）
 var inventory: Inventory = Inventory.new()
@@ -65,6 +68,7 @@ func reset_run() -> void:
 	player_hp = player_max_hp
 	understanding = 0.0
 	current_slot = -1
+	battles_done.clear()
 
 # ------------------------------------------------ 理解
 
@@ -92,6 +96,15 @@ func resolution_events_of(kind: int) -> Array:
 
 func last_resolution() -> Dictionary:
 	return resolution_log.back() if not resolution_log.is_empty() else {}
+
+## ------------------------------------------------ 战斗对象状态
+
+func mark_battle_done(battle_id: String) -> void:
+	if battle_id != "":
+		battles_done[battle_id] = true
+
+func is_battle_done(battle_id: String) -> bool:
+	return battles_done.has(battle_id)
 
 func mark_understood(npc_id: String) -> void:
 	understood[npc_id] = true
@@ -180,6 +193,7 @@ func to_dict() -> Dictionary:
 	return {
 		"understood": understood.duplicate(true),
 		"defeated": defeated.duplicate(true),
+		"battles_done": battles_done.duplicate(true),
 		"resolution_log": resolution_log.duplicate(true),
 		"inventory": inventory.to_dict(),
 		"reach": reach.duplicate(true),
@@ -197,6 +211,7 @@ func apply_dict(d: Dictionary) -> void:
 	reset_run()
 	understood = (d.get("understood", {}) as Dictionary).duplicate(true)
 	defeated = (d.get("defeated", {}) as Dictionary).duplicate(true)
+	battles_done = (d.get("battles_done", {}) as Dictionary).duplicate(true)
 	resolution_log = (d.get("resolution_log", []) as Array).duplicate(true)
 	inventory.apply_dict(d.get("inventory", {}))
 	reach = (d.get("reach", {}) as Dictionary).duplicate(true)

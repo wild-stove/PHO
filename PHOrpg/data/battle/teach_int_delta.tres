@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BattleDefinition" format=3]
+
+[ext_resource type="Script" path="res://battle/battle_definition.gd" id="1_bd"]
+[ext_resource type="Resource" path="res://data/npc/teach_int_delta.tres" id="2_npc"]
+
+[resource]
+script = ExtResource("1_bd")
+id = "teach_int_delta"
+display_name = "∫/∂ 并排教学"
+npc = ExtResource("2_npc")
+tags = Array[String](["teaching"])
