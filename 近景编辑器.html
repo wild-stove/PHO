@@ -35,6 +35,19 @@
   <label><input type="checkbox" id="tNear" checked> 近景字符</label>
   <label><input type="checkbox" id="tEng" checked> 工程层</label>
   <label><input type="checkbox" id="tGrid"> 格线</label>
+  <select id="view" title="新增内容用暖色显示">
+    <option value="all">原图 + 新增</option>
+    <option value="new">只看新增</option>
+    <option value="base">只看原图</option>
+  </select>
+  <span id="legend" style="font-size:11px;color:#8b94a3">
+    <span style="color:#3ee07a">■</span>判定框
+    <span style="color:#f0c04a">■</span>门
+    <span style="color:#ff6b6b">■</span>战斗
+    <span style="color:#c58cff">■</span>存档点
+    <span style="color:#5fb8ff">■</span>落点
+    <span style="color:#ffd479">■</span>你的新增
+  </span>
   <button id="zOut">−</button><span id="zoom" style="width:36px;text-align:center">1.0×</span><button id="zIn">+</button>
 </header>
 <main><div id="stage"><canvas id="cv"></canvas></div>
@@ -77,6 +90,8 @@ const $ = (i) => document.getElementById(i);
 let mapId = ORDER[0], zoom = 1, camX = 0, camY = 0, tool = 'sel';
 let sel = null, brush = null, selRect = null, dragging = null, work = {}, styles = [];
 let hist = [], redoStack = [];
+let viewMode = 'all';                 // all=原图+新增 / new=只看新增 / base=只看原图
+const NEW_TONE = '#ffd479';           // 新增内容的颜色（与树本身的冷灰区分）
 
 // ---------- 数据（每图独立改动，切图不丢） ----------
 function blank() { return { ops: [], cells: [] }; }
@@ -104,6 +119,15 @@ function gridOf(id) {
   return g;
 }
 function baseRows(id) { return ND.maps[id].lines.map(r => r.split('')); }
+// 被改动过的格子（样式矩形 + 画笔），用于"新增内容异色"
+function editedMask(id) {
+  const s = new Set(), w = getW(id);
+  for (const op of w.ops) for (let y = op.y; y < op.y + op.h; y++) for (let x = op.x; x < op.x + op.w; x++) s.add(x + ',' + y);
+  for (const c of w.cells) s.add(c[0] + ',' + c[1]);
+  return s;
+}
+// 只看原图用的网格（不含任何改动）
+function baseGrid(id) { return ND.maps[id].lines.map(r => r.split('')); }
 
 // ---------- 画布 ----------
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -121,10 +145,24 @@ function draw() {
   // 贴图范围（工程 + 一屏）
   ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, m.cols * CW, m.rows * CH);
   if ($('tNear').checked) {
+    const shown = viewMode === 'base' ? baseGrid(mapId) : g;
+    const mask = viewMode === 'base' ? null : editedMask(mapId);
     ctx.font = CH * 0.72 + 'px Consolas,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let y = y0; y < y1; y++) { const row = g[y]; if (!row) continue;
-      for (let x = x0; x < x1; x++) { const ch = row[x]; if (!ch || ch === ' ') continue;
-        ctx.fillStyle = nearTone(ch); ctx.fillText(ch, x * CW + CW / 2, y * CH + CH / 2 + 1); } }
+    for (let y = y0; y < y1; y++) { const row = shown[y]; if (!row) continue;
+      for (let x = x0; x < x1; x++) {
+        const isNew = mask ? mask.has(x + ',' + y) : false;
+        if (viewMode === 'new' && !isNew) continue;          // 只看新增
+        const ch = row[x]; if (!ch || ch === ' ') continue;
+        // 新增内容用暖色，原树用冷灰 —— 一眼看出哪些是你加的
+        ctx.fillStyle = isNew ? NEW_TONE : nearTone(ch);
+        ctx.fillText(ch, x * CW + CW / 2, y * CH + CH / 2 + 1);
+      } }
+    if (viewMode !== 'base') {                                 // 样式矩形描边（虚线）
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgba(255,212,121,.75)'; ctx.lineWidth = 1.5;
+      const w = getW(mapId);
+      for (const op of w.ops) ctx.strokeRect(op.x * CW, op.y * CH, op.w * CW, op.h * CH);
+      ctx.restore();
+    }
   }
   if ($('tGrid').checked) { ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
     for (let x = x0; x <= x1; x++) { ctx.beginPath(); ctx.moveTo(x * CW, y0 * CH); ctx.lineTo(x * CW, y1 * CH); ctx.stroke(); }
@@ -142,18 +180,28 @@ function nearTone(ch) {           // 近似游戏里的明暗（按墨量粗分�
   if (dense.includes(ch)) return '#e8ecf3'; if (mid.includes(ch)) return '#9aa6b6';
   if (line.includes(ch)) return '#c8d0dc'; return '#7e8899';
 }
+const ENG_COLOR = { static_rect: '#3ee07a', portal: '#f0c04a', battle_trigger: '#ff6b6b', save_point: '#c58cff', marker: '#5fb8ff', spawn_marker: '#5fb8ff' };
+const ENG_LABEL = { static_rect: '判定框', portal: '门', battle_trigger: '战斗', save_point: '存档点', marker: '落点', spawn_marker: '落点' };
+// 工程层数据是**世界像素**，且 x/y 是矩形**中心**（= 场景里 StaticRect.position 的定义）——
+// 所以画之前要减去半个尺寸换成左上角。这里踩过两次：先除以 2、再漏减半尺寸。
+function cellFromEng(n) {
+  return { x: MX + (n.x - n.w / 2) / CW, y: MY + (n.y - n.h / 2) / CH, w: n.w / CW, h: n.h / CH, cx: MX + n.x / CW, cy: MY + n.y / CH };
+}
 function drawEng() {              // 工程层：判定框 / 门 / 战斗 / 存档 / 落点
   const ed = ED[mapId]; if (!ed || !ed.nodes) return;
-  const col = { static_rect: '#3ee07a', portal: '#f0c04a', battle_trigger: '#ff6b6b', save_point: '#c58cff', marker: '#5fb8ff', spawn_marker: '#5fb8ff' };
-  ctx.lineWidth = 2; ctx.font = '11px Consolas,monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.font = '12px "Segoe UI",Consolas,monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   for (const n of ed.nodes) {
-    // 工程层数据是「2 图像像素 = 1 地图格」的坐标：先换成格，再换成世界像素
-    const gx = MX + n.x / 2, gy = MY + n.y / 2, gw = n.w / 2, gh = n.h / 2;
-    const c = col[n.k] || '#888';
-    ctx.strokeStyle = c; ctx.fillStyle = c;
-    if (n.k === 'marker' || n.k === 'spawn_marker') { ctx.beginPath(); ctx.arc(gx * CW + 5, gy * CH + 8, 5, 0, 7); ctx.stroke(); }
-    else ctx.strokeRect(gx * CW, gy * CH, gw * CW, gh * CH);
-    ctx.fillText(n.n + ' ' + Math.round(gw) + 'x' + Math.round(gh), gx * CW, gy * CH - 2);
+    const r = cellFromEng(n), c = ENG_COLOR[n.k] || '#9aa3b2';
+    ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.5;
+    if (n.k === 'marker' || n.k === 'spawn_marker') {
+      ctx.beginPath(); ctx.arc(r.cx * CW, r.cy * CH, 7, 0, 7); ctx.stroke();
+    } else {
+      ctx.globalAlpha = 0.14; ctx.fillRect(r.x * CW, r.y * CH, r.w * CW, r.h * CH); ctx.globalAlpha = 1;
+      ctx.setLineDash([]); ctx.strokeRect(r.x * CW, r.y * CH, r.w * CW, r.h * CH);
+    }
+    const label = n.n + ' · ' + (ENG_LABEL[n.k] || n.k) + ' · ' + Math.round(n.w) + '×' + Math.round(n.h);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,12,16,.85)'; ctx.strokeText(label, r.x * CW, r.y * CH - 3);
+    ctx.fillStyle = c; ctx.fillText(label, r.x * CW, r.y * CH - 3);
   }
 }
 const norm = (r) => ({ x: Math.min(r.x0, r.x1), y: Math.min(r.y0, r.y1), w: Math.abs(r.x1 - r.x0) + 1, h: Math.abs(r.y1 - r.y0) + 1 });
@@ -240,6 +288,7 @@ $('apply').onclick = applyStyle; $('clearSel').onclick = () => { selRect = null;
 $('undo').onclick = undo; $('undo').textContent = '撤销 (Ctrl+Z)';
 $('clearMap').onclick = () => { if (confirm('清空 ' + mapId + ' 的全部改动？')) { snap(); work[mapId] = blank(); draw(); } };
 $('tNear').onchange = draw; $('tEng').onchange = draw; $('tGrid').onchange = draw;
+$('view').onchange = () => { viewMode = $('view').value; draw(); };
 $('zIn').onclick = () => { zoom = Math.min(3, zoom * 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
 $('zOut').onclick = () => { zoom = Math.max(0.35, zoom / 1.15); $('zoom').textContent = zoom.toFixed(2) + '×'; draw(); };
 $('newStyle').onclick = () => { const id = 'style_' + Date.now().toString(36); styles.push({ id, name: '新样式', kind: 'texture', cells: ['██', '██'] }); sel = id; saveStyles(); buildList(); buildPal(); $('sn').value = '新样式'; $('sc').value = '██\n██'; };
