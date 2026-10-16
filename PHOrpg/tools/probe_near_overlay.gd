@@ -60,10 +60,25 @@ func _initialize() -> void:
 	checks["short_ok"] = String(g[4][2]) == "e"
 
 	# ④ 画笔覆盖在样式之上；空叠加层不动
-	ov.cells = [[7, 7, "@"]]
+	ov.cells = [[7, 7, "@", "#8fe3ff"]]
 	ov.apply(lines)
 	g = _grid(lines)
 	checks["brush_on_top"] = String(g[7][7]) == "@"
+	# ⑤ 分色：apply 要返回改动格子 + 颜色
+	lines = _fresh()
+	ov.ops = [{"style": "tile", "x": 1, "y": 1, "w": 2, "h": 2, "color": "#c8b6ff"}]
+	ov.cells = [[5, 5, "%", "#ff9ec4"]]
+	var tinted: Array = ov.apply(lines)
+	var has_style_color := false
+	var has_cell_color := false
+	for t in tinted:
+		if String(t[2]) == "a" and t[3] == Color("#c8b6ff"):
+			has_style_color = true
+		if String(t[2]) == "%" and t[3] == Color("#ff9ec4"):
+			has_cell_color = true
+	checks["tint_style"] = has_style_color
+	checks["tint_cell"] = has_cell_color
+	checks["tint_count"] = tinted.size() == 2 * 2 + 1
 	var before := String(lines[0])
 	NearOverlay.new().apply(lines)
 	checks["empty_noop"] = String(lines[0]) == before

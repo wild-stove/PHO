@@ -46,7 +46,10 @@
     <span style="color:#ff6b6b">■</span>战斗
     <span style="color:#c58cff">■</span>存档点
     <span style="color:#5fb8ff">■</span>落点
-    <span style="color:#ffd479">■</span>你的新增
+    <span style="color:#ffd479">■</span>平台
+    <span style="color:#8fe3ff">■</span>物体
+    <span style="color:#c8b6ff">■</span>纹理
+    <span style="color:#ff9ec4">■</span>画笔
   </span>
   <button id="zOut">−</button><span id="zoom" style="width:36px;text-align:center">1.0×</span><button id="zIn">+</button>
 </header>
@@ -77,7 +80,7 @@
 
   <h3>存到项目</h3>
   <div class="row"><button id="saveOne">保存本图到项目</button><button id="saveAll">保存全部</button></div>
-  <div class="row"><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部</button></div>
+  <div class="row"><button id="dlOne">下载本图 JSON</button><button id="dlAll">下载全部</button><button id="dlStyles">下载样式 JSON</button></div>
   <div class="hint">选一次项目根目录（<b>E:\2D RPG</b>）即可：写出 <code>PHOrpg/data/near/&lt;图&gt;.json</code> + <code>styles.json</code>，**游戏直接读，不需要再"应用"**。</div>
 </aside></main>
 <script src="工程层编辑器.data.js"></script>
@@ -91,7 +94,12 @@ let mapId = ORDER[0], zoom = 1, camX = 0, camY = 0, tool = 'sel';
 let sel = null, brush = null, selRect = null, dragging = null, work = {}, styles = [];
 let hist = [], redoStack = [];
 let viewMode = 'all';                 // all=原图+新增 / new=只看新增 / base=只看原图
-const NEW_TONE = '#ffd479';           // 新增内容的颜色（与树本身的冷灰区分）
+// 分色：新增内容按**样式种类**着色（编辑器与游戏用同一套，游戏里才能一眼看出你加了什么）
+const KIND_COLOR = { platform: '#ffd479', object: '#8fe3ff', texture: '#c8b6ff', other: '#ff9ec4' };
+const KIND_NAME = { platform: '平台', object: '物体', texture: '纹理', other: '其它' };
+const BRUSH_COLOR = '#ff9ec4';        // 画笔单格的色
+const NEW_TONE = KIND_COLOR.platform; // 兜底
+function colorOfStyle(id) { const s = styleOf(id); return KIND_COLOR[(s && s.kind) || 'other'] || BRUSH_COLOR; }
 
 // ---------- 数据（每图独立改动，切图不丢） ----------
 function blank() { return { ops: [], cells: [] }; }
@@ -119,12 +127,15 @@ function gridOf(id) {
   return g;
 }
 function baseRows(id) { return ND.maps[id].lines.map(r => r.split('')); }
-// 被改动过的格子（样式矩形 + 画笔），用于"新增内容异色"
-function editedMask(id) {
-  const s = new Set(), w = getW(id);
-  for (const op of w.ops) for (let y = op.y; y < op.y + op.h; y++) for (let x = op.x; x < op.x + op.w; x++) s.add(x + ',' + y);
-  for (const c of w.cells) s.add(c[0] + ',' + c[1]);
-  return s;
+// 被改动过的格子 -> 颜色（样式矩形按种类色 + 画笔色），用于"新增内容分色"
+function editedColorMap(id) {
+  const m = new Map(), w = getW(id);
+  for (const op of w.ops) {
+    const col = op.color || colorOfStyle(op.style);
+    for (let y = op.y; y < op.y + op.h; y++) for (let x = op.x; x < op.x + op.w; x++) m.set(x + ',' + y, col);
+  }
+  for (const c of w.cells) m.set(c[0] + ',' + c[1], c[3] || BRUSH_COLOR);
+  return m;
 }
 // 只看原图用的网格（不含任何改动）
 function baseGrid(id) { return ND.maps[id].lines.map(r => r.split('')); }
@@ -146,15 +157,16 @@ function draw() {
   ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, m.cols * CW, m.rows * CH);
   if ($('tNear').checked) {
     const shown = viewMode === 'base' ? baseGrid(mapId) : g;
-    const mask = viewMode === 'base' ? null : editedMask(mapId);
+    const mask = viewMode === 'base' ? null : editedColorMap(mapId);
     ctx.font = CH * 0.72 + 'px Consolas,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let y = y0; y < y1; y++) { const row = shown[y]; if (!row) continue;
       for (let x = x0; x < x1; x++) {
-        const isNew = mask ? mask.has(x + ',' + y) : false;
+        const key = x + ',' + y;
+        const isNew = mask ? mask.has(key) : false;
         if (viewMode === 'new' && !isNew) continue;          // 只看新增
         const ch = row[x]; if (!ch || ch === ' ') continue;
-        // 新增内容用暖色，原树用冷灰 —— 一眼看出哪些是你加的
-        ctx.fillStyle = isNew ? NEW_TONE : nearTone(ch);
+        // 新增内容按种类分色，原树保持冷灰 —— 一眼看出哪些是你加的、加的是什么
+        ctx.fillStyle = isNew ? mask.get(key) : nearTone(ch);
         ctx.fillText(ch, x * CW + CW / 2, y * CH + CH / 2 + 1);
       } }
     if (viewMode !== 'base') {                                 // 样式矩形描边（虚线）
@@ -231,7 +243,7 @@ function paint(c, ch) {
   if (c.x < 0 || c.y < 0 || c.x >= m.cols || c.y >= m.rows) return;
   const base = ch === null ? baseRows(mapId)[c.y][c.x] : ch;
   w.cells = w.cells.filter(v => !(v[0] === c.x && v[1] === c.y));
-  w.cells.push([c.x, c.y, base]);
+  w.cells.push([c.x, c.y, base, BRUSH_COLOR]);
   draw();
 }
 function snap() { hist.push({ map: mapId, state: JSON.stringify(getW(mapId)) }); if (hist.length > 120) hist.shift(); redoStack = []; }
@@ -252,7 +264,7 @@ function applyStyle() {
   // 从**起始角**开始平铺：记录拖动的起点方向，以起点为平铺原点
   // 矩形 = 框选范围；平铺原点 = 按下的那个角（框选可以往任意方向长）
   const ax = selRect.x0, ay = selRect.y0;
-  w.ops.push({ style: sel, x: r.x, y: r.y, w: r.w, h: r.h, ax, ay });
+  w.ops.push({ style: sel, x: r.x, y: r.y, w: r.w, h: r.h, ax, ay, color: colorOfStyle(sel) });
   draw();
 }
 // ---------- 面板 ----------
@@ -316,6 +328,7 @@ $('saveAll').onclick = async () => { try { const n = await writeAll(); $('saveAl
 function dl(name, text) { const b = new Blob([text], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); }
 $('dlOne').onclick = () => dl(mapKey(mapId) + '.json', JSON.stringify(payload(mapId)));
 $('dlAll').onclick = () => { const o = {}; for (const id of ORDER) if (hasEdits(id)) Object.assign(o, payload(id)); dl('near_all.json', JSON.stringify(o)); };
+$('dlStyles').onclick = () => dl('styles.json', stylesPayload());
 // ---------- 启动 ----------
 styles = loadStyles(); sel = styles[0] && styles[0].id;
 buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }

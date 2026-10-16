@@ -63,13 +63,31 @@ func _ready() -> void:
 static func is_gone() -> bool:
 	return Progress.count(GONE_COUNTER) > 0
 
+## 近景编辑器加的格子（带颜色），由 _draw 覆盖画一遍 —— 游戏里因此能看出哪些是加的。
+var _tinted: Array = []
+
 func rebuild() -> void:
 	var lines := compose()
+	_tinted = []
 	if tree_mode:
 		# 近景编辑器导出的改动（样式块 + 单格）叠在树窗口字符之上
-		NearOverlay.for_map(tree_map_id).apply(lines)
+		_tinted = NearOverlay.for_map(tree_map_id).apply(lines)
 	set_text(lines)
 	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y)
+	queue_redraw()
+
+## 基础层照 GlyphGrid 的画法（单色）；改动过的格子**用各自颜色重画一遍**。
+func _draw() -> void:
+	super()
+	if _tinted.is_empty() or font == null or _shattered:
+		return
+	for cell in _tinted:
+		var s: Array = sample(local_of(int(cell[0]), int(cell[1])))
+		var m := Transform2D(float(s[1]), Vector2(float(s[2]), float(s[2])))
+		m.origin = s[0]
+		draw_set_transform_matrix(m)
+		draw_char(font, Vector2.ZERO, String(cell[2]), font_size, cell[3])
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 # ---------------------------------------------------------------- 配方
 

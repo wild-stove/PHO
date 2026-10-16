@@ -11,6 +11,10 @@ extends RefCounted
 ## 平铺规则（用户定稿）：**从按下的那个角开始平铺** —— 所以第 (x,y) 格取
 ## style[posmod(y-ay, h)][posmod(x-ax, w)]。矩形可以往任意方向长，相位始终跟着按下角。
 ## 先铺全部 ops（按记录顺序），再写 cells（画笔），与编辑器渲染顺序一致。
+##
+## **分色**：每个 op / cell 可以带 "color"（"#rrggbb"）。apply() 除了原地改 lines，
+## 还会**返回改动过的格子列表** [[col,row,ch,Color], …] —— 基础层仍由 GlyphGrid 画（单色），
+## 这些格子由 Scenery 用各自颜色重画一遍，于是"你加的内容"在游戏里就能和原树区分开。
 
 var ops: Array = []
 var cells: Array = []
@@ -84,9 +88,17 @@ func style_size(id: String) -> Vector2i:
 	return Vector2i(sw, scells.size())
 
 ## 叠到一组行上（原地修改 lines 的元素）。lines 为 Array（元素是 String）。
-func apply(lines: Array) -> void:
+## 默认色：编辑器没给 color 时用这个（琥珀 = 编辑器里的"新增内容"色）
+const DEFAULT_COLOR := "#ffd479"
+
+static func parse_color(hex: String) -> Color:
+	return Color(hex) if hex.is_valid_html_color() else Color(DEFAULT_COLOR)
+
+## 改 lines 并返回需要**重画上色**的格子
+func apply(lines: Array) -> Array:
+	var colored: Array = []
 	if is_empty() or lines.is_empty():
-		return
+		return colored
 	var rows: Array = []
 	for l in lines:
 		rows.append(chars_of(String(l)))
@@ -96,6 +108,7 @@ func apply(lines: Array) -> void:
 		if sz.x <= 0 or sz.y <= 0:
 			continue
 		var scells: Array = (styles.get(id, {}) as Dictionary).get("cells", [])
+		var op_color := parse_color(String(op.get("color", DEFAULT_COLOR)))
 		var rx := int(op.get("x", 0))
 		var ry := int(op.get("y", 0))
 		var rw := int(op.get("w", 0))
@@ -111,7 +124,9 @@ func apply(lines: Array) -> void:
 					continue
 				var sx := posmod(x - ax, sz.x)
 				var src := String(scells[posmod(y - ay, sz.y)])
-				row[x] = src.substr(sx, 1) if sx < src.length() else " "
+				var ch := src.substr(sx, 1) if sx < src.length() else " "
+				row[x] = ch
+				colored.append([x, y, ch, op_color])
 	for c in cells:
 		if not (c is Array) or c.size() < 3:
 			continue
@@ -123,8 +138,10 @@ func apply(lines: Array) -> void:
 		if x < 0 or x >= row.size():
 			continue
 		row[x] = String(c[2])
+		colored.append([x, y, String(c[2]), parse_color(String(c[3]) if c.size() > 3 else DEFAULT_COLOR)])
 	var out: Array = []
 	for row in rows:
 		out.append("".join(row))
 	for i in range(lines.size()):
 		lines[i] = out[i]
+	return colored
