@@ -13,6 +13,9 @@ extends GlyphGrid
 const CELL := Vector2(12.0, 18.0)
 const FONT_SIZE := 16
 const BODY := "_"
+## 画出来的线条比判定厚这么多倍 —— **只影响外观，不影响判定**（判定永远用 size）。
+## 用户口径：「改贴图线条粗细，不改实际」。
+const DRAW_MUL := 5
 
 @export var size: Vector2 = Vector2(64.0, 32.0):
 	set(v):
@@ -40,9 +43,10 @@ func rebuild() -> void:
 		return
 	var n := maxi(1, int(round(size.x / CELL.x)))
 	var m := maxi(1, int(round(size.y / CELL.y)))
+	var mv := m * DRAW_MUL          # 画出来的行数（判定仍是 m 行）
 	var lines: Array = []
-	for r in range(m):
+	for r in range(mv):
 		lines.append(BODY.repeat(n))
 	set_text(lines)
-	# 字符带正好盖住矩形
-	origin = Vector2(-float(n) * CELL.x * 0.5, -float(m) * CELL.y * 0.5 + CELL.y * 0.5)
+	# 字符带**上缘与判定的上缘对齐**，多出来的厚度全部向下长（可站面不变）
+	origin = Vector2(-float(n) * CELL.x * 0.5, -float(m) * CELL.y * 0.5)
