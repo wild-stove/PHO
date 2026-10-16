@@ -282,6 +282,7 @@ func _register_default_commands() -> void:
 	register_command("colliders", "[on|off]", "碰撞体", _cmd_colliders)
 	register_command("spawns", "[on|off]", "落点标记", _cmd_spawns)
 	register_command("agent", "[on|off]", "玩家判定框", _cmd_agent)
+	register_command("tint", "[on|off]", "近景新增内容分色（调试核对，默认 on）", _cmd_tint)
 	register_command("save", "[槽位]", "存档", _cmd_save)
 	register_command("load", "<槽位>", "读档", _cmd_load)
 	register_command("slots", "", "存档槽位概览", _cmd_slots)
@@ -292,6 +293,14 @@ func _register_default_commands() -> void:
 	register_command("quit", "", "退出游戏", _cmd_quit)
 
 # ---------------------------------------------------------------- 观察
+
+## 分色开关：关掉就是「新增内容和树一个色」的最终观感
+func _cmd_tint(argv: Array) -> Array:
+	NearOverlay.tint_enabled = true if argv.is_empty() else String(argv[0]).to_lower() != "off"
+	for nd in get_tree().get_nodes_in_group("scenery"):
+		if nd is CanvasItem:
+			(nd as CanvasItem).queue_redraw()
+	return ["近景分色 = %s" % ("on" if NearOverlay.tint_enabled else "off")]
 
 func _cmd_help(_argv: Array) -> Array:
 	var out: Array = ["可用命令（%d 个）：" % commands.size()]

@@ -104,11 +104,24 @@ func style_size(id: String) -> Vector2i:
 	return Vector2i(sw, scells.size())
 
 ## 叠到一组行上（原地修改 lines 的元素）。lines 为 Array（元素是 String）。
-## 默认色：编辑器没给 color 时用这个（琥珀 = 编辑器里的"新增内容"色）
+## 默认色：编辑器没给 color 时**按样式种类**取色 —— 必须与 ⟨近景编辑器.html⟩ 的 KIND_COLOR 一致，
+## 否则老数据（地图文件里没写 color）在编辑器里是青/紫、进游戏却全变琥珀。
 const DEFAULT_COLOR := "#ffd479"
+const KIND_COLOR := {"platform": "#ffd479", "object": "#8fe3ff", "texture": "#c8b6ff", "other": "#ff9ec4"}
+
+## 分色开关（调试核对用）：控制台 `tint off` 就是"干净"的样子。
+static var tint_enabled := true
 
 static func parse_color(hex: String) -> Color:
 	return Color(hex) if hex.is_valid_html_color() else Color(DEFAULT_COLOR)
+
+## 一个 op 的颜色：显式 color 优先，否则按它引用的样式种类
+func color_for(op: Dictionary) -> Color:
+	var explicit := String(op.get("color", ""))
+	if explicit != "" and explicit.is_valid_html_color():
+		return Color(explicit)
+	var st: Dictionary = styles.get(String(op.get("style", "")), {})
+	return Color(String(KIND_COLOR.get(String(st.get("kind", "other")), DEFAULT_COLOR)))
 
 ## 改 lines 并返回需要**重画上色**的格子
 func apply(lines: Array) -> Array:
@@ -124,7 +137,7 @@ func apply(lines: Array) -> Array:
 		if sz.x <= 0 or sz.y <= 0:
 			continue
 		var scells: Array = (styles.get(id, {}) as Dictionary).get("cells", [])
-		var op_color := parse_color(String(op.get("color", DEFAULT_COLOR)))
+		var op_color := color_for(op)
 		var rx := int(op.get("x", 0))
 		var ry := int(op.get("y", 0))
 		var rw := int(op.get("w", 0))
@@ -154,7 +167,7 @@ func apply(lines: Array) -> Array:
 		if x < 0 or x >= row.size():
 			continue
 		row[x] = String(c[2])
-		colored.append([x, y, String(c[2]), parse_color(String(c[3]) if c.size() > 3 else DEFAULT_COLOR)])
+		colored.append([x, y, String(c[2]), parse_color(String(c[3]) if c.size() > 3 else String(KIND_COLOR["other"]))])
 	var out: Array = []
 	for row in rows:
 		out.append("".join(row))

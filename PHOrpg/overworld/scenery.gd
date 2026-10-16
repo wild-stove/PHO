@@ -52,6 +52,7 @@ const SYMBOLS := ["∫", "∂", "Σ", "∮", "∇", "i"]
 @export var tree_map_id: String = ""
 
 func _ready() -> void:
+	add_to_group("scenery")
 	if font == null:
 		font = ThemeDB.fallback_font
 	if is_gone():
@@ -85,7 +86,7 @@ func rebuild() -> void:
 ## 基础层照 GlyphGrid 的画法（单色）；改动过的格子**用各自颜色重画一遍**。
 func _draw() -> void:
 	super()
-	if _tinted.is_empty() or font == null or _shattered:
+	if _tinted.is_empty() or font == null or _shattered or not NearOverlay.tint_enabled:
 		return
 	for cell in _tinted:
 		var s: Array = sample(local_of(int(cell[0]), int(cell[1])))
