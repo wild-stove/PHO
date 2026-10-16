@@ -115,7 +115,7 @@ script = ExtResource("6_save")
 size = Vector2(69, 132.5)
 
 [node name="BattleTeach" type="Node2D" parent="."]
-position = Vector2(741, 168.75)
+position = Vector2(720, 164.25)
 script = ExtResource("5_battle")
 definition = ExtResource("9_npc_int")
 size = Vector2(80, 976.5)

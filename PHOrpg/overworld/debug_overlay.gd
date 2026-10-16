@@ -15,7 +15,9 @@ const COLOR_TRIGGER := Color(1.0, 0.85, 0.25, 0.9)
 const COLOR_TRIGGER_ACTIVE := Color(1.0, 0.35, 0.25, 1.0)
 const COLOR_SPAWN := Color(0.35, 0.75, 1.0, 0.9)
 const COLOR_AGENT := Color(1.0, 0.4, 0.85, 1.0)
-const COLOR_DEAD_ZONE := Color(1.0, 1.0, 1.0, 0.25)
+## 已失效（踩过一次 / 条件不满足）的触发区：**仍然清楚可见**并打叉。
+## 原来这里是 alpha 0.25 的白 —— 在灰背景上等于隐形，踩过之后就"框不见了"（踩过这个坑）。
+const COLOR_DEAD_ZONE := Color(0.85, 0.85, 0.85, 0.9)
 
 @export var enabled: bool = true
 ## 调试边框的粗细（用户口径：判定框只在这里显示，画粗一点看得清）。
@@ -108,6 +110,12 @@ func _draw_trigger(t: TriggerArea) -> void:
 	# 细长/超高的框很容易"看着像没画"：中心画个十字，标签放在**中心上方**
 	# （原来放在右下角，976 高的框标签会跑到屏幕外，等于没有）。
 	_draw_cross(t.global_position, 10.0, col, TRIGGER_LINE_W)
+	if not t.enabled:
+		# 失效态：中心打个叉，标签写明白，免得以后又"明明该有框却看不到"
+		var cc := t.global_position
+		draw_line(cc + Vector2(-9.0, -9.0), cc + Vector2(9.0, 9.0), col, TRIGGER_LINE_W)
+		draw_line(cc + Vector2(-9.0, 9.0), cc + Vector2(9.0, -9.0), col, TRIGGER_LINE_W)
+		label = label + "（已失效）"
 	draw_string(ThemeDB.fallback_font, t.global_position + Vector2(-40.0, -14.0), label,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 
