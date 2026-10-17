@@ -64,8 +64,7 @@
     <button id="apply">把当前样式铺满框选</button><button id="clearSel">清空框选</button>
   </div>
   <div class="row"><button id="undo">撤销 (Ctrl+Z)</button><button id="clearMap">清空本图改动</button></div>
-  <div class="row"><button id="normAnchor">原点统一到左上</button><button id="dedupe">去掉重复样式块</button></div>
-  <div class="hint">⚠「原点统一到左上」会改变相位，梯子/柱子这类从下往上框的块会变样。「原点」= 框选时按下的那个角，决定样式从哪一行/列开始铺。同一个样式在不同地方相位不同，多半就是这里不一样（画布上那个小圆圈就是原点）。</div>
+  <div class="row"><button id="dedupe">去掉重复样式块</button></div>
 
   <h3>本图用到的样式</h3>
   <div id="usedPanel"></div>
@@ -159,10 +158,10 @@ function gridOf(id) {
     const s = styleOf(op.style); if (!s) continue;
     const [sw, sh] = styleDims(s);
     const rows = s.cells.map(r => (r + ' '.repeat(sw)).slice(0, sw).split(''));
-    const ax = (op.ax === undefined ? op.x : op.ax), ay = (op.ay === undefined ? op.y : op.ay);
+    // 平铺一律从矩形左上角开始（相位功能已移除）
     for (let y = op.y; y < op.y + op.h; y++) for (let x = op.x; x < op.x + op.w; x++) {
       if (y < 0 || y >= g.length || x < 0 || x >= g[y].length) continue;
-      g[y][x] = rows[((y - ay) % sh + sh) % sh][((x - ax) % sw + sw) % sw];
+      g[y][x] = rows[((y - op.y) % sh + sh) % sh][((x - op.x) % sw + sw) % sw];
     }
   }
   for (const c of w.cells) { const [x, y, ch] = c; if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; }
@@ -303,10 +302,7 @@ function applyStyle() {
   if (!selRect || !sel) { alert('先框选一块区域，并选中一个样式'); return; }
   snap();
   const r = norm(selRect), w = getW(mapId);
-  // 从**起始角**开始平铺：记录拖动的起点方向，以起点为平铺原点
-  // 矩形 = 框选范围；平铺原点 = 按下的那个角（框选可以往任意方向长）
-  const ax = selRect.x0, ay = selRect.y0;
-  w.ops.push({ style: sel, x: r.x, y: r.y, w: r.w, h: r.h, ax, ay, color: colorOfStyle(sel) });
+  w.ops.push({ style: sel, x: r.x, y: r.y, w: r.w, h: r.h, color: colorOfStyle(sel) });
   buildUsedPanel();
   draw();
 }
@@ -341,16 +337,6 @@ function setTool(t) { tool = t; for (const [id, k] of [['tSel', 'sel'], ['tBrush
 $('tSel').onclick = () => setTool('sel'); $('tBrush').onclick = () => setTool('brush'); $('tPan').onclick = () => setTool('pan');
 $('apply').onclick = applyStyle; $('clearSel').onclick = () => { selRect = null; draw(); };
 $('undo').onclick = undo; $('undo').textContent = '撤销 (Ctrl+Z)';
-// 把本图所有样式块的原点统一成矩形左上角 —— 同一套样式在各处相位就一致了
-$('normAnchor').onclick = () => {
-  const w = getW(mapId); if (!w.ops.length) return;
-  if (!confirm('原点统一到左上会改变平铺相位（梯子这类需要从下往上框的块会变样）。继续？')) return;
-  snap();
-  let n = 0;
-  for (const op of w.ops) if (op.ax !== op.x || op.ay !== op.y) { op.ax = op.x; op.ay = op.y; n++; }
-  buildUsedPanel(); draw();
-  $('normAnchor').textContent = '已统一 ' + n + ' 处';
-};
 // 同一矩形 + 同一样式被铺了多遍：只保留最后一遍（视觉上等效，去掉干扰）
 $('dedupe').onclick = () => {
   const w = getW(mapId); if (!w.ops.length) return;

@@ -44,12 +44,12 @@ func _initialize() -> void:
 	ov.ops = [{"style": "tile", "x": 4, "y": 4, "w": 4, "h": 4, "ax": 7, "ay": 7}]
 	ov.apply(lines)
 	g = _grid(lines)
-	checks["rev_origin"] = String(g[7][7]) == "a"
-	checks["rev_left"] = String(g[7][6]) == "b"
-	checks["rev_up"] = String(g[6][7]) == "c"
-	checks["rev_ul"] = String(g[6][6]) == "d"
-	checks["rev_rect_tl"] = String(g[4][4]) == "d"      # Δ=(-3,-3) -> posmod(1),posmod(1) -> "cd" 的 d
+	checks["rev_rect_tl_from_x_y"] = String(g[4][4]) == "a"     # 左上角就是相位原点
+	checks["rev_x_phase"] = String(g[4][5]) == "b"     # g[y][x]
+	checks["rev_y_phase"] = String(g[5][4]) == "c"
+	checks["rev_2d"] = String(g[5][5]) == "d"
 	checks["rev_outside"] = String(g[3][3]) == "."
+	checks["ax_ignored"] = String(g[7][7]) == "d"               # 若还读 ax/ay 这里会变成别的
 
 	# ③ 短行补空：3 行样式第 3 行只有 1 个字符
 	lines = _fresh()

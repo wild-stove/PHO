@@ -6,10 +6,11 @@ extends RefCounted
 ##   res://data/near/<map_key>.json  {"<map_id>": {"ops":[{style,x,y,w,h}], "cells":[[x,y,ch],…]}}
 ##   res://data/near/styles.json     {"<style_id>": {"name":…, "cells":["██","██",…]}}
 ##
-## 一个 op = {style, x, y, w, h, ax, ay}：
-##   (x,y,w,h) 是**被铺的矩形**； (ax,ay) 是**平铺原点** = 框选时按下的那个角。
-## 平铺规则（用户定稿）：**从按下的那个角开始平铺** —— 所以第 (x,y) 格取
-## style[posmod(y-ay, h)][posmod(x-ax, w)]。矩形可以往任意方向长，相位始终跟着按下角。
+## 一个 op = {style, x, y, w, h}（可带 color）。
+## 平铺规则（用户定稿，已废弃"相位"）：**一律从矩形左上角 (x, y) 开始铺** ——
+## 第 (x,y) 格取 style[posmod(y - y0, h)][posmod(x - x0, w)]。
+## 历史：曾经支持"从框选按下的那个角起铺"，实测多出一堆相位 bug（同一样式在两处看起来不同），
+## 已彻底去掉：数据里不再有 ax/ay，算法也不再读它。
 ## 先铺全部 ops（按记录顺序），再写 cells（画笔），与编辑器渲染顺序一致。
 ##
 ## **分色**：每个 op / cell 可以带 "color"（"#rrggbb"）。apply() 除了原地改 lines，
@@ -175,8 +176,7 @@ func apply(lines: Array) -> Array:
 		var ry := int(op.get("y", 0))
 		var rw := int(op.get("w", 0))
 		var rh := int(op.get("h", 0))
-		var ax := int(op.get("ax", rx))     # 老数据没有 ax/ay 时退回矩形左上角
-		var ay := int(op.get("ay", ry))
+		# 平铺一律从矩形左上角开始（相位功能已移除）
 		for y in range(ry, ry + rh):
 			if y < 0 or y >= rows.size():
 				continue
@@ -184,8 +184,8 @@ func apply(lines: Array) -> Array:
 			for x in range(rx, rx + rw):
 				if x < 0 or x >= row.size():
 					continue
-				var sx := posmod(x - ax, sz.x)
-				var src := String(scells[posmod(y - ay, sz.y)])
+				var sx := posmod(x - rx, sz.x)
+				var src := String(scells[posmod(y - ry, sz.y)])
 				var ch := src.substr(sx, 1) if sx < src.length() else " "
 				row[x] = ch
 				colored.append([x, y, ch, op_color])

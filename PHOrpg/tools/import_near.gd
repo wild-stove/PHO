@@ -60,6 +60,10 @@ func _with_colors(body: Dictionary, acc: Dictionary) -> Dictionary:
 		acc[k] = body["_styles"][k]
 	var kind_col := {"platform": "#ffd479", "object": "#8fe3ff", "texture": "#c8b6ff", "other": "#ff9ec4"}
 	for op in body.get("ops", []):
+		if op is Dictionary:
+			# 相位功能已移除：导入时直接丢掉 ax/ay，免得老文件又把它带回来
+			(op as Dictionary).erase("ax")
+			(op as Dictionary).erase("ay")
 		if op is Dictionary and not (op as Dictionary).has("color"):
 			var st: Dictionary = acc.get(String((op as Dictionary).get("style", "")), {})
 			(op as Dictionary)["color"] = kind_col.get(String(st.get("kind", "other")), "#ffd479")
