@@ -29,6 +29,9 @@ const AGENT_LINE_W := 5.0
 @export var show_colliders: bool = true
 @export var show_spawns: bool = true
 @export var show_agent: bool = true
+## 坐标尺：画面上打出**近景编辑器那套窗口格坐标**（每 5 格一个数字）。
+## 控制台 ruler on / ruler off 切换 —— 截图里就带坐标，可以直接指着说"这一格"。
+@export var show_ruler: bool = false
 
 var map_manager: Node = null
 var player: Node2D = null
@@ -82,11 +85,59 @@ func _draw() -> void:
 			draw_string(ThemeDB.fallback_font, sp.global_position + Vector2(8.0, -6.0), String(id),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, COLOR_SPAWN)
 
+	if show_ruler:
+		_draw_ruler()
+
 	if show_agent:
 		var a := _agent()
 		if a != null and a.get("half_extent") != null:
 			var half: Vector2 = a.get("half_extent")
 			draw_rect(Rect2(a.global_position - half, half * 2.0), COLOR_AGENT, false, AGENT_LINE_W)
+
+## 当前地图的 Scenery（世界 -> 近景窗口格 的换算靠它）
+func _scenery() -> Node2D:
+	var mgr := _manager()
+	if mgr == null or mgr.current_map == null:
+		return null
+	for n in mgr.current_map.get_children():
+		if n is Scenery:
+			return n as Node2D
+	return null
+
+## 世界坐标 -> 近景窗口格（与编辑器、与 op 的 x/y 同一套坐标）
+func world_to_cell(world: Vector2, sc: Node2D) -> Vector2i:
+	var p: Vector2 = sc.global_position + sc.origin
+	var cs: Vector2 = sc.cell_size
+	return Vector2i(int(floor((world.x - p.x) / cs.x)), int(floor((world.y - p.y) / cs.y)))
+
+func _draw_ruler() -> void:
+	var sc := _scenery()
+	if sc == null:
+		return
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size / cam.zoom
+	var tl: Vector2 = cam.get_screen_center_position() - vp * 0.5
+	var a := world_to_cell(tl, sc)
+	var b := world_to_cell(tl + vp, sc)
+	var cs: Vector2 = sc.cell_size
+	ctx_ruler(a, b, tl, vp, cs)
+
+func ctx_ruler(a: Vector2i, b: Vector2i, tl: Vector2, vp: Vector2, cs: Vector2) -> void:
+	var col := Color(0.45, 0.95, 1.0, 0.85)
+	var x := (int(floor(float(a.x) / 5.0))) * 5
+	while x <= b.x:
+		var wx: float = tl.x + (float(x - a.x) + 0.5) * cs.x
+		draw_string(ThemeDB.fallback_font, Vector2(wx, tl.y + 11.0), str(x), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		draw_line(Vector2(wx, tl.y), Vector2(wx, tl.y + 5.0), col, 2.0)
+		x += 5
+	var y := (int(floor(float(a.y) / 5.0))) * 5
+	while y <= b.y:
+		var wy: float = tl.y + (float(y - a.y) + 0.5) * cs.y
+		draw_string(ThemeDB.fallback_font, Vector2(tl.x + 2.0, wy + 9.0), str(y), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		draw_line(Vector2(tl.x, wy), Vector2(tl.x + 5.0, wy), col, 2.0)
+		y += 5
 
 func _draw_trigger(t: TriggerArea) -> void:
 	var col := COLOR_TRIGGER_ACTIVE if t.inside_count() > 0 else COLOR_TRIGGER

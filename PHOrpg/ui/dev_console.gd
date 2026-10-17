@@ -284,6 +284,8 @@ func _register_default_commands() -> void:
 	register_command("agent", "[on|off]", "玩家判定框", _cmd_agent)
 	register_command("tint", "[on|off]", "近景新增内容分色（调试核对，默认 on）", _cmd_tint)
 	register_command("colors", "", "重读近景分色表（res://data/near/colors.json）", _cmd_colors)
+	register_command("where", "", "当前地图 / 玩家所在的近景窗口格坐标（与近景编辑器同一套）", _cmd_where)
+	register_command("ruler", "[on|off]", "画面上画坐标尺（每 5 格一个数字，截图带坐标）", _cmd_ruler)
 	register_command("save", "[槽位]", "存档", _cmd_save)
 	register_command("load", "<槽位>", "读档", _cmd_load)
 	register_command("slots", "", "存档槽位概览", _cmd_slots)
@@ -294,6 +296,42 @@ func _register_default_commands() -> void:
 	register_command("quit", "", "退出游戏", _cmd_quit)
 
 # ---------------------------------------------------------------- 观察
+
+## 近景窗口格坐标：和 ⟨近景编辑器⟩ 里 op 的 x/y、以及你框选时的格号完全一致
+func _cmd_where(_argv: Array) -> Array:
+	var mm := get_tree().get_first_node_in_group("map_manager")
+	if mm == null or mm.get("current_map") == null:
+		return ["没有当前地图"]
+	var map = mm.get("current_map")
+	var sc: Node2D = null
+	for n in map.get_children():
+		if n is Scenery:
+			sc = n as Node2D
+	var out: Array = ["地图 %s（%s）" % [mm.get("current_map_id"), map.name]]
+	var eng: Vector2i = TreeSource.MAP_ENG.get(String(mm.get("current_map_id")), Vector2i.ZERO)
+	out.append("  工程区 %dx%d 格；近景窗口 %s 格" % [eng.x, eng.y, (str(sc.grid_cols) + "x" + str(sc.grid_rows)) if sc != null else "-"])
+	var p := get_tree().get_first_node_in_group("player") as Node2D
+	if p != null:
+		out.append("  玩家世界坐标 (%.1f, %.1f)" % [p.global_position.x, p.global_position.y])
+		if sc != null:
+			var q: Vector2 = sc.global_position + sc.origin
+			var cs: Vector2 = sc.cell_size
+			var cx := int(floor((p.global_position.x - q.x) / cs.x))
+			var cy := int(floor((p.global_position.y - q.y) / cs.y))
+			out.append("  ★ 近景窗口格 (x=%d, y=%d)  ← 编辑器里就是这一格" % [cx, cy])
+	var ov := get_tree().root.find_child("DebugOverlay", true, false)
+	if ov != null:
+		out.append("  坐标尺 ruler = %s（ruler on 打开）" % ("on" if bool(ov.get("show_ruler")) else "off"))
+	return out
+
+func _cmd_ruler(argv: Array) -> Array:
+	var ov := get_tree().root.find_child("DebugOverlay", true, false)
+	if ov == null:
+		return ["找不到 DebugOverlay"]
+	var on := true if argv.is_empty() else String(argv[0]).to_lower() != "off"
+	ov.set("show_ruler", on)
+	(ov as CanvasItem).queue_redraw()
+	return ["坐标尺 = %s（每 5 格一个数字，坐标是近景窗口格）" % ("on" if on else "off")]
 
 ## 重读颜色表并让已加载的近景重新上色 —— 改 colors.json 后敲一次即可生效
 func _cmd_colors(_argv: Array) -> Array:
