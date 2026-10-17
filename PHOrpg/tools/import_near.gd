@@ -87,8 +87,10 @@ func _write_bundle() -> void:
 				continue
 			var v: Variant = JSON.parse_string(FileAccess.open("res://data/near/" + f, FileAccess.READ).get_as_text())
 			if v is Dictionary:
+				# 只收地图键：colors.json / 其它数据文件的键（platform、brush…）不能混进 maps
 				for k in (v as Dictionary).keys():
-					maps[k] = (v as Dictionary)[k]
+					if String(k).begins_with("lv0_"):
+						maps[k] = (v as Dictionary)[k]
 	var styles: Dictionary = {}
 	var sv: Variant = JSON.parse_string(FileAccess.open("res://data/near/styles.json", FileAccess.READ).get_as_text()) if FileAccess.file_exists("res://data/near/styles.json") else null
 	if sv is Dictionary:
