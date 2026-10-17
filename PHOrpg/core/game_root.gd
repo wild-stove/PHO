@@ -56,6 +56,13 @@ func map_bottom_y() -> float:
 func _check_fall_death(p: Node2D) -> void:
 	if _fall_dead or not GameState.has_mode(GameState.Mode.OVERWORLD):
 		return
+	# 传送/切图期间**不判死**：这时旧图可能已释放、玩家还站在新图里，
+	# 坐标与 current_map_id 短暂不一致，正是"踩传送门却掉下去摔死"的来源。
+	var mm := get_tree().get_first_node_in_group("map_manager")
+	if mm != null and mm.has_method("is_switching") and bool(mm.call("is_switching")):
+		return
+	if mm != null and mm.get("current_map") == null:
+		return
 	var bottom := map_bottom_y()
 	if bottom == INF or p.global_position.y <= bottom + fall_margin:
 		return

@@ -64,6 +64,12 @@
     <button id="apply">把当前样式铺满框选</button><button id="clearSel">清空框选</button>
   </div>
   <div class="row"><button id="undo">撤销 (Ctrl+Z)</button><button id="clearMap">清空本图改动</button></div>
+  <div class="row"><button id="normAnchor">原点统一到左上</button><button id="dedupe">去掉重复样式块</button></div>
+  <div class="hint">「原点」= 框选时按下的那个角，决定样式从哪一行/列开始铺。同一个样式在不同地方相位不同，多半就是这里不一样（画布上那个小圆圈就是原点）。</div>
+
+  <h3>本图用到的样式</h3>
+  <div id="usedPanel"></div>
+  <div class="hint">点一行 = 在样式库里选中它（可对照编辑）。同一张图里不同地方用的是<b>不同样式 id</b>，长得像不代表是同一个。</div>
 
   <h3>分色（新增内容的显示色）</h3>
   <div id="colorsPanel"></div>
@@ -301,11 +307,12 @@ function applyStyle() {
   // 矩形 = 框选范围；平铺原点 = 按下的那个角（框选可以往任意方向长）
   const ax = selRect.x0, ay = selRect.y0;
   w.ops.push({ style: sel, x: r.x, y: r.y, w: r.w, h: r.h, ax, ay, color: colorOfStyle(sel) });
+  buildUsedPanel();
   draw();
 }
 // ---------- 面板 ----------
 function buildMaps() { $('maps').innerHTML = ORDER.map((id) => '<button data-id="' + id + '" class="' + (id === mapId ? 'on' : '') + '">' + id.replace('lv0_', '') + '</button>').join('');
-  $('maps').querySelectorAll('button').forEach(b => b.onclick = () => { mapId = b.dataset.id; selRect = null; buildMaps(); draw(); }); }
+  $('maps').querySelectorAll('button').forEach(b => b.onclick = () => { mapId = b.dataset.id; selRect = null; buildMaps(); buildUsedPanel(); draw(); }); }
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function buildPal() {
   // 注意：ND.palette 的每一项是 **[字符, 墨量]** 对（墨量是量出来的覆盖率），不是裸字符。
@@ -334,6 +341,27 @@ function setTool(t) { tool = t; for (const [id, k] of [['tSel', 'sel'], ['tBrush
 $('tSel').onclick = () => setTool('sel'); $('tBrush').onclick = () => setTool('brush'); $('tPan').onclick = () => setTool('pan');
 $('apply').onclick = applyStyle; $('clearSel').onclick = () => { selRect = null; draw(); };
 $('undo').onclick = undo; $('undo').textContent = '撤销 (Ctrl+Z)';
+// 把本图所有样式块的原点统一成矩形左上角 —— 同一套样式在各处相位就一致了
+$('normAnchor').onclick = () => {
+  const w = getW(mapId); if (!w.ops.length) return;
+  snap();
+  let n = 0;
+  for (const op of w.ops) if (op.ax !== op.x || op.ay !== op.y) { op.ax = op.x; op.ay = op.y; n++; }
+  buildUsedPanel(); draw();
+  $('normAnchor').textContent = '已统一 ' + n + ' 处';
+};
+// 同一矩形 + 同一样式被铺了多遍：只保留最后一遍（视觉上等效，去掉干扰）
+$('dedupe').onclick = () => {
+  const w = getW(mapId); if (!w.ops.length) return;
+  snap();
+  const seen = new Map();
+  w.ops.forEach((op, i) => seen.set(op.style + '|' + op.x + ',' + op.y + ',' + op.w + ',' + op.h, i));
+  const keep = new Set(seen.values());
+  const before = w.ops.length;
+  w.ops = w.ops.filter((op, i) => keep.has(i));
+  buildUsedPanel(); draw();
+  $('dedupe').textContent = '去掉 ' + (before - w.ops.length) + ' 处重复';
+};
 $('clearMap').onclick = () => { if (confirm('清空 ' + mapId + ' 的全部改动？')) { snap(); work[mapId] = blank(); draw(); } };
 $('tNear').onchange = draw; $('tEng').onchange = draw; $('tGrid').onchange = draw;
 $('view').onchange = () => { viewMode = $('view').value; draw(); };
@@ -449,6 +477,23 @@ async function readProject() {
 }
 // ---------- 启动 ----------
 styles = loadStyles();
+// 本图 op 实际引用了哪些样式 id、各几次 —— 一眼看清"这两处是不是同一个样式"
+function buildUsedPanel() {
+  const box = $('usedPanel'); if (!box) return;
+  const w = getW(mapId), cnt = new Map();
+  for (const op of w.ops) cnt.set(op.style, (cnt.get(op.style) || 0) + 1);
+  if (!cnt.size) { box.innerHTML = '<div class="hint">本图还没有用任何样式</div>'; return; }
+  box.innerHTML = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1]).map(([id, n]) => {
+    const s = styleOf(id), [sw, sh] = s ? styleDims(s) : [0, 0];
+    const col = s ? (KIND_COLOR[s.kind] || KIND_COLOR.other) : '#ff6b6b';
+    return '<div data-id="' + id + '" style="display:flex;gap:6px;align-items:center;padding:2px 4px;border-radius:4px;cursor:pointer">'
+      + '<span style="color:' + col + '">■</span>'
+      + '<span style="flex:1">' + (s ? s.name : '(缺失)') + '</span>'
+      + '<code style="color:#8b94a3">' + id + '</code>'
+      + '<span class="wh">×' + n + ' ' + sw + '×' + sh + '</span></div>';
+  }).join('');
+  box.querySelectorAll('div[data-id]').forEach(d => d.onclick = () => { sel = d.dataset.id; const s = styleOf(sel); if (s) { $('sn').value = s.name; $('sc').value = s.cells.join('\n'); } buildList(); buildUsedPanel(); draw(); });
+}
 function buildColorsPanel() {
   const box = $('colorsPanel'); if (!box) return;
   box.innerHTML = KIND_ORDER.map(k => '<label style="display:flex;align-items:center;gap:6px;margin:2px 0">'
@@ -480,7 +525,7 @@ $('saveColors').onclick = async () => {
     $('saveColors').textContent = '已写项目 + 已下载';
   } catch (e) { $('saveColors').textContent = '已下载（拖 bat 或手动放进 data/near）'; }
 };
-buildColorsPanel(); buildLegend(); buildMaps(); buildPal(); buildList(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
+buildColorsPanel(); buildLegend(); buildMaps(); buildPal(); buildList(); buildUsedPanel(); if (sel) { const s = styleOf(sel); $('sn').value = s.name; $('sc').value = s.cells.join('\n'); }
 resize();
 if (seeded.nMap) {                       // 提示读回了什么，别让它悄悄发生
   const el = document.createElement('div');
