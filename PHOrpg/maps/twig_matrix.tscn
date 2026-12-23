@@ -26,9 +26,9 @@ script = ExtResource("2_rect")
 size = Vector2(324, 36)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(1362, 295)
+position = Vector2(1362, 81)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(80, 522)
 target_map = "lv0_trunk_low"
 target_spawn = "from_twig_matrix"
 
