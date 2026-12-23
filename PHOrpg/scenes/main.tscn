@@ -23,6 +23,7 @@
 [ext_resource type="Script" uid="uid://dc8n4m8fw77ii" path="res://ui/hud_panel.gd" id="18_gqmmt"]
 [ext_resource type="Script" uid="uid://be8ctlxynk1ko" path="res://ui/dev_console.gd" id="19_yc10j"]
 [ext_resource type="Script" uid="uid://bv4skvc8v3583" path="res://overworld/world_tree.gd" id="23_pm3ni"]
+[ext_resource type="Script" path="res://overworld/sky_backdrop.gd" id="24_skybg"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -138,6 +139,14 @@ script = ExtResource("17_gqmmt")
 
 [node name="BackLayer" type="CanvasLayer" parent="." unique_id=19985386]
 layer = -10
+
+[node name="SkyBackdrop" type="ColorRect" parent="BackLayer"]
+z_index = -200
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("24_skybg")
 
 [node name="WorldTree" type="Node2D" parent="BackLayer" unique_id=1708066400]
 script = ExtResource("23_pm3ni")

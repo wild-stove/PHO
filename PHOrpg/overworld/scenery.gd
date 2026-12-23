@@ -55,6 +55,9 @@ func _ready() -> void:
 	add_to_group("scenery")
 	if font == null:
 		font = ThemeDB.fallback_font
+	if tree_mode and color == Color.WHITE:
+		# 近景树体基色：冷长春花蓝，与青碧远景、暖象牙平台、灰玫红结构形成冷暖平衡
+		color = Color("#6073ad")
 	if is_gone():
 		# 树消失了，近景里属于树的部分跟着消失（和远景读同一个全局事实）
 		visible = false
@@ -80,7 +83,10 @@ func rebuild() -> void:
 			push_warning("近景：地图 %s 引用了找不到定义的样式 %s —— 这些改动不会显示（请在近景编辑器里点一次「保存全部」或「下载样式 JSON」再导入）" % [tree_map_id, str(miss)])
 		_tinted = ov.apply(lines)
 	set_text(lines)
-	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y)
+	# Godot 的 draw_char 以文字基线 (baseline) 为 y=0 向上绘制，导致树窗口整体相对工程碰撞箱偏高 1 个字符格；
+	# tree_mode 下整体下移 1 格 (+cell_size.y) 使字符格与碰撞箱严格对齐。
+	var y_shift := cell_size.y if tree_mode else 0.0
+	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y + y_shift)
 	queue_redraw()
 
 ## 基础层照 GlyphGrid 的画法（单色）；改动过的格子**用各自颜色重画一遍**。

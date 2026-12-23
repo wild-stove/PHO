@@ -105,3 +105,4 @@ toggle_console={
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+environment/defaults/default_clear_color=Color(0.0313726, 0.0509804, 0.101961, 1)
