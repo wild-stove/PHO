@@ -31,12 +31,12 @@ func is_defeated() -> bool:
 
 # ---------------------------------------------------------------- 行动
 
-## 暴算：直伤。multiplier 来自时序小游戏的准确度（0..1）。
-func attack(multiplier: float = 1.0) -> float:
+## 暴算：直伤。multiplier 来自时序小游戏的准确度（0..1）；bonus 来自余项碎片等一次性加成。
+func attack(multiplier: float = 1.0, bonus: float = 0.0) -> float:
 	if definition == null or is_defeated():
 		return 0.0
 	attack_count += 1
-	var dmg := definition.attack_damage * clampf(multiplier, 0.0, 1.0)
+	var dmg := (definition.attack_damage + maxf(bonus, 0.0)) * clampf(multiplier, 0.0, 1.0)
 	hp = maxf(hp - dmg, 0.0)
 	damaged.emit(dmg, hp)
 	if hp <= 0.0:

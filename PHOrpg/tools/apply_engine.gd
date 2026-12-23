@@ -237,6 +237,10 @@ func _apply(id: String, nodes: Array) -> String:
 		if seen.has(n2):
 			return "  %s: ！！节点名重复 %s，已放弃写入" % [id, n2]
 		seen[n2] = true
+	for i in range(keep.size()):
+		var blk := String(keep[i])
+		if not blk.ends_with("\n"):
+			keep[i] = blk + "\n"
 	var fout := FileAccess.open(scene, FileAccess.WRITE)
 	fout.store_string(head + "".join(keep))
 	fout.close()

@@ -91,6 +91,9 @@ func _on_triggered(_agent: Node) -> void:
 		battle_layer.battle_finished.connect(_on_battle_finished)
 
 func _on_battle_finished(reason: int) -> void:
+	# 只响应自己发起的那一场 —— 立刻解绑，免得同图其它战斗结束时误把自己标成已打过
+	if battle_layer != null and battle_layer.battle_finished.is_connected(_on_battle_finished):
+		battle_layer.battle_finished.disconnect(_on_battle_finished)
 	# 赢了才算"这场打过了"；被击败（读档重来）仍然保持可再触发
 	if reason != BattleSession.Reason.PLAYER_DEFEATED:
 		Progress.mark_battle_done(state_key())

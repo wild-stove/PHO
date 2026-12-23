@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var d := DirAccess.open(dir)
 	if d != null:
 		for f in d.get_files():
-			if f.ends_with(".json") and f != "styles.json":
+			if f.ends_with(".json") and f != "styles.json" and f != "colors.json":
 				files.append(f)
 	files.sort()
 	var total_ops := 0

@@ -71,6 +71,24 @@ func test_recall_with_item_id() -> void:
 	s.inventory = bag1
 	var out := s.perform(BattleSession.Action.RECALL, {"item": "lim"})
 	assert_true(String(out["line"]).contains("lim"))
+	assert_false(bool(out["used"]), "装备不能当消耗品用掉")
+
+func test_recall_consumable_applies_effect_and_attack_bonus() -> void:
+	var s := _session()
+	s.enemy.definition.max_hp = 10.0
+	s.enemy.reset()
+	var fx := PlayerEffects.new()
+	var bag := Inventory.new()
+	bag.add("frag_remainder", 1)
+	s.inventory = bag
+	s.effects = fx
+	var r := s.perform(BattleSession.Action.RECALL, {"item": "frag_remainder"})
+	assert_true(bool(r["used"]), "余项碎片应在战斗回忆中消耗")
+	assert_false(bag.has("frag_remainder"), "用完后应从背包移除")
+	var a := s.perform(BattleSession.Action.ATTACK, {"accuracy": 1.0})
+	assert_true(float(a["bonus"]) > 0.0, "暴算应消费余项碎片加成")
+	assert_true(float(a["damage"]) > s.enemy.definition.attack_damage, "总伤害应大于基础伤害")
+	assert_true(is_zero_approx(fx.peek_attack_bonus()), "一次性加成消费后应清零")
 
 # ---------------------------------------------------------------- 多层窗口
 

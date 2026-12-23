@@ -15,6 +15,9 @@ extends McpTestSuite
 func suite_name() -> String:
 	return "junction"
 
+func setup() -> void:
+	TreeSource._ensure()
+
 const WELD_MIN := 6.0
 const BRANCH_OK_MIN := 4
 const INK_TOL := 0.13
@@ -90,7 +93,7 @@ func test_branches_get_real_strips_away_from_the_weld() -> void:
 func test_trunk_keeps_its_bark() -> void:
 	var n := 0
 	for i in range(900):
-		if _is_bark_at(2800.0, 1000.0 + float(i), TreeSource.char_at(2800.0, 1100.0 + float(i))):
+		if _is_bark_at(2800.0, 1100.0 + float(i), TreeSource.char_at(2800.0, 1100.0 + float(i))):
 			n += 1
 	assert_gt(float(n), 50.0, "主干上的树皮太少（%d），纹理被误关了" % n)
 
@@ -100,7 +103,7 @@ func test_strip_runs_are_long_enough_to_read_as_grooves() -> void:
 	var last := ""
 	for i in range(900):
 		var ch := TreeSource.char_at(2800.0, 1100.0 + float(i))
-		if _is_bark_at(2800.0, 1000.0 + float(i), ch):
+		if _is_bark_at(2800.0, 1100.0 + float(i), ch):
 			run = (run + 1) if ch == last else 1
 			last = ch
 			mx = maxi(mx, run)

@@ -86,7 +86,8 @@ position = Vector2(798, 1782)
 tree_mode = true
 tree_map_id = "lv0_upper"
 grid_cols = 240
-grid_rows = 120[node name="P7" type="Node2D" parent="."]
+grid_rows = 120
+[node name="P7" type="Node2D" parent="."]
 position = Vector2(798, -63)
 script = ExtResource("2_rect")
 size = Vector2(1596, 126)

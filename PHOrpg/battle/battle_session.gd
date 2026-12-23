@@ -7,7 +7,7 @@ extends RefCounted
 ## 四个行动现在都是**多层窗口**：选完不是直接出结果，而是进入下一层，由那一层决定结果。
 ##   - 暴算：时序小游戏 -> 准确度 -> 伤害
 ##   - 寻思：对话选项 -> 选对才推进理解
-##   - 回忆：物品列表 -> 选一个使用（效果待定）
+##   - 回忆：物品列表 -> 使用碎片（装备提示去穿脱）
 ##   - 理解：直接退出战斗
 
 signal fragment_picked(fragment: ActionFragment)
@@ -35,6 +35,15 @@ var understood: Array = []
 ## 玩家血量的**真源**。null = 自己存一份（单元测试用，不碰 autoload）；
 ## 战斗层会把它设成 Progress —— 于是血量全局化、入档、跨战斗延续。
 var player_state: Object = null
+## 临时效果源。null 时自动从 player_state.get("effects") 读取（游戏里即 Progress.effects）。
+var effects: Object = null
+
+func _effects() -> Object:
+	if effects != null:
+		return effects
+	if player_state != null:
+		return player_state.get("effects")
+	return null
 
 var _own_max_hp: float = 5.0
 var _own_hp: float = 5.0
@@ -239,8 +248,11 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 	match action:
 		Action.ATTACK:
 			var acc: float = clampf(float(payload.get("accuracy", 1.0)), 0.0, 1.0)
+			var fx := _effects()
+			var bonus: float = float(fx.call("take_attack_bonus")) if fx != null and fx.has_method("take_attack_bonus") else 0.0
 			out["accuracy"] = acc
-			out["damage"] = enemy.attack(acc)
+			out["bonus"] = bonus
+			out["damage"] = enemy.attack(acc, bonus)
 			if enemy.is_defeated():
 				out["line"] = enemy.outro_line()
 		Action.PONDER:
@@ -254,7 +266,9 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 		Action.RECALL:
 			var item_id := String(payload.get("item", ""))
 			out["item"] = item_id
-			out["line"] = recall_line(item_id)
+			var res := _use_recall_item(item_id)
+			out["used"] = bool(res["used"])
+			out["line"] = String(res["line"])
 		Action.UNDERSTAND:
 			if can_understand():
 				out["line"] = enemy.outro_line()
@@ -272,10 +286,33 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 	close_menu()
 	return out
 
+func _use_recall_item(item_id: String) -> Dictionary:
+	if item_id == "":
+		return {"used": false, "line": recall_text()}
+	var nm := ItemLibrary.display_name_of(item_id)
+	var def := ItemLibrary.get_item(item_id)
+	if def == null:
+		return {"used": false, "line": "没有「%s」" % nm}
+	if def.is_equipment():
+		return {"used": false, "line": "%s 是装备，穿上才生效" % nm}
+	if inventory == null or not inventory.has(item_id):
+		return {"used": false, "line": "背包里没有 %s" % nm}
+	var fx := _effects()
+	if fx == null or not fx.has_method("apply"):
+		return {"used": false, "line": "（没有效果系统）"}
+	var target: Object = player_state if player_state != null else self
+	var what: String = String(fx.call("apply", int(def.effect), float(def.amount), float(def.duration), target))
+	inventory.remove(item_id)
+	return {"used": true, "line": "%s：%s" % [nm, what]}
+
 func recall_line(item_id: String) -> String:
 	if item_id == "":
 		return recall_text()
-	return "使用了「%s」（效果待定）" % ItemLibrary.display_name_of(item_id)
+	var nm := ItemLibrary.display_name_of(item_id)
+	var def := ItemLibrary.get_item(item_id)
+	if def != null and def.is_equipment():
+		return "%s 是装备，穿上才生效" % nm
+	return "回忆：%s" % nm
 
 func recall_text() -> String:
 	var bag := bag_ids()

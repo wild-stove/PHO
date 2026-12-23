@@ -54,19 +54,16 @@ func _initialize() -> void:
 	print("NEAR_IMPORT ok=%s files=%s" % [not written.is_empty(), JSON.stringify(written)])
 	quit(0 if not written.is_empty() else 1)
 
-## 地图文件里自带的 _styles 收集起来（并集），并把 op 缺的 color 按种类补上
+## 地图文件里自带的 _styles 收集起来（并集），并移除已废弃的相位字段
 func _with_colors(body: Dictionary, acc: Dictionary) -> Dictionary:
 	for k in body.get("_styles", {}).keys():
 		acc[k] = body["_styles"][k]
-	var kind_col := {"platform": "#ffd479", "object": "#8fe3ff", "texture": "#c8b6ff", "other": "#ff9ec4"}
 	for op in body.get("ops", []):
 		if op is Dictionary:
 			# 相位功能已移除：导入时直接丢掉 ax/ay，免得老文件又把它带回来
 			(op as Dictionary).erase("ax")
 			(op as Dictionary).erase("ay")
-		if op is Dictionary and not (op as Dictionary).has("color"):
-			var st: Dictionary = acc.get(String((op as Dictionary).get("style", "")), {})
-			(op as Dictionary)["color"] = kind_col.get(String(st.get("kind", "other")), "#ffd479")
+	# 不在此处用硬编码表补 color —— 缺省色由 NearOverlay 按 colors.json 运行时解析
 	return body
 
 func _merge_styles(extra: Dictionary) -> void:

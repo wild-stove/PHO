@@ -10,7 +10,7 @@ if not "%~1"=="" (
   echo [1/3] no file dropped, reuse near_import.json
 )
 echo [2/3] importing into PHOrpg\data\near ...
-"%GODOT%" --headless --path "%PROJ%" --script res://tools/import_near.gd "%~n1"
+"%GODOT%" --headless --path "%PROJ%" --script res://tools/import_near.gd -- "%~n1"
 echo [3/3] launching game ...
 start "" "%GODOT%" --path "%PROJ%"
 endlocal
