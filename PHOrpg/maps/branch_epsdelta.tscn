@@ -45,9 +45,9 @@ definition = ExtResource("7_npc0")
 size = Vector2(80, 700)
 
 [node name="Save" type="Node2D" parent="."]
-position = Vector2(421, 427.5)
+position = Vector2(420, 378)
 script = ExtResource("6_save")
-size = Vector2(60, 700)
+size = Vector2(36, 108)
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")
