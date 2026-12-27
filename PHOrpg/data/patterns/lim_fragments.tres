@@ -26,6 +26,6 @@ is_bullet = true
 damage = 1.0
 hit_radius = 10.0
 font_size = 18
-color = Color(0.95, 0.8, 0.5, 1)
+color = Color(1.0, 0.796, 0.341, 1)
 lifetime = 9.0
 fade_out = false

@@ -13,6 +13,8 @@ signal volley(pattern_id: String, count: int)
 @export var phase_index: int = -1
 @export var offset: Vector2 = Vector2.ZERO
 @export var active: bool = true
+## 动态瞄准方向覆盖（零向量 = 用 pattern.direction）。不修改共享 BulletPattern 资源。
+var direction_override: Vector2 = Vector2.ZERO
 
 var _elapsed: float = 0.0
 var _since_last: float = 0.0
@@ -72,6 +74,10 @@ func fire() -> int:
 	if pattern == null or field == null:
 		return 0
 	var dirs := pattern.emitter_directions(pattern.emitters)
+	if direction_override.length_squared() > 0.0001:
+		var rot := pattern.base_direction().angle_to(direction_override.normalized())
+		for i in range(dirs.size()):
+			dirs[i] = (dirs[i] as Vector2).rotated(rot)
 	var origin := global_position + offset
 	var made := 0
 	for d in dirs:
@@ -89,7 +95,7 @@ func fire() -> int:
 		p.damage = pattern.damage
 		p.hit_radius = pattern.hit_radius
 		p.seed_value = _emitted * 2654435761
-		pattern.build_seeder().seed(p, _emitted, dirs.size(), {"dir": d, "origin": origin})
+		pattern.build_seeder().seed(p, made, dirs.size(), {"dir": d, "origin": origin})
 		_emitted += 1
 		made += 1
 	volley.emit(pattern.id, made)

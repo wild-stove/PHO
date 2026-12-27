@@ -24,6 +24,8 @@
 [ext_resource type="Script" uid="uid://be8ctlxynk1ko" path="res://ui/dev_console.gd" id="19_yc10j"]
 [ext_resource type="Script" uid="uid://bv4skvc8v3583" path="res://overworld/world_tree.gd" id="23_pm3ni"]
 [ext_resource type="Script" path="res://overworld/sky_backdrop.gd" id="24_skybg"]
+[ext_resource type="Script" path="res://glyph/npc_visual.gd" id="25_npcv"]
+[ext_resource type="Script" path="res://overworld/random_encounter.gd" id="26_randenc"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -63,6 +65,10 @@ color = Color(0, 0, 0, 0)
 
 [node name="Arena" type="Node2D" parent="BattleLayer" unique_id=1385018007]
 script = ExtResource("7_trceg")
+
+[node name="NpcVisual" type="Node2D" parent="BattleLayer"]
+visible = false
+script = ExtResource("25_npcv")
 
 [node name="Bullets" type="Node2D" parent="BattleLayer" unique_id=1543108886]
 script = ExtResource("8_a8y0u")
@@ -136,6 +142,9 @@ script = ExtResource("16_0ld40")
 
 [node name="FlowDirector" type="Node" parent="." unique_id=548857879]
 script = ExtResource("17_gqmmt")
+
+[node name="RandomEncounter" type="Node" parent="."]
+script = ExtResource("26_randenc")
 
 [node name="BackLayer" type="CanvasLayer" parent="." unique_id=19985386]
 layer = -10

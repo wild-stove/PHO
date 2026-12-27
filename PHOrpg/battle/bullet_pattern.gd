@@ -104,9 +104,9 @@ func emitter_directions(count: int) -> Array:
 		out.append(base.rotated(start + step * float(i)))
 	return out
 
-## 初态：沿方向推进，并可选带上波前延迟。
+## 初态：沿方向推进（弹幕发射器自身已有节拍，不再叠加随序号累积的延迟，避免高射速战斗子弹未出生先超时）。
 func build_seeder() -> GlyphSeeder:
-	return GlyphSeeders.Line.new(base_direction(), speed, 0.02)
+	return GlyphSeeders.Line.new(base_direction(), speed, 0.0)
 
 ## 第 index 个发的字符。
 func glyph_at(index: int) -> String:

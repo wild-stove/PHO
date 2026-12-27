@@ -106,8 +106,32 @@ func _draw() -> void:
 		if not p.alive or not p.is_born() or p.color.a <= 0.001:
 			continue
 		draw_set_transform_matrix(matrix_for(p))
-		draw_char(font, Vector2.ZERO, p.ch, p.font_size, p.color)
+		if p.is_bullet:
+			_draw_bullet(p)
+		else:
+			draw_char(font, Vector2.ZERO, p.ch, p.font_size, p.color)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## 弹幕高可视度三层绘制（参考《三角符文》/ 东方弹幕可读性）：
+##   1. 柔和彩色能量光晕 + 细外环（直观提示实际判定半径 hit_radius）
+##   2. 彩色粗描边（解决细线字体在高速躲避时笔画过细看不清的问题）
+##   3. 高亮白芯字符（中心居中对齐碰撞点，余光一眼锁定）
+func _draw_bullet(p) -> void:
+	var a: float = p.color.a
+	var c: Color = p.color
+	var hr: float = maxf(p.hit_radius, 8.0)
+	var bsize: int = maxi(p.font_size + 4, 24)
+	var cw: float = font.get_string_size(p.ch, HORIZONTAL_ALIGNMENT_LEFT, -1, bsize).x
+	var off := Vector2(-cw * 0.5, float(bsize) * 0.34)
+	# 1) 能量光晕 + 判定边界细环
+	draw_circle(Vector2.ZERO, hr * 1.25, Color(c.r, c.g, c.b, 0.22 * a))
+	draw_arc(Vector2.ZERO, hr * 0.95, 0.0, TAU, 20, Color(c.r, c.g, c.b, 0.52 * a), 1.3)
+	# 2) 彩色加粗发光描边
+	draw_char_outline(font, off, p.ch, bsize, 4, Color(c.r, c.g, c.b, 0.92 * a))
+	# 3) 白热高对比核心
+	var core := c.lerp(Color.WHITE, 0.72)
+	core.a = a
+	draw_char(font, off, p.ch, bsize, core)
 
 ## 逐字仿射矩阵：旋转 + 缩放 + 斜切，全部塞进 2x3 矩阵。
 func matrix_for(p) -> Transform2D:

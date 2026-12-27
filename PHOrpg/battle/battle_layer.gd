@@ -20,8 +20,11 @@ const FRAGMENT_SPOTS := [
 	Vector2(0.16, 0.62), Vector2(0.84, 0.62),
 ]
 const AVATAR_SPAWN := Vector2(0.5, 0.86)
-const DIM_BATTLE := 0.32
-const DIM_MENU := 0.62
+const DIM_BATTLE := 0.82
+const DIM_MENU := 0.90
+const DIM_TINT := Color(0.022, 0.024, 0.062, 1.0)
+## 菜单选完行动后，恢复弹幕前的缓冲预告时长（秒）：让玩家看清受击/台词与场上弹幕再开动
+const RESUME_GRACE := 0.85
 
 @export var arena_view: ArenaView
 ## 场景里预置的弹幕场与发射器 —— 单样式（老做法）或 patterns[0] 复用它们
@@ -34,6 +37,7 @@ const DIM_MENU := 0.62
 @export var health_panel: HealthPanel
 ## i 的残影画在这里（BattleLayer 是 CanvasLayer，自己没有 _draw）
 @export var afterimage_view: AfterimageView
+@export var npc_visual: NpcVisual
 @export var world_layers: Array[Node] = []
 
 var session: BattleSession = null
@@ -55,6 +59,10 @@ var _afterimages: Array = []
 var _afterimage_timer: float = 0.0
 var _last_avatar_pos: Vector2 = Vector2.ZERO
 var _last_phase_index: int = -1
+var _resume_grace: float = 0.0
+var _frag_timer: float = 0.0
+var _frag_empty_time: float = 0.0
+var _frag_seq: int = 0
 
 func _ready() -> void:
 	_resolve_refs()
@@ -76,12 +84,37 @@ func _resolve_refs() -> void:
 		menu = get_node_or_null("Menu") as WindowsMenu
 	if afterimage_view == null:
 		afterimage_view = get_node_or_null("AfterimageView") as AfterimageView
+	if npc_visual == null:
+		npc_visual = get_node_or_null("NpcVisual") as NpcVisual
+	# 兜底自建 NpcVisual：即使场景文件未重新加载或测试里直接 new() BattleLayer，也绝不会因 npc_visual==null 导致不刷 #
+	if npc_visual == null:
+		npc_visual = NpcVisual.new()
+		npc_visual.name = "NpcVisual"
+		npc_visual.visible = false
+		add_child(npc_visual)
+		if arena_view != null and arena_view.get_parent() == self:
+			move_child(npc_visual, arena_view.get_index() + 1)
 	if line_label == null:
 		line_label = get_node_or_null("Line") as Label
 	if dim == null:
 		dim = get_node_or_null("Dim") as ColorRect
 	if health_panel == null:
 		health_panel = get_node_or_null("Health") as HealthPanel
+	# 强制明确层级：Arena(0) < NpcVisual(2) < Bullets(5) < Avatar(10) < HUD(40) < Menu(50)
+	if arena_view != null:
+		arena_view.z_index = 0
+	if npc_visual != null:
+		npc_visual.z_index = 2
+	if field != null:
+		field.z_index = 5
+	if menu != null:
+		menu.z_index = 50
+	if health_panel != null:
+		health_panel.z_index = 40
+	if line_label != null:
+		line_label.z_index = 40
+	if avatar != null:
+		avatar.z_index = 10
 	if world_layers.is_empty():
 		var host := get_parent()
 		if host != null:
@@ -107,12 +140,14 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 		return false
 	_resolve_refs()
 
-	var spots := fragment_positions
-	if spots.is_empty():
-		for s in FRAGMENT_SPOTS:
-			spots.append(ARENA.position + ARENA.size * (s as Vector2))
+	var has_custom_spots := not fragment_positions.is_empty()
+	var spots := fragment_positions if has_custom_spots else []
 
 	session = BattleSession.new(definition, spots)
+	# 标准战斗由 NpcVisual 按各 BOSS 弹幕与阶段动态发射 #；若极端情况下无 npc_visual 则自动退回内置刷点
+	session.managed_fragments = (npc_visual != null)
+	# 完成文案结构前，所有战斗统一显示「还要 N 次寻思」台词与「第 n 次寻思正确/错误选项」
+	session.structured_ponder_ui = true
 	# 玩家血量的真源在 Progress —— 于是血量全局化、入档、跨战斗延续
 	session.player_state = Progress
 	# 必须把全局进度喂进来 —— 否则 can_understand() 看不到前置单位，
@@ -126,6 +161,10 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	# 每场战斗重置「这一场的东西」——装备效果是现算的，但这些运行时状态要清干净
 	_afterimages.clear()
 	_afterimage_timer = 0.0
+	_resume_grace = 0.0
+	_frag_timer = 0.0
+	_frag_empty_time = 0.0
+	_frag_seq = 0
 	_last_phase_index = session.enemy.phase_index if session.enemy != null else -1
 	_push_afterimages()
 
@@ -138,6 +177,12 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	if arena_view != null:
 		arena_view.set_session(session)
 		arena_view.set_arena(ARENA)
+		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+	if npc_visual != null:
+		var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
+		npc_visual.enter_battle(definition.id, ARENA, av_pos)
+		npc_visual.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		_sync_emitters_to_npc()
 	if menu != null:
 		menu.close()
 	if health_panel != null:
@@ -145,6 +190,11 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 		health_panel.position = Vector2(20.0, 20.0)
 
 	set_active_visuals(true)
+	if arena_view != null:
+		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+	_resume_grace = 0.0
+	if avatar != null:
+		avatar.invulnerable = false
 	_set_arena_frozen(false)
 	_set_dim(DIM_BATTLE)
 	_set_world_frozen(true)
@@ -164,11 +214,12 @@ func _build_arena_emitters(definition: NPCDefinition) -> void:
 		if emitter != null and field != null:
 			field.reset()
 			field.global_position = Vector2.ZERO
-			field.font = ThemeDB.fallback_font
+			field.font = NpcVisual._font()
 			emitter.field = field
 			emitter.phase_index = 0
 			emitter.reset_emitter()
 			emitter.active = true
+			emitter.set_process(true)
 			emitter.configure_field()
 			_emitters.append(emitter)
 			_fields.append(field)
@@ -178,8 +229,11 @@ func _build_arena_emitters(definition: NPCDefinition) -> void:
 	if emitter != null:
 		emitter.active = false
 
+	var init_phase := session.enemy.phase_index if session != null and session.enemy != null else 0
 	for i in range(pats.size()):
 		var pat: BulletPattern = pats[i]
+		if pat == null:
+			continue
 		var f: GlyphField
 		if i == 0 and field != null:
 			f = field
@@ -187,14 +241,19 @@ func _build_arena_emitters(definition: NPCDefinition) -> void:
 			f = GlyphField.new()
 			f.name = "Bullets%d" % i
 			add_child(f)
+			# 插在主 Bullets 字段之后、Menu/UI 之前，彻底杜绝弹幕遮挡菜单
+			if field != null and field.get_parent() == self:
+				move_child(f, field.get_index() + 1)
+		f.z_index = 5
 		f.reset()
 		f.global_position = Vector2.ZERO
-		f.font = ThemeDB.fallback_font
+		f.font = NpcVisual._font()
 
 		var e := BulletEmitter.new()
 		e.name = "Emitter%d" % i
 		e.pattern = pat
 		e.field = f
+		e.phase_index = init_phase
 		e.position = ARENA.get_center() + pat.origin_offset
 		add_child(e)
 		e.reset_emitter()
@@ -263,12 +322,25 @@ func set_active_visuals(v: bool) -> void:
 # ---------------------------------------------------------------- 定格与压暗
 
 func _on_frozen_changed(frozen: bool) -> void:
-	_set_arena_frozen(frozen)
-	_set_dim(DIM_MENU if frozen else DIM_BATTLE)
+	if frozen:
+		_resume_grace = 0.0
+		if arena_view != null:
+			arena_view.set_resume_cue(0.0, Vector2.ZERO)
+		_set_arena_frozen(true)
+		_set_dim(DIM_MENU)
+	else:
+		# 菜单关闭 -> 先解除压暗让玩家看清全场，若处于恢复缓冲期则等倒计时结束再解冻弹幕
+		_set_dim(DIM_BATTLE)
+		if _resume_grace <= 0.0:
+			_set_arena_frozen(false)
 
 func _set_arena_frozen(frozen: bool) -> void:
+	if arena_view != null:
+		arena_view.set_process(not frozen)
 	if avatar != null:
 		avatar.set_process(not frozen)
+	if npc_visual != null:
+		npc_visual.set_process(not frozen)
 	for f in _fields:
 		if is_instance_valid(f):
 			f.set_process(not frozen)
@@ -278,7 +350,7 @@ func _set_arena_frozen(frozen: bool) -> void:
 
 func _set_dim(a: float) -> void:
 	if dim != null:
-		dim.color.a = a
+		dim.color = Color(DIM_TINT.r, DIM_TINT.g, DIM_TINT.b, a)
 
 # ---------------------------------------------------------------- 主循环
 
@@ -290,12 +362,39 @@ func _process(delta: float) -> void:
 	if session.frozen:
 		return
 
+	# 菜单选完行动后的缓冲预告期：画面已亮回战场、NPC 受击/寻思反馈照播，弹幕与移动等聚焦环缩完再恢复
+	if _resume_grace > 0.0:
+		_resume_grace = maxf(_resume_grace - delta, 0.0)
+		if npc_visual != null and npc_visual.visible:
+			npc_visual.tick_feedback(delta)
+		if arena_view != null:
+			var avp := avatar.global_position if avatar != null else ARENA.get_center()
+			arena_view.set_resume_cue(_resume_grace / RESUME_GRACE, avp)
+		if _resume_grace <= 0.0:
+			_set_arena_frozen(false)
+		return
+
 	_sync_equipment(delta)
 
+	var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
+	if npc_visual != null and npc_visual.visible:
+		var pidx := session.enemy.phase_index if session.enemy != null else 0
+		npc_visual.step_battle(delta, ARENA, av_pos, pidx)
+		_sync_emitters_to_npc()
+
 	if avatar != null:
+		avatar.invulnerable = session.is_invulnerable()
 		for f in _fields:
 			if is_instance_valid(f):
 				session.hit_test(avatar.global_position, avatar.half_extent, f.particles())
+		# NPC 本体/分裂核接触判定（lim 永远差一点碰到，hazard_points 为空）
+		if npc_visual != null and npc_visual.visible and not session.is_invulnerable():
+			for hz in npc_visual.hazard_points():
+				var hp_pos: Vector2 = hz["pos"]
+				var hp_r: float = float(hz["radius"])
+				if avatar.global_position.distance_to(hp_pos) <= hp_r + maxf(avatar.half_extent.x, avatar.half_extent.y):
+					session.apply_damage(1.0 * session.damage_scale)
+					break
 
 	if session.is_over():
 		finish()
@@ -312,9 +411,14 @@ func _process(delta: float) -> void:
 			if _last_phase_index >= 0:
 				_clear_bullets_near(ARENA.get_center(), _equipped_radius(ItemDefinition.Effect.CONTOUR_CLEAR))
 			_last_phase_index = session.enemy.phase_index
+			if npc_visual != null:
+				npc_visual.phase_index = _last_phase_index
+			# 切阶段时加快下一枚新阶段特色 # 的释放
+			_frag_timer = maxf(_frag_timer, 2.0)
 
-	# 碎片先动起来、再判定拾取（顺序反了会拿着上一帧的位置判定）
-	session.advance_fragments(delta, ARENA, avatar.global_position if avatar != null else Vector2.ZERO)
+	# 碎片先由 BOSS 按当前阶段发射并推进、再判定拾取
+	_tick_boss_fragments(delta, av_pos)
+	session.advance_fragments(delta, ARENA, av_pos)
 	if avatar != null and session.try_pick(avatar.global_position):
 		open_menu()
 
@@ -476,15 +580,69 @@ func open_menu() -> void:
 		return
 	menu.open(session)
 
+## 把每个弹幕发射器动态锚定到活体 NPC 的对应部位与实时瞄准方向。
+func _sync_emitters_to_npc() -> void:
+	if npc_visual == null or not npc_visual.visible:
+		return
+	var center := ARENA.get_center()
+	for i in range(_emitters.size()):
+		var e: BulletEmitter = _emitters[i]
+		if not is_instance_valid(e) or e.pattern == null:
+			continue
+		var fallback := center + e.pattern.origin_offset
+		e.position = npc_visual.emitter_anchor(i, fallback)
+		e.direction_override = npc_visual.emitter_aim_direction(i)
+
+## 按当前 NPC 本体与阶段节拍发射行动碎片 (#)，并带防断粮保底。
+func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
+	if session == null or not session.managed_fragments or npc_visual == null:
+		return
+	var pidx := session.enemy.phase_index if session.enemy != null else 0
+	var spec: Dictionary = npc_visual.fragment_spec(pidx)
+	var max_active: int = int(spec.get("max_active", 2))
+	var interval: float = float(spec.get("interval", 2.6))
+	var first_delay: float = float(spec.get("first_delay", 1.0))
+	var cur := session.remaining_fragments()
+	if cur == 0:
+		_frag_empty_time += delta
+	else:
+		_frag_empty_time = 0.0
+	if cur >= max_active:
+		return
+	_frag_timer += delta
+	var need := first_delay if _frag_seq == 0 else interval
+	# 防断粮保底：空场超过 1.8 秒强制加速补发，绝不让玩家干等
+	var starve_ready := (cur == 0 and _frag_seq > 0 and _frag_empty_time >= 1.8)
+	if _frag_timer >= need or starve_ready:
+		_frag_timer = 0.0
+		_frag_empty_time = 0.0
+		var frag := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx, _frag_seq)
+		session.add_fragment(frag)
+		_frag_seq += 1
+
 func _on_action_resolved(action: int, payload: Dictionary) -> void:
 	if not active or session == null:
 		return
+	# 在 session.perform() 触发 frozen_changed(false) 之前先挂上恢复缓冲期，
+	# 这样弹幕不会在选完选项的同一帧突然贴脸恢复。
+	_resume_grace = RESUME_GRACE
 	var out := session.perform(action, payload)
+	if npc_visual != null:
+		if action == BattleSession.Action.ATTACK:
+			npc_visual.trigger_hit()
+		elif action == BattleSession.Action.PONDER:
+			npc_visual.trigger_ponder()
 	if menu != null:
 		menu.close()
 	_refresh_line()
 	if bool(out.get("ended", false)):
+		_resume_grace = 0.0
 		finish()
+		return
+	_set_arena_frozen(true)
+	if arena_view != null:
+		var avp := avatar.global_position if avatar != null else ARENA.get_center()
+		arena_view.set_resume_cue(1.0, avp)
 
 func _refresh_line() -> void:
 	if line_label != null and session != null:
@@ -501,10 +659,18 @@ func finish() -> void:
 		menu.close()
 	if health_panel != null:
 		health_panel.set_session(null)
+	if npc_visual != null:
+		npc_visual.battle_mode = false
+		npc_visual.visible = false
 	_apply_battle_result(reason)
 	_clear_arena_emitters()
 	if field != null:
 		field.reset()
+	if arena_view != null:
+		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+	_resume_grace = 0.0
+	if avatar != null:
+		avatar.invulnerable = false
 	_set_arena_frozen(false)
 	_set_dim(0.0)
 	set_active_visuals(false)

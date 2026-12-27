@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NPCDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://88bln8sidqmm" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://j0jlnuoxyoni" path="res://battle/bullet_pattern.gd" id="1_pat"]
+[ext_resource type="Script" uid="uid://bi8rrycr2j6u7" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/mob_series.tres" id="3_p1"]
+
+[sub_resource type="Resource" id="Rule"]
+script = ExtResource("2_rule")
+min_understanding = 0.35
+
+[resource]
+script = ExtResource("1_def")
+id = "series"
+display_name = "级数"
+kind = 4
+patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1")])
+max_hp = 2.0
+attack_sequence = Array[String](["confirm", "confirm"])
+attack_beat = 0.72
+ponder_options = Array[String](["（沉默）", "你在把无穷项加起来", "你只有一项"])
+ponder_correct = 1
+intro_lines = Array[String](["一项，又一项……"])
+ponder_lines = Array[String](["只要通项趋于零……还不够。", "你懂了。"])
+outro_lines = Array[String](["收敛了。"])
+understand_rule = SubResource("Rule")
+drop_table = Array[String](["frag_series"])
+drop_chance = 0.55

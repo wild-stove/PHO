@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="NPCDefinition" format=3]
 
 [ext_resource type="Script" uid="uid://88bln8sidqmm" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://j0jlnuoxyoni" path="res://battle/bullet_pattern.gd" id="1_pat"]
 [ext_resource type="Script" uid="uid://bi8rrycr2j6u7" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/contour_loop.tres" id="3_p1"]
+[ext_resource type="Resource" path="res://data/patterns/contour_residue.tres" id="3_p2"]
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
@@ -13,10 +16,15 @@ script = ExtResource("1_def")
 id = "contour"
 display_name = "∮"
 kind = 3
-max_hp = 4
+patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2")])
+max_hp = 4.0
 attack_damage = 1.0
-ponder_options = Array[String](["（沉默）", "你懂了"])
+attack_sequence = Array[String](["move_right", "move_up", "move_left", "move_down", "confirm"])
+attack_beat = 0.62
+attack_window = 0.23
+ponder_options = Array[String](["（沉默）", "闭合路径只取决于圈住的奇点", "绕一圈回来必然归零"])
 ponder_correct = 1
-intro_lines = Array[String](["绕一圈再回来。"])
+intro_lines = Array[String](["闭合的路，完整的积累。"])
+ponder_lines = Array[String](["路怎么弯并不重要。", "真正说话的是圈里的奇点。", "……你懂了。"])
 outro_lines = Array[String](["你懂了。"])
 understand_rule = SubResource("Rule")

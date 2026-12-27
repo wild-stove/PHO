@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BulletPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
+
+[resource]
+script = ExtResource("1_pat")
+id = "matrix_rows"
+glyphs = "[a11a12a13]"
+glyph_order = 0
+interval = 0.42
+emitters = 3
+start_delay = 0.30
+duration = -1.0
+phase_index = -1
+origin_offset = Vector2(440.0, 0.0)
+preset = 1
+speed = 165.0
+direction = Vector2(-1.000, 0.000)
+spread_degrees = 28.0
+emitter_radius = 0.0
+wave_speed = 900.0
+drag = 0.00
+gravity = 0.0
+angular = 0.00
+is_bullet = true
+damage = 1.0
+hit_radius = 10.0
+font_size = 20
+color = Color(0.949, 0.902, 0.788, 1.000)
+lifetime = 7.5
+fade_out = false

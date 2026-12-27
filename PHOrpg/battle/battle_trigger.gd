@@ -18,11 +18,14 @@ signal battle_done(reason: int)
 @export var one_shot: bool = true
 ## 已经解决过的单位不再触发 —— 地图重新加载后靠这个恢复状态
 @export var skip_if_resolved: bool = true
+@export var show_visual: bool = true
+@export var visual_offset: Vector2 = Vector2.ZERO
 
 ## 判定「是否已解决」的来源。默认走 Progress 全局；测试可以注入。
 var resolved_source: Callable = Callable()
 
 var battle_layer: BattleLayer = null
+var _visual: NpcVisual = null
 
 func _ready() -> void:
 	super()
@@ -33,6 +36,27 @@ func _ready() -> void:
 	if not triggered.is_connected(_on_triggered):
 		triggered.connect(_on_triggered)
 	sync_from_progress()
+	_sync_visual()
+
+func _sync_visual() -> void:
+	var u := unit()
+	if not show_visual or u == null or u.id == "" or not enabled:
+		if _visual != null and is_instance_valid(_visual):
+			_visual.visible = false
+		return
+	if _visual == null or not is_instance_valid(_visual):
+		_visual = get_node_or_null("NpcVisual") as NpcVisual
+	if _visual == null:
+		_visual = NpcVisual.new()
+		_visual.name = "NpcVisual"
+		add_child(_visual)
+	_visual.npc_id = u.id
+	_visual.scale_factor = 0.68
+	if visual_offset != Vector2.ZERO:
+		_visual.position = visual_offset
+	else:
+		_visual.position = Vector2(0.0, size.y * 0.5 - 72.0)
+	_visual.visible = true
 
 ## 按全局进度恢复「这场打过了」的状态。地图加载后自动调用。
 func sync_from_progress() -> void:
@@ -42,10 +66,12 @@ func sync_from_progress() -> void:
 		# 新口径：状态在**战斗对象**上
 		if Progress.is_battle_done(state_key()):
 			enabled = false
+		_sync_visual()
 		return
 	if is_resolved():
 		# 老口径：状态在**角色**上
 		enabled = false
+	_sync_visual()
 
 ## 状态键：优先战斗对象自己的 id
 func state_key() -> String:
@@ -97,4 +123,6 @@ func _on_battle_finished(reason: int) -> void:
 	# 赢了才算"这场打过了"；被击败（读档重来）仍然保持可再触发
 	if reason != BattleSession.Reason.PLAYER_DEFEATED:
 		Progress.mark_battle_done(state_key())
+		if _visual != null and is_instance_valid(_visual):
+			_visual.visible = false
 	battle_done.emit(reason)

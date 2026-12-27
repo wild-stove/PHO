@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BulletPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
+
+[resource]
+script = ExtResource("1_pat")
+id = "partial_cycle"
+glyphs = "∂f/∂x·∂x/∂y·∂y/∂f=-1"
+glyph_order = 0
+interval = 0.26
+emitters = 3
+start_delay = 0.40
+duration = -1.0
+phase_index = -1
+origin_offset = Vector2(0.0, 0.0)
+preset = 4
+speed = 110.0
+direction = Vector2(-1.000, 0.000)
+spread_degrees = 240.0
+emitter_radius = 42.0
+wave_speed = 900.0
+drag = 0.00
+gravity = 0.0
+angular = 1.60
+is_bullet = true
+damage = 1.0
+hit_radius = 10.0
+font_size = 20
+color = Color(1.000, 0.302, 0.439, 1.000)
+lifetime = 7.5
+fade_out = false

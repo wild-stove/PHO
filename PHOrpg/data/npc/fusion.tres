@@ -1,22 +1,55 @@
 [gd_resource type="Resource" script_class="NPCDefinition" format=3]
 
 [ext_resource type="Script" uid="uid://88bln8sidqmm" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://j0jlnuoxyoni" path="res://battle/bullet_pattern.gd" id="1_pat"]
+[ext_resource type="Script" uid="uid://cylwlfevkge4t" path="res://battle/battle_phase.gd" id="1_ph"]
 [ext_resource type="Script" uid="uid://bi8rrycr2j6u7" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p1_cycle.tres" id="3_p1"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p1_slash.tres" id="3_p2"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p2_wave_l.tres" id="3_p3"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p2_wave_r.tres" id="3_p4"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p2_rain.tres" id="3_p5"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p3_fourier_l.tres" id="3_p6"]
+[ext_resource type="Resource" path="res://data/patterns/fusion_p3_fourier_r.tres" id="3_p7"]
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
 min_understanding = 0.85
-required_understood = Array[String](["lim","i"])
+required_understood = Array[String](["lim", "i"])
+
+[sub_resource type="Resource" id="Phase1"]
+script = ExtResource("1_ph")
+phase_id = "partial_lead"
+hp_below = 1.0
+lines = Array[String](["变化。"])
+
+[sub_resource type="Resource" id="Phase2"]
+script = ExtResource("1_ph")
+phase_id = "integral_lead"
+hp_below = 0.68
+lines = Array[String](["累积。"])
+
+[sub_resource type="Resource" id="Phase3"]
+script = ExtResource("1_ph")
+phase_id = "fourier_fusion"
+hp_below = 0.35
+lines = Array[String](["我们是互逆的。"])
 
 [resource]
 script = ExtResource("1_def")
 id = "fusion"
 display_name = "∫∂融合体"
 kind = 2
+patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2"), ExtResource("3_p3"), ExtResource("3_p4"), ExtResource("3_p5"), ExtResource("3_p6"), ExtResource("3_p7")])
 max_hp = 6.5
 attack_damage = 1.0
-ponder_options = Array[String](["（沉默）", "你懂了"])
+attack_sequence = Array[String](["move_up", "move_down", "confirm", "move_left", "move_right", "interact"])
+attack_beat = 0.58
+attack_window = 0.22
+ponder_options = Array[String](["（沉默）", "累积与变化彼此互逆", "你们互相抵消成了零"])
 ponder_correct = 1
-intro_lines = Array[String](["累积与变化，本是一件事。"])
-outro_lines = Array[String](["树消失了。"])
+intro_lines = Array[String](["你摘下了它。现在，你面对完整的我们。"])
+ponder_lines = Array[String](["变化。", "累积。", "频域与时域，本是同一枚硬币。", "我们是互逆的。", "……你懂了。"])
+outro_lines = Array[String](["你懂了。"])
 understand_rule = SubResource("Rule")
+phases = Array[ExtResource("1_ph")]([SubResource("Phase1"), SubResource("Phase2"), SubResource("Phase3")])

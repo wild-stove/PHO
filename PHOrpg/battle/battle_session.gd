@@ -133,21 +133,32 @@ const FRAG_MODES := [ActionFragment.Mode.ORBIT, ActionFragment.Mode.DRIFT, Actio
 
 var _frag_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
+## true 时由外部（BattleLayer + NpcVisual）按 BOSS 弹幕与阶段发射碎片，跳过默认随机角落刷点
+var managed_fragments: bool = false
+## true 时启用结构化占位台词与选项（完成结构前统一显示「还要 N 次寻思」与「第 n 次寻思正确/错误选项」）
+var structured_ponder_ui: bool = false
+
+func add_fragment(f: ActionFragment) -> void:
+	if f != null:
+		fragments.append(f)
 
 ## 每帧推进碎片：
-##   1. 拿走已拾取的（从数组里移除，视图自然不再画它）
-##   2. 推进每个碎片的运动
-##   3. 数量不足时按间隔补新的（位置随机，且避开玩家当前位置）
+##   1. 拿走已拾取或超时的碎片（从数组里移除，视图自然不再画它）
+##   2. 推进每个碎片的运动（传入 player_pos 供 lim 芝诺退缩等机制使用）
+##   3. 非托管模式下才走兜底随机补充
 func advance_fragments(delta: float, arena: Rect2, player_pos: Vector2 = Vector2.ZERO) -> void:
 	if not running:
 		return
 	var keep: Array = []
 	for f in fragments:
-		if f.taken:
+		if f.taken or f.is_expired():
 			continue
-		f.advance(delta, arena)
-		keep.append(f)
+		f.advance(delta, arena, player_pos)
+		if not f.is_expired():
+			keep.append(f)
 	fragments = keep
+	if managed_fragments:
+		return
 	_frag_t += delta
 	if fragments.size() >= FRAG_TARGET or _frag_t < FRAG_EVERY:
 		return
@@ -222,11 +233,23 @@ func attack_window() -> float:
 
 func ponder_options() -> Array:
 	var d := definition()
-	return d.ponder_options if d != null else []
+	if d == null:
+		return []
+	if structured_ponder_ui:
+		var n := (enemy.ponder_count + 1) if enemy != null else 1
+		var ci := ponder_correct()
+		if ci == 0:
+			return ["第%d次寻思正确选项" % n, "第%d次寻思错误选项" % n]
+		return ["第%d次寻思错误选项" % n, "第%d次寻思正确选项" % n]
+	return d.ponder_options
 
 func ponder_correct() -> int:
 	var d := definition()
-	return d.ponder_correct if d != null else -1
+	if d == null:
+		return -1
+	if structured_ponder_ui:
+		return 0 if d.ponder_correct == 0 else 1
+	return d.ponder_correct
 
 func can_understand() -> bool:
 	if enemy == null or not running:
@@ -262,7 +285,7 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 			out["correct"] = correct
 			if correct:
 				enemy.ponder()
-			out["line"] = enemy.ponder_line()
+			out["line"] = enemy_line() if structured_ponder_ui else enemy.ponder_line()
 		Action.RECALL:
 			var item_id := String(payload.get("item", ""))
 			out["item"] = item_id
@@ -378,8 +401,35 @@ func status_rows() -> Array:
 func enemy_line() -> String:
 	if enemy == null:
 		return ""
+	if structured_ponder_ui:
+		return _structured_enemy_line()
 	if enemy.is_defeated():
 		return enemy.outro_line()
 	if enemy.ponder_count > 0:
 		return enemy.ponder_line()
 	return enemy.intro_line()
+
+func _structured_enemy_line() -> String:
+	var d := definition()
+	if d == null:
+		return ""
+	if enemy.is_defeated():
+		return "已击败"
+	if can_understand():
+		return "已可理解"
+	var needed := d.ponders_needed()
+	var remain := maxi(needed - enemy.ponder_count, 0)
+	var missing: Array[String] = []
+	if d.understand_rule != null:
+		for req in d.understand_rule.required_understood:
+			if not understood.has(req):
+				missing.append(String(req))
+	if remain > 0:
+		if missing.is_empty():
+			return "还要 %d 次寻思" % remain
+		return "还要 %d 次寻思（还需先理解：%s）" % [remain, "、".join(missing)]
+	if not missing.is_empty():
+		return "还要 0 次寻思（但还需先理解：%s）" % "、".join(missing)
+	if d.understand_rule != null and enemy.hp_ratio() > d.understand_rule.max_hp_ratio:
+		return "还要 0 次寻思（还需先压低血量）"
+	return "已可理解"

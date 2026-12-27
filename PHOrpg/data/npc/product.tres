@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NPCDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://88bln8sidqmm" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://j0jlnuoxyoni" path="res://battle/bullet_pattern.gd" id="1_pat"]
+[ext_resource type="Script" uid="uid://bi8rrycr2j6u7" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/mob_product.tres" id="3_p1"]
+
+[sub_resource type="Resource" id="Rule"]
+script = ExtResource("2_rule")
+min_understanding = 0.35
+
+[resource]
+script = ExtResource("1_def")
+id = "product"
+display_name = "连乘"
+kind = 4
+patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1")])
+max_hp = 2.0
+attack_sequence = Array[String](["move_up", "move_down", "confirm"])
+attack_beat = 0.68
+ponder_options = Array[String](["（沉默）", "你在把每一项乘到一起", "你在做加法"])
+ponder_correct = 1
+intro_lines = Array[String](["乘上去。"])
+ponder_lines = Array[String](["只要有一项为零，全盘皆零。", "你懂了。"])
+outro_lines = Array[String](["乘完了。"])
+understand_rule = SubResource("Rule")
+drop_table = Array[String](["frag_product"])
+drop_chance = 0.55
