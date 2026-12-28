@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
-min_understanding = 0.35
+min_understanding = 0.9
 
 [resource]
 script = ExtResource("1_def")
@@ -17,11 +17,12 @@ id = "matrix"
 display_name = "矩阵方块"
 kind = 3
 patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2"), ExtResource("3_p3")])
-max_hp = 3.0
+max_hp = 7.0
+ponder_step = 0.16
 attack_damage = 1.0
-attack_sequence = Array[String](["move_right", "move_down", "confirm"])
-attack_beat = 0.68
-attack_window = 0.24
+attack_sequence = Array[String](["confirm", "confirm", "confirm"])
+attack_beat = 0.56
+attack_window = 0.23
 ponder_options = Array[String](["（沉默）", "你在线性变换整个空间", "你只是堆砌数字"])
 ponder_correct = 1
 intro_lines = Array[String](["我们负责变换。"])

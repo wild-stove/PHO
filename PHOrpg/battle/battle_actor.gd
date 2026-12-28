@@ -14,6 +14,7 @@ var understanding: float = 0.0
 var ponder_count: int = 0
 var attack_count: int = 0
 var phase_index: int = 0
+var spared: bool = false
 
 func _init(def: NPCDefinition = null) -> void:
 	definition = def
@@ -28,6 +29,9 @@ func hp_ratio() -> float:
 
 func is_defeated() -> bool:
 	return hp <= 0.0
+
+func is_resolved() -> bool:
+	return is_defeated() or spared
 
 # ---------------------------------------------------------------- 行动
 
@@ -98,6 +102,11 @@ func refresh_phase() -> bool:
 
 func reset() -> void:
 	hp = max_hp()
+	understanding = 0.0
+	ponder_count = 0
+	attack_count = 0
+	phase_index = 0
+	spared = false
 	understanding = 0.0
 	ponder_count = 0
 	attack_count = 0

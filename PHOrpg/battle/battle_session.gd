@@ -22,6 +22,8 @@ enum Reason { ENEMY_DEFEATED, UNDERSTOOD, PLAYER_DEFEATED }
 enum Action { NONE, ATTACK, PONDER, RECALL, UNDERSTAND }
 
 var enemy: BattleActor
+var enemies: Array = []
+var selected_target: int = 0
 var fragments: Array = []
 ## 背包。**物品就是物品** —— 函数与碎片都在里面，靠 ⟨ItemDefinition.kind⟩ 区分用法。
 ## 为 null 时按空背包处理（不注入也能跑）。
@@ -45,8 +47,8 @@ func _effects() -> Object:
 		return player_state.get("effects")
 	return null
 
-var _own_max_hp: float = 5.0
-var _own_hp: float = 5.0
+var _own_max_hp: float = 20.0
+var _own_hp: float = 20.0
 
 ## 血量**不在这场战斗里重置** —— 它属于全局进度，战斗只是借用。
 var player_max_hp: float:
@@ -84,8 +86,17 @@ var damage_scale: float = 1.0
 
 var _invuln: float = 0.0
 
-func _init(definition: NPCDefinition = null, fragment_positions: Array = []) -> void:
-	enemy = BattleActor.new(definition)
+func _init(definition = null, fragment_positions: Array = []) -> void:
+	enemies.clear()
+	if definition is Array:
+		for d in definition:
+			if d is NPCDefinition:
+				enemies.append(BattleActor.new(d))
+	if enemies.is_empty():
+		var single := definition as NPCDefinition if definition is NPCDefinition else null
+		enemies.append(BattleActor.new(single))
+	enemy = enemies[0]
+	selected_target = 0
 	spawn_fragments(fragment_positions)
 
 # ---------------------------------------------------------------- 生命周期
@@ -96,9 +107,11 @@ func start() -> void:
 	active_fragment = null
 	end_reason = -1
 	_invuln = 0.0
+	selected_target = 0
 	# 刻意**不重置玩家血量** —— 它是全局的，见 player_state
-	if enemy != null:
-		enemy.reset()
+	for e in enemies:
+		if e != null:
+			e.reset()
 
 func finish(reason: int) -> void:
 	if not running:
@@ -214,9 +227,60 @@ func _set_frozen(v: bool) -> void:
 	frozen = v
 	frozen_changed.emit(frozen)
 
-# ---------------------------------------------------------------- 数据查询（给菜单用）
+# ---------------------------------------------------------------- 多目标查询（给菜单与战斗层用）
+
+func active_enemy_indices() -> Array[int]:
+	var out: Array[int] = []
+	for i in range(enemies.size()):
+		var e: BattleActor = enemies[i]
+		if e != null and not e.is_resolved():
+			out.append(i)
+	return out
+
+func target_actor(idx: int = -1) -> BattleActor:
+	var use_i := idx if idx >= 0 else selected_target
+	if use_i >= 0 and use_i < enemies.size():
+		return enemies[use_i]
+	return enemy
+
+func _sync_selected_target() -> void:
+	var act := active_enemy_indices()
+	if act.is_empty():
+		selected_target = 0
+		return
+	if not act.has(selected_target):
+		selected_target = act[0]
+
+func target_display_name(idx: int) -> String:
+	var e := target_actor(idx)
+	if e == null or e.definition == null:
+		return "目标"
+	var base := e.definition.display_name
+	var dup_count := 0
+	var ord_idx := 0
+	for i in range(enemies.size()):
+		var other: BattleActor = enemies[i]
+		if other != null and other.definition != null and other.definition.display_name == base:
+			dup_count += 1
+			if i == idx:
+				ord_idx = dup_count
+	return "%s #%d" % [base, ord_idx] if dup_count > 1 else base
+
+func target_menu_label(idx: int) -> String:
+	var e := target_actor(idx)
+	if e == null:
+		return ""
+	var nm := target_display_name(idx)
+	if can_understand_target(idx):
+		return "%s  [可理解]" % nm
+	var hp_pct := int(round(e.hp_ratio() * 100.0))
+	return "%s  HP %d%%" % [nm, hp_pct]
 
 func definition() -> NPCDefinition:
+	var t := target_actor()
+	return t.definition if t != null else null
+
+func primary_definition() -> NPCDefinition:
 	return enemy.definition if enemy != null else null
 
 func attack_sequence() -> Array:
@@ -236,7 +300,8 @@ func ponder_options() -> Array:
 	if d == null:
 		return []
 	if structured_ponder_ui:
-		var n := (enemy.ponder_count + 1) if enemy != null else 1
+		var t := target_actor()
+		var n := (t.ponder_count + 1) if t != null else 1
 		var ci := ponder_correct()
 		if ci == 0:
 			return ["第%d次寻思正确选项" % n, "第%d次寻思错误选项" % n]
@@ -251,41 +316,71 @@ func ponder_correct() -> int:
 		return 0 if d.ponder_correct == 0 else 1
 	return d.ponder_correct
 
-func can_understand() -> bool:
-	if enemy == null or not running:
+func can_understand_target(idx: int) -> bool:
+	if not running:
 		return false
-	return enemy.can_understand(understood)
+	var e := target_actor(idx)
+	if e == null or e.is_resolved():
+		return false
+	return e.can_understand(understood)
+
+func understandable_indices() -> Array[int]:
+	var out: Array[int] = []
+	for i in active_enemy_indices():
+		if can_understand_target(i):
+			out.append(i)
+	return out
+
+func can_understand() -> bool:
+	return not understandable_indices().is_empty()
+
+func _final_win_reason() -> int:
+	for e in enemies:
+		if e != null and e.is_defeated():
+			return Reason.ENEMY_DEFEATED
+	return Reason.UNDERSTOOD
 
 # ---------------------------------------------------------------- 四个行动
 
 ## 执行一个行动。payload 由多层窗口的**最后一层**填：
-##   ATTACK  -> {"accuracy": 0..1}
-##   PONDER  -> {"choice": int}
-##   RECALL  -> {"function": String}
+##   ATTACK     -> {"accuracy": 0..1, "target": int(可选)}
+##   PONDER     -> {"choice": int, "target": int(可选)}
+##   RECALL     -> {"item": String}
+##   UNDERSTAND -> {"target": int(可选)}
 ## 返回值是给 UI 用的摘要。
 func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 	var out := {"action": action, "line": "", "damage": 0.0, "ended": false, "reason": -1}
-	if not running or enemy == null:
+	if not running or enemies.is_empty():
 		return out
+	var tidx := int(payload.get("target", selected_target))
+	if tidx >= 0 and tidx < enemies.size():
+		selected_target = tidx
+	_sync_selected_target()
+	var act := target_actor(selected_target)
+	if act == null:
+		return out
+	out["target"] = selected_target
 
 	match action:
 		Action.ATTACK:
 			var acc: float = clampf(float(payload.get("accuracy", 1.0)), 0.0, 1.0)
 			var fx := _effects()
-			var bonus: float = float(fx.call("take_attack_bonus")) if fx != null and fx.has_method("take_attack_bonus") else 0.0
+			var item_bonus: float = float(fx.call("take_attack_bonus")) if fx != null and fx.has_method("take_attack_bonus") else 0.0
+			var lv_bonus: float = float(player_state.call("lv_attack_bonus")) if player_state != null and player_state.has_method("lv_attack_bonus") else 0.0
+			var bonus: float = item_bonus + lv_bonus
 			out["accuracy"] = acc
 			out["bonus"] = bonus
-			out["damage"] = enemy.attack(acc, bonus)
-			if enemy.is_defeated():
-				out["line"] = enemy.outro_line()
+			out["damage"] = act.attack(acc, bonus)
+			if act.is_defeated():
+				out["line"] = act.outro_line()
 		Action.PONDER:
 			var choice := int(payload.get("choice", -1))
 			var correct := choice == ponder_correct()
 			out["choice"] = choice
 			out["correct"] = correct
 			if correct:
-				enemy.ponder()
-			out["line"] = enemy_line() if structured_ponder_ui else enemy.ponder_line()
+				act.ponder()
+			out["line"] = enemy_line() if structured_ponder_ui else act.ponder_line()
 		Action.RECALL:
 			var item_id := String(payload.get("item", ""))
 			out["item"] = item_id
@@ -293,18 +388,35 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 			out["used"] = bool(res["used"])
 			out["line"] = String(res["line"])
 		Action.UNDERSTAND:
-			if can_understand():
-				out["line"] = enemy.outro_line()
-				finish(Reason.UNDERSTOOD)
-				out["ended"] = true
-				out["reason"] = Reason.UNDERSTOOD
+			# 一次「理解」同步理解场上所有已达标的目标（对标 Undertale SPARE，不再逐个浪费回合）
+			var ready := understandable_indices()
+			var spared_list: Array[int] = []
+			for ui in ready:
+				var uact := target_actor(ui)
+				if uact != null:
+					uact.spared = true
+					spared_list.append(ui)
+					out["line"] = uact.outro_line()
+			out["spared_indices"] = spared_list
 		_:
 			pass
 
-	if running and enemy.is_defeated():
-		finish(Reason.ENEMY_DEFEATED)
+	# 战斗内分回合回血：每次完成行动（含刚用完级数碎片的当回合）结算 1 回合回复
+	if running and action != Action.NONE and not active_enemy_indices().is_empty():
+		var fx_heal := _effects()
+		if fx_heal != null and fx_heal.has_method("tick_battle_turn") and bool(fx_heal.get("in_battle")):
+			var heal_target: Object = player_state if player_state != null else self
+			var healed := float(fx_heal.call("tick_battle_turn", heal_target))
+			if healed > 0.0:
+				out["healed"] = healed
+
+	if running and active_enemy_indices().is_empty():
+		var fin := _final_win_reason()
+		finish(fin)
 		out["ended"] = true
-		out["reason"] = Reason.ENEMY_DEFEATED
+		out["reason"] = fin
+	else:
+		_sync_selected_target()
 
 	close_menu()
 	return out
@@ -394,31 +506,37 @@ func hit_test(player_pos: Vector2, half_extent: Vector2, particles: Array) -> fl
 func status_rows() -> Array:
 	var rows: Array = []
 	rows.append({"name": "你", "ratio": player_hp / maxf(player_max_hp, 0.001), "is_player": true})
-	if enemy != null and enemy.definition != null:
-		rows.append({"name": enemy.definition.display_name, "ratio": enemy.hp_ratio(), "is_player": false})
+	for i in range(enemies.size()):
+		var e: BattleActor = enemies[i]
+		if e != null and e.definition != null and not e.is_resolved():
+			rows.append({"name": target_display_name(i), "ratio": e.hp_ratio(), "is_player": false})
 	return rows
 
 func enemy_line() -> String:
-	if enemy == null:
+	var t := target_actor()
+	if t == null:
 		return ""
 	if structured_ponder_ui:
 		return _structured_enemy_line()
-	if enemy.is_defeated():
-		return enemy.outro_line()
-	if enemy.ponder_count > 0:
-		return enemy.ponder_line()
-	return enemy.intro_line()
+	if t.is_defeated():
+		return t.outro_line()
+	if t.ponder_count > 0:
+		return t.ponder_line()
+	return t.intro_line()
 
 func _structured_enemy_line() -> String:
+	var t := target_actor()
 	var d := definition()
-	if d == null:
+	if t == null or d == null:
 		return ""
-	if enemy.is_defeated():
+	if t.is_defeated():
 		return "已击败"
-	if can_understand():
+	if t.spared:
+		return "已理解"
+	if can_understand_target(selected_target):
 		return "已可理解"
 	var needed := d.ponders_needed()
-	var remain := maxi(needed - enemy.ponder_count, 0)
+	var remain := maxi(needed - t.ponder_count, 0)
 	var missing: Array[String] = []
 	if d.understand_rule != null:
 		for req in d.understand_rule.required_understood:
@@ -430,6 +548,6 @@ func _structured_enemy_line() -> String:
 		return "还要 %d 次寻思（还需先理解：%s）" % [remain, "、".join(missing)]
 	if not missing.is_empty():
 		return "还要 0 次寻思（但还需先理解：%s）" % "、".join(missing)
-	if d.understand_rule != null and enemy.hp_ratio() > d.understand_rule.max_hp_ratio:
+	if d.understand_rule != null and t.hp_ratio() > d.understand_rule.max_hp_ratio:
 		return "还要 0 次寻思（还需先压低血量）"
 	return "已可理解"

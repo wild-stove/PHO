@@ -235,12 +235,11 @@ func step_battle(delta: float, arena: Rect2, avatar_pos: Vector2, p_index: int) 
 			position = position.lerp(Vector2(tx, ty), clampf(delta * 3.8, 0.0, 1.0))
 
 		"epsdelta":
-			# ε 与 δ 物理分离到玩家左右两侧，交替上下包夹
+			# ε 与 δ 分列左右两侧做对称反相正弦巡航（不再实时黏死玩家 Y 轴），形成可阅读的邻域走廊
 			position = position.lerp(c + Vector2(0.0, -15.0), clampf(delta * 3.5, 0.0, 1.0))
-			var eps_y := clampf(avatar_pos.y - position.y + sin(_time * 2.2) * 35.0, -145.0, 145.0)
-			var del_y := clampf(avatar_pos.y - position.y - sin(_time * 2.2) * 35.0, -145.0, 145.0)
-			_sub_a_offset = _sub_a_offset.lerp(Vector2(-315.0, eps_y), clampf(delta * 4.5, 0.0, 1.0))
-			_sub_b_offset = _sub_b_offset.lerp(Vector2(315.0, del_y), clampf(delta * 4.5, 0.0, 1.0))
+			var wave_y := sin(_time * 1.05) * 135.0
+			_sub_a_offset = _sub_a_offset.lerp(Vector2(-325.0, wave_y), clampf(delta * 3.2, 0.0, 1.0))
+			_sub_b_offset = _sub_b_offset.lerp(Vector2(325.0, -wave_y), clampf(delta * 3.2, 0.0, 1.0))
 
 		"contour":
 			# ∮ 亲自沿着大椭圆闭合路径 C 巡航，身后留下发光路径
@@ -352,9 +351,17 @@ func emitter_aim_direction(emitter_index: int) -> Vector2:
 			if emitter_index == 1:
 				return dir
 		"epsdelta":
-			return dir
+			# ε(0) 负责水平推进的清晰邻域主走廊（不瞄准）；δ(1) 负责低频异色精准探针
+			if emitter_index == 1:
+				return dir
 		"diff", "series":
 			return dir
+		"remainder":
+			if emitter_index == 0:
+				return dir
+		"product":
+			# 4 臂十字弹随时间旋转扫场，彻底消除永久安全死角
+			return Vector2.from_angle(_time * 0.95)
 	return Vector2.ZERO
 
 ## 返回 NPC 活跃实体碰撞核（让玩家不能无脑穿模站桩；lim 永远差一点碰到所以不给接触伤害）
@@ -429,11 +436,11 @@ func spawn_fragment(next_index: int, arena: Rect2, avatar_pos: Vector2, p_index:
 
 	match npc_id:
 		"int_face":
-			# 随 ∫ 弧墙向左推出并减速悬停在战场中段，迎浪切入即可拾取
-			f.pos = _clamp_arena(base + Vector2(-28.0, sign_alt * 32.0), arena)
+			# 随 ∫ 弧墙向左推出并减速悬停在战场中左段（行程 ~440px，覆盖全场而不是卡在右半边）
+			f.pos = _clamp_arena(base + Vector2(-28.0, sign_alt * 36.0), arena)
 			f.mode = ActionFragment.Mode.SLIDE_DAMPED
-			f.vel = Vector2(-270.0, sign_alt * 45.0)
-			f.drag = 1.25
+			f.vel = Vector2(-420.0, sign_alt * 55.0)
+			f.drag = 0.95
 
 		"partial":
 			# 从 ∂ 突进的相反侧安全尾迹弹出，鼓励玩家绕背抓切口

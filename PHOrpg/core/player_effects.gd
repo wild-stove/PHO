@@ -5,11 +5,15 @@ extends RefCounted
 ## **刻意不进存档** —— 缓冲是「这一趟」的东西。读档回到半血却带着几分钟前的加速，反而怪。
 ## 装备的持续效果也不在这里：那些直接查「已装备」（⟨Inventory.equipped⟩）。
 
-## 分次回血（级数碎片）
+## 分次回血（级数碎片）：
+##   - 战斗外 (in_battle == false)：每隔 heal_interval 秒自动结算 1 次
+##   - 战斗内 (in_battle == true) ：改为按回合结算，每执行一次战斗行动结算 1 次（使用当回合立即结算第 1 次）
+##   - 战后未用完的次数自动无缝衔接回战斗外定时结算，不浪费任何回血
 var heal_per_tick: float = 0.0
 var heal_ticks_left: int = 0
 var heal_interval: float = 1.0
 var _heal_timer: float = 0.0
+var in_battle: bool = false
 
 ## 限时加速（微分碎片），存的是**倍率增量**（0.5 = +50%）
 var speed_bonus: float = 0.0
@@ -45,7 +49,8 @@ func apply(effect: int, amount: float, duration: float, target: Object) -> Strin
 			heal_ticks_left += ticks
 			heal_per_tick += amount * mul
 			_heal_timer = 0.0
-			return "分 %d 次共回复 %d 点" % [ticks, int(round(amount * mul * float(ticks)))]
+			var mode_str := "回合" if in_battle else "次"
+			return "分 %d %s共回复 %.0f 点" % [ticks, mode_str, amount * mul * float(ticks)]
 		ItemDefinition.Effect.SPEED_UP:
 			speed_time_left = maxf(speed_time_left, duration)
 			speed_bonus += amount * mul
@@ -66,16 +71,29 @@ func tick(delta: float, target: Object) -> void:
 		speed_time_left = maxf(speed_time_left - delta, 0.0)
 		if speed_time_left <= 0.0:
 			speed_bonus = 0.0
-	if heal_ticks_left > 0:
+	if heal_ticks_left > 0 and not in_battle:
 		_heal_timer += delta
 		while _heal_timer >= heal_interval and heal_ticks_left > 0:
 			_heal_timer -= heal_interval
-			heal_ticks_left -= 1
-			if target != null and target.has_method("heal"):
-				target.call("heal", heal_per_tick)
-			if heal_ticks_left <= 0:
-				heal_per_tick = 0.0
-				_heal_timer = 0.0
+			_consume_heal_tick(target)
+
+## 战斗内每完成一次行动结算 1 回合回血。返回本次实际回复量。
+func tick_battle_turn(target: Object) -> float:
+	if heal_ticks_left <= 0:
+		return 0.0
+	return _consume_heal_tick(target)
+
+func _consume_heal_tick(target: Object) -> float:
+	if heal_ticks_left <= 0:
+		return 0.0
+	var amt := heal_per_tick
+	heal_ticks_left -= 1
+	if target != null and target.has_method("heal"):
+		target.call("heal", amt)
+	if heal_ticks_left <= 0:
+		heal_per_tick = 0.0
+		_heal_timer = 0.0
+	return amt
 
 # ---------------------------------------------------------------- 一次性取用
 
@@ -103,7 +121,8 @@ func clear() -> void:
 func lines() -> Array:
 	var out: Array = []
 	if heal_ticks_left > 0:
-		out.append("回复中：还剩 %d 次（每次 %d）" % [heal_ticks_left, int(round(heal_per_tick))])
+		var unit := "回合" if in_battle else "次"
+		out.append("回复中：还剩 %d %s（每次 %.1f）" % [heal_ticks_left, unit, heal_per_tick])
 	if speed_time_left > 0.0:
 		out.append("加速中：+%d%%，剩 %.1f 秒" % [int(round(speed_bonus * 100.0)), speed_time_left])
 	if proximity_haste > 0.0:

@@ -39,11 +39,28 @@ var last_spawn: String = ""
 var last_pos: Vector2 = Vector2.ZERO
 var has_last_pos: bool = false
 
-## 玩家血量 —— **全局且入档**。
-## 战斗之间延续，存档点负责把它回满（Lv1-修正：存档点「只用来解决战斗密集时的玩家状态问题」——
-## 没有全局血量，就没有「状态」可言）。
-var player_max_hp: float = 5.0
-var player_hp: float = 5.0
+## 玩家血量与等级 —— **全局且入档**。
+## 参考 Undertale：仅「暴算」击杀获得经验并提升 LV（主要提升血量上限 + 微幅暴算伤害）；
+## 走「理解」路线不涨 LV，但额外获得「机构卷」以商店碎片续航。
+## 面向 8 章长线拉平：第 0 章全暴算打完约停在 LV 2~3（24~28 HP），避免开局数值膨胀。
+const LV_THRESHOLDS := [0, 120, 300, 560, 900, 1320, 1820, 2400]
+const LV_OVERFLOW_STEP := 650
+const LV_HP_STEP := 4.0
+const LV_ATK_STEP := 0.05
+
+## 区域随机小怪击杀上限（参考 Undertale「但谁也没有来」：防止玩家在同一章节无限刷小怪变强）
+const ZONE_KILL_CAPS := {
+	"lv0": 8,
+}
+
+var player_max_hp: float = 20.0
+var player_hp: float = 20.0
+var player_lv: int = 1
+var player_exp: int = 0
+## 货币「机构卷」（PHO/物品/0.md 第六节）：战斗掉落、理解额外 +1，在商店购买碎片
+var coupons: int = 0
+## 各章节/区域的随机小怪暴算击杀计数（zone_key -> int），入档持久化
+var zone_kills: Dictionary = {}
 
 ## 最近一次存 / 读的槽位；-1 = 还没选过
 var current_slot: int = -1
@@ -64,8 +81,13 @@ func reset_run() -> void:
 	last_spawn = ""
 	last_pos = Vector2.ZERO
 	has_last_pos = false
-	player_max_hp = 5.0
+	player_max_hp = 20.0
 	player_hp = player_max_hp
+	player_lv = 1
+	player_exp = 0
+	coupons = 0
+	zone_kills.clear()
+	effects.clear()
 	understanding = 0.0
 	current_slot = -1
 	battles_done.clear()
@@ -205,6 +227,10 @@ func to_dict() -> Dictionary:
 		"has_last_pos": has_last_pos,
 		"player_hp": player_hp,
 		"player_max_hp": player_max_hp,
+		"player_lv": player_lv,
+		"player_exp": player_exp,
+		"coupons": coupons,
+		"zone_kills": zone_kills.duplicate(true),
 	}
 
 func apply_dict(d: Dictionary) -> void:
@@ -221,8 +247,12 @@ func apply_dict(d: Dictionary) -> void:
 	last_spawn = String(d.get("last_spawn", ""))
 	last_pos = d.get("last_pos", Vector2.ZERO)
 	has_last_pos = bool(d.get("has_last_pos", false))
-	player_max_hp = float(d.get("player_max_hp", 5.0))
+	player_max_hp = float(d.get("player_max_hp", 20.0))
 	player_hp = float(d.get("player_hp", player_max_hp))
+	player_lv = maxi(int(d.get("player_lv", 1)), 1)
+	player_exp = maxi(int(d.get("player_exp", 0)), 0)
+	coupons = int(d.get("coupons", 0))
+	zone_kills = (d.get("zone_kills", {}) as Dictionary).duplicate(true)
 
 # ------------------------------------------------ 玩家状态
 
@@ -238,6 +268,77 @@ func heal(amount: float) -> float:
 
 func is_player_down() -> bool:
 	return player_hp <= 0.0
+
+func add_coupons(n: int) -> int:
+	if n > 0:
+		coupons += n
+	return coupons
+
+func spend_coupons(n: int) -> bool:
+	if n <= 0 or coupons < n:
+		return false
+	coupons -= n
+	return true
+
+## 仅在「暴算」击杀后获得经验；升级时提高血量上限并回复新增血量，同时提高暴算基础伤害。
+func gain_exp(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	player_exp += amount
+	var target_lv := _level_for_exp(player_exp)
+	var gained := maxi(target_lv - player_lv, 0)
+	if gained > 0:
+		player_lv = target_lv
+		player_max_hp += float(gained) * LV_HP_STEP
+		player_hp = minf(player_hp + float(gained) * LV_HP_STEP, player_max_hp)
+	return gained
+
+func _level_for_exp(xp: int) -> int:
+	var lv := 1
+	for i in range(1, LV_THRESHOLDS.size()):
+		if xp >= int(LV_THRESHOLDS[i]):
+			lv = i + 1
+	var top := int(LV_THRESHOLDS[LV_THRESHOLDS.size() - 1])
+	if xp > top:
+		lv = LV_THRESHOLDS.size() + int((xp - top) / LV_OVERFLOW_STEP)
+	return lv
+
+func exp_to_next_level() -> int:
+	var next_req := 0
+	if player_lv < LV_THRESHOLDS.size():
+		next_req = int(LV_THRESHOLDS[player_lv])
+	else:
+		next_req = int(LV_THRESHOLDS[LV_THRESHOLDS.size() - 1]) + (player_lv - LV_THRESHOLDS.size() + 1) * LV_OVERFLOW_STEP
+	return maxi(next_req - player_exp, 0)
+
+func lv_attack_bonus() -> float:
+	return float(maxi(player_lv - 1, 0)) * LV_ATK_STEP
+
+# ------------------------------------------------ 区域刷怪上限（防无限刷级）
+
+static func zone_key_for_map(map_id: String) -> String:
+	if map_id == "":
+		return "lv0"
+	var parts := map_id.split("_")
+	return parts[0] if not parts.is_empty() and parts[0] != "" else "lv0"
+
+func zone_kill_cap(zone_key: String) -> int:
+	return int(ZONE_KILL_CAPS.get(zone_key, 8))
+
+func zone_kill_count(zone_key: String) -> int:
+	return int(zone_kills.get(zone_key, 0))
+
+func record_zone_kill(zone_key: String) -> int:
+	var k := zone_key if zone_key != "" else "lv0"
+	var v := zone_kill_count(k) + 1
+	zone_kills[k] = v
+	return v
+
+func zone_remaining_kills(zone_key: String) -> int:
+	return maxi(zone_kill_cap(zone_key) - zone_kill_count(zone_key), 0)
+
+func is_zone_exhausted(zone_key: String) -> bool:
+	return zone_kill_count(zone_key) >= zone_kill_cap(zone_key)
 
 # ------------------------------------------------ 槽位
 

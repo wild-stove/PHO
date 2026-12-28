@@ -113,9 +113,11 @@ func _draw_overlay() -> void:
 			_overlay.draw_circle(f.pos, f.radius, Color(c.r, c.g, c.b, 0.24))
 			_overlay.draw_arc(f.pos, f.radius, 0.0, TAU, 24, Color(c.r, c.g, c.b, 0.36), 1.4)
 			_overlay.draw_arc(f.pos, f.radius, -PI * 0.5, -PI * 0.5 + TAU * lr, 24, c, 2.6)
-			var off := Vector2(-6.0, 7.0)
-			_overlay.draw_char_outline(fnt, f.pos + off, f.ch, 22, 3, Color(c.r, c.g, c.b, 0.92))
-			_overlay.draw_char(fnt, f.pos + off, f.ch, 22, c.lerp(Color.WHITE, 0.7))
+			var fs := maxi(int(round(22.0 * (f.radius / 14.0))), 16)
+			var glyph_size := fnt.get_char_size(f.ch.unicode_at(0), fs)
+			var off := Vector2(-glyph_size.x * 0.5, glyph_size.y * 0.34)
+			_overlay.draw_char_outline(fnt, f.pos + off, f.ch, fs, 3, Color(c.r, c.g, c.b, 0.92))
+			_overlay.draw_char(fnt, f.pos + off, f.ch, fs, c.lerp(Color.WHITE, 0.7))
 
 	# 4) 菜单关闭后的恢复缓冲环（参考《三角符文》行动结算 -> 聚焦恢复预告）
 	if _resume_ratio > 0.001:

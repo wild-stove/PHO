@@ -23,3 +23,4 @@ desktop.ini
 
 # ---- 批处理导入临时文件 ----
 PHOrpg/tools/ref/near_import.json
+PHOrpg/.battle_timing.log

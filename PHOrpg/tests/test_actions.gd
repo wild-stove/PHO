@@ -117,26 +117,48 @@ func test_root_attack_resolves_directly_without_sequence() -> void:
 func test_attack_timing_scores() -> void:
 	var m := _menu(_session())
 	m.set_page(WindowsMenu.Page.ATTACK)
-	m.advance_beat(0.75 * WindowsMenu.IDEAL)
+	# 第 1 根标尺在 LEAD_IN 时到达靶线 L
+	m.advance_beat(WindowsMenu.LEAD_IN)
 	var s1 := m.feed_attack_key("confirm")
-	assert_true(absf(s1 - 1.0) < 0.03, "正好打到理想点应接近满分")
-	m.advance_beat(0.75 * WindowsMenu.IDEAL)
-	var s2 := m.feed_attack_key("move_up")
-	assert_true(s2 > 0.9)
+	assert_true(absf(s1 - 1.0) < 0.001, "靶线 L 精确命中应得满分 1.0")
+	# 第 2 根标尺在 LEAD_IN + beat 时到达靶线 L
+	m.advance_beat(0.75)
+	var s2 := m.feed_attack_key("confirm")
+	assert_true(s2 > 0.95, "第二根标尺精准命中应接近满分")
 	assert_true(m.is_attack_done())
-	assert_true(m.attack_accuracy() > 0.9)
+	assert_true(m.attack_accuracy() > 0.95)
 
-func test_attack_wrong_key_scores_zero() -> void:
+func test_attack_non_confirm_or_too_early_ignored() -> void:
 	var m := _menu(_session())
 	m.set_page(WindowsMenu.Page.ATTACK)
-	m.advance_beat(0.75 * WindowsMenu.IDEAL)
-	assert_true(absf(m.feed_attack_key("move_up")) < 0.001, "按错键应 0 分")
+	# 开局距离靶线过远时误触确认键应忽略（返回 -1，不白扣分）
+	assert_true(m.feed_attack_key("confirm") < 0.0, "离靶线过远时的误触应忽略")
+	assert_eq(m.attack_step(), 0, "忽略误触不应消耗段数")
+	# 非确认键不应触发判定（单键方案）
+	m.advance_beat(WindowsMenu.LEAD_IN)
+	assert_true(m.feed_attack_key("move_up") < 0.0, "单键方案下方向键不参与暴算判定")
+	assert_eq(m.attack_step(), 0)
 
 func test_attack_missed_beat_scores_zero() -> void:
 	var m := _menu(_session())
 	m.set_page(WindowsMenu.Page.ATTACK)
-	m.advance_beat(0.75 * 1.3)
+	# 跳过第一根标尺的判定窗（LEAD_IN + window * 1.15 以上）
+	m.advance_beat(WindowsMenu.LEAD_IN + 0.25 * 1.3)
+	assert_eq(m.attack_step(), 1, "第一根标尺滑过判定窗后应自动记漏拍")
 	assert_true(absf(m.attack_accuracy()) < 0.001, "漏拍应 0 分")
+
+func test_attack_gradient_tiers() -> void:
+	var m := _menu(_session())
+	m.set_page(WindowsMenu.Page.ATTACK)
+	# 偏离 0.14s（在 GOOD 绿区 win*0.30..win*0.85 内）
+	m.advance_beat(WindowsMenu.LEAD_IN - 0.14)
+	var s_good := m.feed_attack_key("confirm")
+	assert_true(s_good >= 0.65 and s_good <= 0.95, "绿区收敛应给 0.65~0.95 梯度分，实得 %s" % s_good)
+	# 第二根偏离 0.28s（在 GRAZE 外围区 win*0.85..win*1.45 内）
+	m.advance_beat(0.75 + 0.14 - 0.28)
+	var s_graze := m.feed_attack_key("confirm")
+	assert_true(s_graze >= 0.30 and s_graze <= 0.56, "外围近似应给 0.30~0.55 梯度分，实得 %s" % s_graze)
+	assert_true(m.is_attack_done())
 
 func test_ponder_page_lists_options_and_resolves() -> void:
 	var m := _menu(_session())
@@ -298,3 +320,69 @@ func test_menu_opens_at_three_times_scale() -> void:
 	assert_true(absf(m.scale.x - WindowsMenu.OPEN_SCALE) < 0.001, "拾取碎片时窗口应放大三倍")
 	assert_true(absf(m.scale.y - WindowsMenu.OPEN_SCALE) < 0.001)
 	assert_true(absf(WindowsMenu.OPEN_SCALE - 3.0) < 0.001)
+
+func test_multi_enemy_target_selection_and_separate_resolution() -> void:
+	var d1 := _def()
+	d1.id = "series"
+	d1.display_name = "级数"
+	var d2 := _def()
+	d2.id = "diff"
+	d2.display_name = "微分"
+	var s := BattleSession.new([d1, d2], [Vector2(50.0, 0.0)])
+	s.start()
+	assert_eq(s.active_enemy_indices().size(), 2)
+	assert_eq(s.status_rows().size(), 3, "状态栏应显示 玩家 + 2 个小怪")
+
+	var m := _menu(s)
+	m.cursor = WindowsMenu.IDX_PONDER
+	m.confirm_current()
+	assert_eq(m.page, WindowsMenu.Page.TARGET, "多敌人时选择寻思应先进入目标选择页")
+	assert_eq(m.row_count(), 3, "2 个目标 + 1 行返回")
+
+	# 选中第 2 只小怪（微分）进入寻思选项
+	m.cursor = 1
+	m.confirm_current()
+	assert_eq(m.page, WindowsMenu.Page.PONDER)
+	assert_eq(s.selected_target, 1)
+
+	# 仅理解第 2 只小怪：战斗不应结束，第 1 只仍在场
+	s.perform(BattleSession.Action.PONDER, {"choice": 1, "target": 1})
+	assert_true(s.can_understand_target(1))
+	assert_false(s.can_understand_target(0))
+	var u1 := s.perform(BattleSession.Action.UNDERSTAND, {"target": 1})
+	assert_false(bool(u1["ended"]), "只理解其中一只小怪，战斗应继续")
+	assert_eq(s.active_enemy_indices().size(), 1)
+
+	# 只剩 1 只小怪时，选暴算应直接跳过选目标页进入小游戏
+	m.open(s)
+	m.cursor = WindowsMenu.IDX_ATTACK
+	m.confirm_current()
+	assert_eq(m.page, WindowsMenu.Page.ATTACK, "只剩 1 个敌人时跳过选目标页")
+
+	# 暴算击败最后 1 只小怪 -> 战斗结束
+	var a0 := s.perform(BattleSession.Action.ATTACK, {"accuracy": 1.0, "target": 0})
+	assert_true(bool(a0["ended"]))
+	assert_eq(int(a0["reason"]), BattleSession.Reason.ENEMY_DEFEATED)
+
+func test_understand_spares_all_ready_targets_at_once() -> void:
+	var d1 := _def()
+	d1.id = "series"
+	d1.display_name = "级数"
+	var d2 := _def()
+	d2.id = "diff"
+	d2.display_name = "微分"
+	var s := BattleSession.new([d1, d2], [Vector2(50.0, 0.0)])
+	s.start()
+	s.perform(BattleSession.Action.PONDER, {"choice": 1, "target": 0})
+	s.perform(BattleSession.Action.PONDER, {"choice": 1, "target": 1})
+	assert_eq(s.understandable_indices().size(), 2)
+	var m := _menu(s)
+	var got: Array = []
+	m.action_resolved.connect(func(a, p): got.append([a, p]))
+	m.cursor = WindowsMenu.IDX_UNDERSTAND
+	m.confirm_current()
+	assert_eq(got.size(), 1, "理解应直接生效，不进选目标子页")
+	assert_eq(int(got[0][0]), BattleSession.Action.UNDERSTAND)
+	var u := s.perform(BattleSession.Action.UNDERSTAND, {})
+	assert_true(bool(u["ended"]), "一次理解应同时理解所有已达标目标并结束战斗")
+	assert_eq(int(u["reason"]), BattleSession.Reason.UNDERSTOOD)

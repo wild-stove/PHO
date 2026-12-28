@@ -119,6 +119,10 @@ func _process(delta: float) -> void:
 	var cfg := _zone_cfg(map_id)
 	if cfg.is_empty():
 		return
+	# 参考 Undertale「但谁也没有来」：该章节随机小怪击杀数达上限后停止遇敌，杜绝无限刷级
+	var zkey := Progress.zone_key_for_map(map_id)
+	if Progress.is_zone_exhausted(zkey):
+		return
 
 	if _cooldown > 0.0:
 		_cooldown = maxf(_cooldown - delta, 0.0)
@@ -175,8 +179,17 @@ func _pick_mob() -> NPCDefinition:
 	return chosen
 
 func _trigger_random_mob(cfg: Dictionary) -> void:
-	var mob := _pick_mob()
+	var map_id := _current_map_id()
+	# 低层区域 2 只小怪同刷，中高层区域 2~3 只小怪同刷（形成真正威胁与目标选择决策）
+	var is_upper := map_id in ["lv0_trunk_mid", "lv0_mid", "lv0_twig_grad", "lv0_trunk_high", "lv0_twig_contour", "lv0_upper"]
+	var count := 3 if (is_upper and _rng.randf() < 0.45) else 2
+	var group: Array[NPCDefinition] = []
+	for _i in range(count):
+		group.append(_pick_mob())
 	_dist_acc = 0.0
 	_cooldown = float(cfg.get("cooldown", 12.0))
 	_roll_threshold(cfg)
-	battle_layer.start_battle(mob)
+	if battle_layer.has_method("start_group_battle"):
+		battle_layer.start_group_battle(group)
+	else:
+		battle_layer.start_battle(group[0])

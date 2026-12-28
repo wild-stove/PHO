@@ -205,7 +205,7 @@ func test_hit_test_damages_and_consumes_bullet() -> void:
 	var p = made[1]
 	var dmg := s.hit_test(Vector2.ZERO, Vector2(7.0, 18.0), f.particles())
 	assert_true(absf(dmg - 2.0) < 0.001, "命中应结算 2 点伤害")
-	assert_true(absf(s.player_hp - 3.0) < 0.001, "玩家血量应扣 2")
+	assert_true(absf(s.player_hp - (s.player_max_hp - 2.0)) < 0.001, "玩家血量应扣 2")
 	assert_false(p.alive, "命中的弹幕应被消耗")
 	assert_true(s.is_invulnerable())
 
@@ -217,7 +217,7 @@ func test_invuln_blocks_second_hit_then_recovers() -> void:
 	var b := _bullet_at(Vector2.ZERO, 2.0)
 	var dmg := s.hit_test(Vector2.ZERO, Vector2(7.0, 18.0), (b[0] as GlyphField).particles())
 	assert_true(absf(dmg) < 0.001, "无敌帧内不再受伤")
-	assert_true(absf(s.player_hp - 3.0) < 0.001, "血量不再变化")
+	assert_true(absf(s.player_hp - (s.player_max_hp - 2.0)) < 0.001, "血量不再变化")
 	s.tick(s.invuln_time + 0.01)
 	var c := _bullet_at(Vector2.ZERO, 1.0)
 	var dmg2 := s.hit_test(Vector2.ZERO, Vector2(7.0, 18.0), (c[0] as GlyphField).particles())

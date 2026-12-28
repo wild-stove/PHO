@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
-min_understanding = 0.55
+min_understanding = 0.95
 required_understood = Array[String](["lim"])
 
 [resource]
@@ -17,11 +17,12 @@ id = "epsdelta"
 display_name = "ε-δ对"
 kind = 3
 patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2")])
-max_hp = 4.0
+max_hp = 8.0
+ponder_step = 0.14
 attack_damage = 1.0
-attack_sequence = Array[String](["move_left", "move_right", "move_left", "move_right"])
-attack_beat = 0.62
-attack_window = 0.23
+attack_sequence = Array[String](["confirm", "confirm", "confirm"])
+attack_beat = 0.50
+attack_window = 0.22
 ponder_options = Array[String](["（沉默）", "无论给定多小的ε，总能找到对应的δ", "ε和δ必须相等"])
 ponder_correct = 1
 intro_lines = Array[String](["你永远可以找到一个δ……"])

@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
-min_understanding = 0.5
+min_understanding = 0.9
 
 [resource]
 script = ExtResource("1_def")
@@ -17,10 +17,11 @@ id = "lim"
 display_name = "lim"
 kind = 1
 patterns = Array[ExtResource("1_axnfx")]([ExtResource("3_p1"), ExtResource("4_p2")])
-max_hp = 3.0
-attack_sequence = Array[String](["confirm", "move_left", "confirm", "move_right"])
-attack_beat = 0.7
-attack_window = 0.25
+max_hp = 7.0
+ponder_step = 0.16
+attack_sequence = Array[String](["confirm", "confirm", "confirm"])
+attack_beat = 0.58
+attack_window = 0.23
 ponder_options = Array[String](["（沉默）", "你永远差最后一步", "你已经撞上我了"])
 ponder_correct = 1
 intro_lines = Array[String](["你追不上我。"])

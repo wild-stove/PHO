@@ -26,6 +26,8 @@
 [ext_resource type="Script" path="res://overworld/sky_backdrop.gd" id="24_skybg"]
 [ext_resource type="Script" path="res://glyph/npc_visual.gd" id="25_npcv"]
 [ext_resource type="Script" path="res://overworld/random_encounter.gd" id="26_randenc"]
+[ext_resource type="Script" path="res://ui/shop_window.gd" id="27_shopwin"]
+[ext_resource type="Script" path="res://ui/shop_ui.gd" id="28_shopui"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -121,6 +123,14 @@ mode = 1
 
 [node name="SaveUI" type="Node" parent="UILayer" unique_id=1698835654]
 script = ExtResource("16_dp3eg")
+
+[node name="ShopWindow" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("27_shopwin")
+
+[node name="ShopUI" type="Node" parent="UILayer"]
+script = ExtResource("28_shopui")
 
 [node name="ConfirmDialog" type="Control" parent="UILayer" unique_id=343651179]
 layout_mode = 3

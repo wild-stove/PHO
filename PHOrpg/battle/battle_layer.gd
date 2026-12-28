@@ -25,6 +25,17 @@ const DIM_MENU := 0.90
 const DIM_TINT := Color(0.022, 0.024, 0.062, 1.0)
 ## 菜单选完行动后，恢复弹幕前的缓冲预告时长（秒）：让玩家看清受击/台词与场上弹幕再开动
 const RESUME_GRACE := 0.85
+## 每次「寻思」选对后对弹幕发射间隔的放宽幅度（无上限：1.0 + 0.30 * ponder_count）
+const PONDER_INTERVAL_STEP := 0.30
+## 每次「寻思」选对后对 # 碎片拾取半径的放大比例（无上限）
+const PONDER_FRAG_RADIUS_STEP := 0.12
+## 行动结算清空残留 # 后的硬底线波次冷却（秒）：杜绝亚秒级连弹菜单
+const MIN_WAVE_COOLDOWN := 2.0
+
+## 全范围难度平衡旋钮（默认中性 0 / 1.0 / 1.0，不无条件白给；需要全局调难度时再调整）
+@export var fragment_count_bonus: int = 0
+@export var fragment_radius_scale: float = 1.0
+@export var fragment_interval_scale: float = 1.0
 
 @export var arena_view: ArenaView
 ## 场景里预置的弹幕场与发射器 —— 单样式（老做法）或 patterns[0] 复用它们
@@ -62,7 +73,19 @@ var _last_phase_index: int = -1
 var _resume_grace: float = 0.0
 var _frag_timer: float = 0.0
 var _frag_empty_time: float = 0.0
+var _frag_wave_cd: float = 0.0
 var _frag_seq: int = 0
+var _formations := FormationChoreographer.new()
+var _formation_field: GlyphField = null
+var _use_formations: bool = false
+var _formation_phase: bool = true
+var _turn_index: int = 0
+var _extra_visuals: Array = []
+var _battle_dodge_time: float = 0.0
+var _battle_wall_start_ms: int = 0
+var _turn_dodge_time: float = 0.0
+var _turn_first_frag_at: float = -1.0
+var _turn_expected_cd: float = 0.0
 
 func _ready() -> void:
 	_resolve_refs()
@@ -136,20 +159,33 @@ func particle_count() -> int:
 # ---------------------------------------------------------------- 开打
 
 func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> bool:
-	if active or definition == null:
+	if definition == null:
+		return false
+	return start_group_battle([definition], fragment_positions)
+
+## 支持 1~3 名敌人同场战斗（多只小怪一起刷、分别理解/暴算，单敌人调用完全兼容）
+func start_group_battle(definitions: Array, fragment_positions: Array = []) -> bool:
+	var valid_defs: Array[NPCDefinition] = []
+	for d in definitions:
+		if d is NPCDefinition:
+			valid_defs.append(d)
+	if active or valid_defs.is_empty():
 		return false
 	_resolve_refs()
 
-	var has_custom_spots := not fragment_positions.is_empty()
-	var spots := fragment_positions if has_custom_spots else []
+	var primary_def: NPCDefinition = valid_defs[0]
+	var use_managed := (npc_visual != null)
+	# 标准战斗由 NpcVisual 按各 BOSS 弹幕与阶段动态发射 #，开局不直接塞入 BattleTrigger 的静态点位，
+	# 否则第 1 回合会在 t=0 立刻出现 #，绕过首回合发射延迟；无 npc_visual 时（纯无头单测）保留静态点位。
+	var spots := [] if use_managed else fragment_positions
 
-	session = BattleSession.new(definition, spots)
-	# 标准战斗由 NpcVisual 按各 BOSS 弹幕与阶段动态发射 #；若极端情况下无 npc_visual 则自动退回内置刷点
-	session.managed_fragments = (npc_visual != null)
+	session = BattleSession.new(valid_defs if valid_defs.size() > 1 else primary_def, spots)
+	session.managed_fragments = use_managed
 	# 完成文案结构前，所有战斗统一显示「还要 N 次寻思」台词与「第 n 次寻思正确/错误选项」
 	session.structured_ponder_ui = true
 	# 玩家血量的真源在 Progress —— 于是血量全局化、入档、跨战斗延续
 	session.player_state = Progress
+	Progress.effects.in_battle = true
 	# 必须把全局进度喂进来 —— 否则 can_understand() 看不到前置单位，
 	# 「i 需要先理解 lim」这类前置永远不会解锁。
 	session.inventory = Progress.inventory
@@ -164,25 +200,35 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	_resume_grace = 0.0
 	_frag_timer = 0.0
 	_frag_empty_time = 0.0
+	_frag_wave_cd = _fragment_wave_cooldown()
 	_frag_seq = 0
+	_battle_dodge_time = 0.0
+	_battle_wall_start_ms = Time.get_ticks_msec()
+	_turn_dodge_time = 0.0
+	_turn_first_frag_at = -1.0
+	_turn_expected_cd = _frag_wave_cd
 	_last_phase_index = session.enemy.phase_index if session.enemy != null else -1
 	_push_afterimages()
 
-	_build_arena_emitters(definition)
+	_build_group_visuals(valid_defs)
+	_build_group_emitters(valid_defs)
+	_formations.reset(primary_def.id)
+	_use_formations = (valid_defs.size() == 1) and FormationChoreographer.owns_primary_bullets(primary_def.id)
+	# ∂面 / i / lim 先出标志性散弹/螺旋，再按回合与规整墙/线/环交替；其余主战先出规整墙/线/环再按回合交替
+	_formation_phase = not (primary_def.id in ["partial", "i", "lim"])
+	_turn_index = 0
+	_apply_cadence_active(true)
 
 	if avatar != null:
 		avatar.global_position = ARENA.position + ARENA.size * AVATAR_SPAWN
 		avatar.velocity = Vector2.ZERO
 		avatar.collider_set = arena_walls()
+		avatar.reset_visual_state()
 	if arena_view != null:
 		arena_view.set_session(session)
 		arena_view.set_arena(ARENA)
 		arena_view.set_resume_cue(0.0, Vector2.ZERO)
-	if npc_visual != null:
-		var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
-		npc_visual.enter_battle(definition.id, ARENA, av_pos)
-		npc_visual.modulate = Color(1.0, 1.0, 1.0, 0.92)
-		_sync_emitters_to_npc()
+	_sync_emitters_to_npc()
 	if menu != null:
 		menu.close()
 	if health_panel != null:
@@ -201,16 +247,70 @@ func start_battle(definition: NPCDefinition, fragment_positions: Array = []) -> 
 	GameState.push_mode(GameState.Mode.BATTLE)
 	active = true
 	_refresh_line()
-	battle_started.emit(definition)
+	_log_timing("START npc=%s (x%d) | T1 mode=%s | expected_#_cd=%.2fs" % [
+		primary_def.id, valid_defs.size(),
+		("formation" if (_use_formations and _formation_phase) else "scatter"),
+		_turn_expected_cd,
+	])
+	battle_started.emit(primary_def)
 	return true
+
+func _clear_extra_visuals() -> void:
+	for v in _extra_visuals:
+		if is_instance_valid(v):
+			remove_child(v)
+			v.queue_free()
+	_extra_visuals.clear()
+
+func _visual_for(enemy_index: int) -> NpcVisual:
+	if enemy_index == 0:
+		return npc_visual
+	var ex_i := enemy_index - 1
+	if ex_i >= 0 and ex_i < _extra_visuals.size():
+		return _extra_visuals[ex_i]
+	return null
+
+func _group_slot_pos(idx: int, total: int) -> Vector2:
+	var c := ARENA.get_center()
+	if total <= 1:
+		return c + Vector2(0.0, -35.0)
+	if total == 2:
+		return c + Vector2(-185.0 if idx == 0 else 185.0, -70.0)
+	var xs := [-240.0, 0.0, 240.0]
+	return c + Vector2(xs[clampi(idx, 0, 2)], -78.0 if idx == 1 else -52.0)
+
+func _build_group_visuals(defs: Array[NPCDefinition]) -> void:
+	_clear_extra_visuals()
+	var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
+	if npc_visual != null:
+		npc_visual.enter_battle(defs[0].id, ARENA, av_pos)
+		npc_visual.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		if defs.size() > 1:
+			npc_visual.position = _group_slot_pos(0, defs.size())
+	for i in range(1, defs.size()):
+		var v := NpcVisual.new()
+		v.name = "NpcVisual%d" % i
+		v.z_index = 2
+		add_child(v)
+		if npc_visual != null and npc_visual.get_parent() == self:
+			move_child(v, npc_visual.get_index() + i)
+		v.enter_battle(defs[i].id, ARENA, av_pos)
+		# 错开相位与初始落点，多只小怪各自按本体巡航轨迹全场移动（不重叠也不钉死）
+		v._time = float(i) * 2.15
+		v.position = _group_slot_pos(i, defs.size())
+		v.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		_extra_visuals.append(v)
 
 # ---------------------------------------------------------------- 弹幕装配
 
-func _build_arena_emitters(definition: NPCDefinition) -> void:
+func _build_group_emitters(defs: Array[NPCDefinition]) -> void:
 	_clear_arena_emitters()
-	var pats: Array = definition.patterns
-	if pats.is_empty():
-		# 老做法：用场景里那一个
+	var primary_def: NPCDefinition = defs[0]
+	var use_formations := (defs.size() == 1) and FormationChoreographer.owns_primary_bullets(primary_def.id)
+	var total_pats := 0
+	for d in defs:
+		total_pats += d.patterns.size()
+	if total_pats == 0:
 		if emitter != null and field != null:
 			field.reset()
 			field.global_position = Vector2.ZERO
@@ -224,43 +324,62 @@ func _build_arena_emitters(definition: NPCDefinition) -> void:
 			_emitters.append(emitter)
 			_fields.append(field)
 		return
-
-	# 场景里那个发射器由 patterns 接管，必须停掉，否则它还会按自己的 pattern 发射
 	if emitter != null:
 		emitter.active = false
 
 	var init_phase := session.enemy.phase_index if session != null and session.enemy != null else 0
-	for i in range(pats.size()):
-		var pat: BulletPattern = pats[i]
-		if pat == null:
-			continue
-		var f: GlyphField
-		if i == 0 and field != null:
-			f = field
-		else:
-			f = GlyphField.new()
-			f.name = "Bullets%d" % i
-			add_child(f)
-			# 插在主 Bullets 字段之后、Menu/UI 之前，彻底杜绝弹幕遮挡菜单
-			if field != null and field.get_parent() == self:
-				move_child(f, field.get_index() + 1)
-		f.z_index = 5
-		f.reset()
-		f.global_position = Vector2.ZERO
-		f.font = NpcVisual._font()
+	var global_i := 0
+	for ei in range(defs.size()):
+		var d: NPCDefinition = defs[ei]
+		for li in range(d.patterns.size()):
+			var pat: BulletPattern = d.patterns[li]
+			if pat == null:
+				continue
+			var f: GlyphField
+			if global_i == 0 and field != null:
+				f = field
+			else:
+				f = GlyphField.new()
+				f.name = "Bullets%d" % global_i
+				add_child(f)
+				if field != null and field.get_parent() == self:
+					move_child(f, field.get_index() + 1)
+			f.z_index = 5
+			f.reset()
+			f.global_position = Vector2.ZERO
+			f.font = NpcVisual._font()
 
-		var e := BulletEmitter.new()
-		e.name = "Emitter%d" % i
-		e.pattern = pat
-		e.field = f
-		e.phase_index = init_phase
-		e.position = ARENA.get_center() + pat.origin_offset
-		add_child(e)
-		e.reset_emitter()
-		e.active = true
-		e.configure_field()
-		_emitters.append(e)
-		_fields.append(f)
+			var e := BulletEmitter.new()
+			e.name = "Emitter%d" % global_i
+			e.pattern = pat
+			e.field = f
+			e.phase_index = init_phase
+			e.position = _group_slot_pos(ei, defs.size()) + pat.origin_offset
+			e.set_meta("enemy_index", ei)
+			e.set_meta("local_emitter_index", li)
+			add_child(e)
+			e.reset_emitter()
+			e.active = true
+			e.configure_field()
+			_emitters.append(e)
+			_fields.append(f)
+			global_i += 1
+
+	if use_formations:
+		var ff := GlyphField.new()
+		ff.name = "Formations"
+		add_child(ff)
+		if field != null and field.get_parent() == self:
+			move_child(ff, field.get_index() + 1)
+		ff.z_index = 5
+		ff.global_position = Vector2.ZERO
+		ff.font = NpcVisual._font()
+		ff.motions = [GlyphMotions.Linear.new()]
+		_formation_field = ff
+		_fields.append(ff)
+
+func _build_arena_emitters(definition: NPCDefinition) -> void:
+	_build_group_emitters([definition])
 
 func _clear_arena_emitters() -> void:
 	for e in _emitters:
@@ -281,6 +400,8 @@ func _clear_arena_emitters() -> void:
 			f.queue_free()
 	_emitters.clear()
 	_fields.clear()
+	_formation_field = null
+	_use_formations = false
 
 # ---------------------------------------------------------------- 竞技场四壁
 
@@ -341,6 +462,9 @@ func _set_arena_frozen(frozen: bool) -> void:
 		avatar.set_process(not frozen)
 	if npc_visual != null:
 		npc_visual.set_process(not frozen)
+	for v in _extra_visuals:
+		if is_instance_valid(v):
+			v.set_process(not frozen)
 	for f in _fields:
 		if is_instance_valid(f):
 			f.set_process(not frozen)
@@ -375,36 +499,62 @@ func _process(delta: float) -> void:
 		return
 
 	_sync_equipment(delta)
+	_battle_dodge_time += delta
+	_turn_dodge_time += delta
 
 	var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
-	if npc_visual != null and npc_visual.visible:
+	for ei in range(session.enemies.size()):
+		var v := _visual_for(ei)
+		var act: BattleActor = session.enemies[ei]
+		if v == null or act == null:
+			continue
+		if act.is_resolved():
+			v.visible = false
+			continue
+		v.visible = true
+		v.step_battle(delta, ARENA, av_pos, act.phase_index)
+	_sync_emitters_to_npc()
+	if _use_formations and _formation_field != null and is_instance_valid(_formation_field) and npc_visual != null and npc_visual.visible:
 		var pidx := session.enemy.phase_index if session.enemy != null else 0
-		npc_visual.step_battle(delta, ARENA, av_pos, pidx)
-		_sync_emitters_to_npc()
+		_apply_cadence_active(true)
+		if _formation_phase:
+			_formations.step(delta, _formation_field, ARENA, av_pos, npc_visual.position, pidx, _bullet_interval_scale())
 
 	if avatar != null:
 		avatar.invulnerable = session.is_invulnerable()
 		for f in _fields:
 			if is_instance_valid(f):
 				session.hit_test(avatar.global_position, avatar.half_extent, f.particles())
-		# NPC 本体/分裂核接触判定（lim 永远差一点碰到，hazard_points 为空）
-		if npc_visual != null and npc_visual.visible and not session.is_invulnerable():
-			for hz in npc_visual.hazard_points():
-				var hp_pos: Vector2 = hz["pos"]
-				var hp_r: float = float(hz["radius"])
-				if avatar.global_position.distance_to(hp_pos) <= hp_r + maxf(avatar.half_extent.x, avatar.half_extent.y):
-					session.apply_damage(1.0 * session.damage_scale)
+		# 所有在场 NPC 本体/分裂核接触判定（lim 永远差一点碰到，hazard_points 为空）
+		if not session.is_invulnerable():
+			var contact_dmg := _contact_damage()
+			var hit_body := false
+			for ei in range(session.enemies.size()):
+				var v := _visual_for(ei)
+				if v == null or not v.visible:
+					continue
+				for hz in v.hazard_points():
+					var hp_pos: Vector2 = hz["pos"]
+					var hp_r: float = float(hz["radius"])
+					if avatar.global_position.distance_to(hp_pos) <= hp_r + maxf(avatar.half_extent.x, avatar.half_extent.y):
+						session.apply_damage(contact_dmg * session.damage_scale)
+						hit_body = true
+						break
+				if hit_body:
 					break
 
 	if session.is_over():
 		finish()
 		return
 
-	# 阶段推进：所有发射器跟着当前阶段走（每套样式自带的 phase_index 决定它在哪一段生效）
+	# 阶段推进 + 寻思减压：同步各发射器的阶段与无上限发射间隔放宽倍率
 	if session.enemy != null:
+		var iscale := _bullet_interval_scale()
 		for e in _emitters:
-			if is_instance_valid(e) and e.phase_index != session.enemy.phase_index:
-				e.phase_index = session.enemy.phase_index
+			if is_instance_valid(e):
+				if e.phase_index != session.enemy.phase_index:
+					e.phase_index = session.enemy.phase_index
+				e.interval_scale = iscale
 		# ∮：击败一个「形态」（阶段推进）时清掉周围的弹幕。
 		# 用阶段变化当判据，是因为多阶段 BOSS 的每一次推进就是一次「击败」。
 		if session.enemy.phase_index != _last_phase_index:
@@ -581,27 +731,105 @@ func open_menu() -> void:
 	menu.open(session)
 
 ## 把每个弹幕发射器动态锚定到活体 NPC 的对应部位与实时瞄准方向。
+func _contact_damage() -> float:
+	if session == null or session.definition() == null:
+		return 2.0
+	match int(session.definition().kind):
+		NPCDefinition.Kind.TUTORIAL:
+			return 1.0
+		NPCDefinition.Kind.RANDOM:
+			return 2.0
+		NPCDefinition.Kind.BOSS:
+			return 3.0
+		_:
+			return 2.0
+
 func _sync_emitters_to_npc() -> void:
-	if npc_visual == null or not npc_visual.visible:
+	if session == null:
 		return
 	var center := ARENA.get_center()
 	for i in range(_emitters.size()):
 		var e: BulletEmitter = _emitters[i]
 		if not is_instance_valid(e) or e.pattern == null:
 			continue
+		var ei: int = int(e.get_meta("enemy_index", 0))
+		var li: int = int(e.get_meta("local_emitter_index", i))
+		var act := session.target_actor(ei)
+		if act != null and act.is_resolved():
+			e.active = false
+			continue
+		var v := _visual_for(ei)
+		if v == null or not v.visible:
+			continue
 		var fallback := center + e.pattern.origin_offset
-		e.position = npc_visual.emitter_anchor(i, fallback)
-		e.direction_override = npc_visual.emitter_aim_direction(i)
+		e.position = v.emitter_anchor(li, fallback)
+		e.direction_override = v.emitter_aim_direction(li)
 
-## 按当前 NPC 本体与阶段节拍发射行动碎片 (#)，并带防断粮保底。
+## 同步「规整宏观编队 ↔ 原散弹/螺旋阵型」的阶段开关，二者交错出现而不互相糊脸
+func _apply_cadence_active(can_fire: bool) -> void:
+	if not _use_formations:
+		return
+	var scatter_on := can_fire and (not _formation_phase)
+	for e in _emitters:
+		if is_instance_valid(e):
+			e.active = scatter_on
+
+## 按当前寻思次数计算无上限的弹幕发射间隔放宽倍率（1.0 + 0.30 * ponder_count）
+func _bullet_interval_scale() -> float:
+	var pc := session.enemy.ponder_count if session != null and session.enemy != null else 0
+	return 1.0 + PONDER_INTERVAL_STEP * float(maxi(pc, 0))
+
+## 按全范围平衡参数与当前寻思次数计算 # 碎片的拾取半径（无上限）
+func _effective_fragment_radius(base_radius: float = 14.0) -> float:
+	var pc := session.enemy.ponder_count if session != null and session.enemy != null else 0
+	return base_radius * maxf(fragment_radius_scale, 0.5) * (1.0 + PONDER_FRAG_RADIUS_STEP * float(maxi(pc, 0)))
+
+## 行动结算后的波次冷却（秒）：教学 2.0s / 小怪 2.4s / 小Boss与支线 4.2s / 大Boss 4.8s
+## （不再随寻思缩短波次冷却，保证中后期每回合都有饱满的纯弹幕躲避时长）
+func _fragment_wave_cooldown() -> float:
+	var base := 2.6
+	if session != null and session.definition() != null:
+		match int(session.definition().kind):
+			NPCDefinition.Kind.TUTORIAL:
+				base = 2.0
+			NPCDefinition.Kind.RANDOM:
+				base = 2.4
+			NPCDefinition.Kind.MINI_BOSS, NPCDefinition.Kind.BRANCH:
+				base = 4.2
+			NPCDefinition.Kind.BOSS:
+				base = 4.8
+	return maxf(base, MIN_WAVE_COOLDOWN)
+
+## 按当前 NPC 本体与阶段节拍发射行动碎片 (#)，结合波次冷却、全范围难度平衡与寻思增益。
 func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
 	if session == null or not session.managed_fragments or npc_visual == null:
 		return
+	# 波次冷却期：行动结算清场后，必须完整躲完这一小波弹幕再放新 #（冷却结束瞬间立刻出本波首枚）
+	if _frag_wave_cd > 0.0:
+		_frag_wave_cd = maxf(_frag_wave_cd - delta, 0.0)
+		_frag_timer = 0.0
+		_frag_empty_time = 0.0
+		if _frag_wave_cd > 0.0:
+			return
+		var pidx_cd := session.enemy.phase_index if session.enemy != null else 0
+		var frag_cd := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx_cd, _frag_seq)
+		frag_cd.radius = _effective_fragment_radius(frag_cd.radius)
+		session.add_fragment(frag_cd)
+		_frag_seq += 1
+		if _turn_first_frag_at < 0.0:
+			_turn_first_frag_at = _turn_dodge_time
+			var bid := session.primary_definition().id if session.primary_definition() != null else "?"
+			_log_timing("%s T%d | # spawned at %.2fs (expected %.2fs)" % [
+				bid, _turn_index + 1, _turn_first_frag_at, _turn_expected_cd
+			])
+		return
+
 	var pidx := session.enemy.phase_index if session.enemy != null else 0
+	var pc := session.enemy.ponder_count if session.enemy != null else 0
 	var spec: Dictionary = npc_visual.fragment_spec(pidx)
-	var max_active: int = int(spec.get("max_active", 2))
-	var interval: float = float(spec.get("interval", 2.6))
-	var first_delay: float = float(spec.get("first_delay", 1.0))
+	var max_active: int = maxi(int(spec.get("max_active", 2)) + fragment_count_bonus + pc, 1)
+	var interval: float = float(spec.get("interval", 2.6)) * maxf(fragment_interval_scale, 0.25) / (1.0 + 0.15 * float(maxi(pc, 0)))
+	var first_delay: float = float(spec.get("first_delay", 1.0)) * maxf(fragment_interval_scale, 0.25)
 	var cur := session.remaining_fragments()
 	if cur == 0:
 		_frag_empty_time += delta
@@ -611,12 +839,13 @@ func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
 		return
 	_frag_timer += delta
 	var need := first_delay if _frag_seq == 0 else interval
-	# 防断粮保底：空场超过 1.8 秒强制加速补发，绝不让玩家干等
-	var starve_ready := (cur == 0 and _frag_seq > 0 and _frag_empty_time >= 1.8)
+	# 防断粮保底：空场超过 1.4 秒强制加速补发，绝不让玩家干等
+	var starve_ready := (cur == 0 and _frag_seq > 0 and _frag_empty_time >= 1.4)
 	if _frag_timer >= need or starve_ready:
 		_frag_timer = 0.0
 		_frag_empty_time = 0.0
 		var frag := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx, _frag_seq)
+		frag.radius = _effective_fragment_radius(frag.radius)
 		session.add_fragment(frag)
 		_frag_seq += 1
 
@@ -627,22 +856,69 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 	# 这样弹幕不会在选完选项的同一帧突然贴脸恢复。
 	_resume_grace = RESUME_GRACE
 	var out := session.perform(action, payload)
-	if npc_visual != null:
+	var tidx := int(out.get("target", 0))
+	var tv := _visual_for(tidx)
+	if tv != null:
 		if action == BattleSession.Action.ATTACK:
-			npc_visual.trigger_hit()
+			tv.trigger_hit()
 		elif action == BattleSession.Action.PONDER:
-			npc_visual.trigger_ponder()
+			tv.trigger_ponder()
+	# 多敌战时，刚被击败或理解的目标立刻隐去并停火
+	for ei in range(session.enemies.size()):
+		var act: BattleActor = session.enemies[ei]
+		if act != null and act.is_resolved():
+			var ev := _visual_for(ei)
+			if ev != null:
+				ev.visible = false
+			for e in _emitters:
+				if is_instance_valid(e) and int(e.get_meta("enemy_index", 0)) == ei:
+					e.active = false
+	# 寻思选对后：立刻同步无上限弹幕减压
+	if action == BattleSession.Action.PONDER and bool(out.get("correct", false)):
+		var iscale := _bullet_interval_scale()
+		for e in _emitters:
+			if is_instance_valid(e):
+				e.interval_scale = iscale
 	if menu != null:
 		menu.close()
 	_refresh_line()
+	var bid_end := session.primary_definition().id if session.primary_definition() != null else "?"
+	var act_names := ["NONE", "ATTACK", "PONDER", "RECALL", "UNDERSTAND"]
+	var act_name: String = act_names[action] if (action >= 0 and action < act_names.size()) else str(action)
+	_log_timing("%s T%d END | mode=%s | dodge=%.2fs (first_#=%.2fs) | action=%s | dodge_total=%.2fs" % [
+		bid_end, _turn_index + 1,
+		("formation" if (_use_formations and _formation_phase) else "scatter"),
+		_turn_dodge_time, _turn_first_frag_at, act_name, _battle_dodge_time,
+	])
 	if bool(out.get("ended", false)):
 		_resume_grace = 0.0
 		finish()
 		return
+	# 方案 1（波次节奏保护）：行动结算后清空场上残留 #，进入最小波次冷却，杜绝亚秒级连弹菜单
+	session.fragments.clear()
+	_frag_wave_cd = _fragment_wave_cooldown()
+	_frag_timer = 0.0
+	_frag_empty_time = 0.0
+	_turn_dodge_time = 0.0
+	_turn_first_frag_at = -1.0
+	_turn_expected_cd = _frag_wave_cd
+	# 按回合交替切换「规整编队 ↔ 散弹/螺旋阵型」机制（取代中途按秒硬切）
+	_turn_index += 1
+	if _use_formations:
+		_formation_phase = not _formation_phase
+		if _formation_phase and session.primary_definition() != null:
+			_formations.reset(session.primary_definition().id)
+		else:
+			# 切入散弹回合时重置发射器计时，确保 pattern.start_delay 正常生效
+			for e in _emitters:
+				if is_instance_valid(e):
+					e.reset_emitter()
+		_apply_cadence_active(true)
 	_set_arena_frozen(true)
 	if arena_view != null:
 		var avp := avatar.global_position if avatar != null else ARENA.get_center()
 		arena_view.set_resume_cue(1.0, avp)
+		arena_view.queue_redraw()
 
 func _refresh_line() -> void:
 	if line_label != null and session != null:
@@ -655,6 +931,13 @@ func finish() -> void:
 		return
 	active = false
 	var reason := session.end_reason if session != null else -1
+	var bid_fin := session.primary_definition().id if (session != null and session.primary_definition() != null) else "?"
+	var wall_s := float(Time.get_ticks_msec() - _battle_wall_start_ms) / 1000.0
+	var reason_names := ["ENEMY_DEFEATED", "UNDERSTOOD", "PLAYER_DEFEATED"]
+	var rname: String = reason_names[reason] if (reason >= 0 and reason < reason_names.size()) else str(reason)
+	_log_timing("FINISH %s | reason=%s | turns=%d | dodge_total=%.2fs | wall_total=%.2fs" % [
+		bid_fin, rname, _turn_index + 1, _battle_dodge_time, wall_s,
+	])
 	if menu != null:
 		menu.close()
 	if health_panel != null:
@@ -662,6 +945,7 @@ func finish() -> void:
 	if npc_visual != null:
 		npc_visual.battle_mode = false
 		npc_visual.visible = false
+	_clear_extra_visuals()
 	_apply_battle_result(reason)
 	_clear_arena_emitters()
 	if field != null:
@@ -677,6 +961,8 @@ func finish() -> void:
 	_set_world_frozen(false)
 	# 装备的持续效果也要收尾 —— ▽ 的贴危险加速不该被带回探索里
 	Progress.effects.proximity_haste = 0.0
+	# 离开战斗后，未用完的级数碎片回血次数自动切回探索定时结算
+	Progress.effects.in_battle = false
 	_afterimages.clear()
 	_push_afterimages()
 	if GameState.has_mode(GameState.Mode.BATTLE):
@@ -693,34 +979,67 @@ func _rolls_drop(chance: float) -> bool:
 		return bool(drop_roller.call(chance))
 	return randf() < chance
 
-## 把战斗结果落进全局进度。**通用** —— 不认任何具体单位，只看定义里的数据。
+## 把战斗结果落进全局进度（支持多敌人同场：逐个按击败/理解分别结算掉落、机构卷、EXP 与刷怪上限）。
 func _apply_battle_result(reason: int) -> void:
 	if session == null:
-		return
-	var d := session.definition()
-	if d == null or d.id == "":
 		return
 	var won := reason == BattleSession.Reason.ENEMY_DEFEATED or reason == BattleSession.Reason.UNDERSTOOD
 	if not won:
 		return
-	# 击败**或**理解都解锁这个单位的函数（设计：函数不走掉落，见 PHO/物品/0.md）
-	var fn_id: String = d.unlocked_item_id()
-	if fn_id != "":
-		Progress.inventory.add(fn_id)
-	# 掉落物才是碎片 / 货币，按各自的概率 —— 函数不在这里
-	for item_id in d.drop_table:
-		if _rolls_drop(d.drop_chance):
-			Progress.inventory.add(String(item_id))
-	# 两种结局**分开记** —— 后续分叉要区分「理解过的」和「暴算掉的」
-	match reason:
-		BattleSession.Reason.UNDERSTOOD:
+	for act in session.enemies:
+		if act == null or act.definition == null or act.definition.id == "":
+			continue
+		var d: NPCDefinition = act.definition
+		var act_understood: bool = act.spared or (not act.is_defeated() and reason == BattleSession.Reason.UNDERSTOOD)
+		# 击败**或**理解都解锁这个单位的函数（设计：函数不走掉落，见 PHO/物品/0.md）
+		var fn_id: String = d.unlocked_item_id()
+		if fn_id != "":
+			Progress.inventory.add(fn_id)
+		# 掉落物才是碎片 / 货币，按各自的概率 —— 函数不在这里
+		for item_id in d.drop_table:
+			if _rolls_drop(d.drop_chance):
+				Progress.inventory.add(String(item_id))
+		# 货币「机构卷」（PHO/物品/0.md 第六节）：按战斗等级给基础卷，以「理解」结束额外 +1
+		var base_coupons := 1
+		match int(d.kind):
+			NPCDefinition.Kind.MINI_BOSS, NPCDefinition.Kind.BRANCH:
+				base_coupons = 2
+			NPCDefinition.Kind.BOSS:
+				base_coupons = 3
+		if act_understood:
+			base_coupons += 1
+		Progress.add_coupons(base_coupons)
+		if act_understood:
 			Progress.mark_understood(d.id)
 			Progress.bump("understood_count")
-		BattleSession.Reason.ENEMY_DEFEATED:
+		else:
 			Progress.mark_defeated(d.id)
 			Progress.bump("defeated_count")
 			if d.understood_on_defeat:
 				Progress.mark_understood(d.id)
+			var xp := 10
+			match int(d.kind):
+				NPCDefinition.Kind.TUTORIAL:
+					xp = 15
+				NPCDefinition.Kind.BRANCH:
+					xp = 25
+				NPCDefinition.Kind.MINI_BOSS:
+					xp = 30
+				NPCDefinition.Kind.BOSS:
+					xp = 50
+			Progress.gain_exp(xp)
+			if int(d.kind) == NPCDefinition.Kind.RANDOM:
+				Progress.record_zone_kill(_current_zone_key())
+
+func _current_zone_key() -> String:
+	var host := get_parent()
+	if host != null:
+		var mm := host.get_node_or_null("MapManager")
+		if mm != null:
+			var mid := String(mm.get("current_map_id"))
+			if mid != "":
+				return Progress.zone_key_for_map(mid)
+	return Progress.zone_key_for_map(Progress.last_map)
 
 ## 调试控制台之类的东西盖上来时，把整场战斗停住 —— **不改变战斗状态**，
 ## 所以解除时要恢复成「战斗自己认为的样子」（菜单开着就该继续定格）。
@@ -738,3 +1057,20 @@ func _set_world_frozen(frozen: bool) -> void:
 		if n == null:
 			continue
 		n.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+
+## 同步打印并追加写入项目根目录 .battle_timing.log（已加入 .gitignore）
+func _log_timing(msg: String) -> void:
+	var stamp := Time.get_time_string_from_system()
+	var line := "[%s] [BattleTiming] %s" % [stamp, msg]
+	print(line)
+	var path := ProjectSettings.globalize_path("res://.battle_timing.log")
+	var f: FileAccess
+	if FileAccess.file_exists(path):
+		f = FileAccess.open(path, FileAccess.READ_WRITE)
+		if f != null:
+			f.seek_end()
+	else:
+		f = FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_line(line)
+		f.close()

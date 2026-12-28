@@ -65,3 +65,34 @@ func test_reset_run_clears_everything() -> void:
 	assert_true(p.reach.is_empty())
 	assert_true(p.ending_weights.is_empty())
 	assert_true(is_equal_approx(p.understanding, 0.0))
+
+func test_lv_curve_and_zone_kill_cap_persist() -> void:
+	assert_eq(p.player_lv, 1)
+	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.0))
+	# 第 0 章拉平后的 LV 曲线：120 XP 升 LV2，300 XP 升 LV3，攻击步长 0.05
+	p.gain_exp(110)
+	assert_eq(p.player_lv, 1, "110 XP 尚未到 LV2")
+	p.gain_exp(10)
+	assert_eq(p.player_lv, 2, "120 XP 应升 LV2")
+	assert_true(is_equal_approx(p.player_max_hp, 24.0))
+	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.05))
+	p.gain_exp(180)
+	assert_eq(p.player_lv, 3, "300 XP 应升 LV3")
+	assert_true(is_equal_approx(p.player_max_hp, 28.0))
+	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.10))
+
+	# 区域刷怪配额上限（Undertale 防无限刷级机制）
+	assert_false(p.is_zone_exhausted("lv0"))
+	var cap: int = p.zone_kill_cap("lv0")
+	for _i in range(cap):
+		p.record_zone_kill("lv0")
+	assert_true(p.is_zone_exhausted("lv0"), "达到章节击杀上限后应耗尽")
+	assert_eq(p.zone_remaining_kills("lv0"), 0)
+
+	# 持久化校验
+	var snap: Dictionary = p.to_dict()
+	var p2 = track(ProgressScript.new())
+	p2.apply_dict(snap)
+	assert_eq(p2.player_lv, 3)
+	assert_true(p2.is_zone_exhausted("lv0"))
+	assert_eq(p2.zone_kill_count("lv0"), cap)

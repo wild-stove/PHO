@@ -28,8 +28,8 @@ func _session(state: Object) -> BattleSession:
 
 func test_default_is_full() -> void:
 	var p := _p()
-	assert_true(absf(p.player_max_hp - 5.0) < 0.001)
-	assert_true(absf(p.player_hp - 5.0) < 0.001)
+	assert_true(absf(p.player_max_hp - 20.0) < 0.001)
+	assert_true(absf(p.player_hp - 20.0) < 0.001)
 	assert_false(p.is_player_down())
 
 func test_restore_hp() -> void:
@@ -40,9 +40,9 @@ func test_restore_hp() -> void:
 
 func test_heal_clamps_to_max_and_ignores_negative() -> void:
 	var p := _p()
-	p.player_hp = 3.0
-	p.heal(10.0)
-	assert_true(absf(p.player_hp - 5.0) < 0.001, "不能超过上限")
+	p.player_hp = 15.0
+	p.heal(20.0)
+	assert_true(absf(p.player_hp - 20.0) < 0.001, "不能超过上限")
 	p.player_hp = 1.0
 	p.heal(-3.0)
 	assert_true(absf(p.player_hp - 1.0) < 0.001, "负治疗无效")
@@ -71,7 +71,7 @@ func test_hp_goes_into_the_save() -> void:
 func test_old_save_without_hp_field_defaults_to_full() -> void:
 	var p := _p()
 	p.apply_dict({"understood": {}})
-	assert_true(absf(p.player_hp - 5.0) < 0.001, "老存档没有血量字段 -> 满血")
+	assert_true(absf(p.player_hp - 20.0) < 0.001, "老存档没有血量字段 -> 满血")
 
 # ---------------------------------------------------------------- BattleSession 写穿
 
@@ -116,9 +116,9 @@ func test_player_down_ends_the_battle() -> void:
 func test_without_injection_it_still_works() -> void:
 	var s := track(BattleSession.new(null, [])) as BattleSession
 	s.start()
-	assert_true(absf(s.player_hp - 5.0) < 0.001)
+	assert_true(absf(s.player_hp - 20.0) < 0.001)
 	s.apply_damage(2.0)
-	assert_true(absf(s.player_hp - 3.0) < 0.001)
+	assert_true(absf(s.player_hp - 18.0) < 0.001)
 
 func test_uninjected_sessions_do_not_share() -> void:
 	var a := track(BattleSession.new(null, [])) as BattleSession
@@ -126,5 +126,5 @@ func test_uninjected_sessions_do_not_share() -> void:
 	a.start()
 	b.start()
 	a.apply_damage(3.0)
-	assert_true(absf(a.player_hp - 2.0) < 0.001)
-	assert_true(absf(b.player_hp - 5.0) < 0.001, "没注入时各管各的")
+	assert_true(absf(a.player_hp - 17.0) < 0.001)
+	assert_true(absf(b.player_hp - 20.0) < 0.001, "没注入时各管各的")

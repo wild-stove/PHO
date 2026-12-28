@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc1"]
 [ext_resource type="Resource" path="res://data/npc/teach_int_delta.tres" id="9_npc_int"]
 [ext_resource type="Resource" path="res://data/battle/lv0_mid_teach.tres" id="10_battle_teach"]
+[ext_resource type="Script" path="res://overworld/shop_point.gd" id="11_shop"]
 
 [node name="Mid" type="Node2D"]
 script = ExtResource("1_root")
@@ -122,4 +123,11 @@ script = ExtResource("5_battle")
 battle = ExtResource("10_battle_teach")
 definition = ExtResource("9_npc_int")
 size = Vector2(80, 976.5)
+
+[node name="ShopYuan" type="Node2D" parent="."]
+position = Vector2(360, 378)
+script = ExtResource("11_shop")
+size = Vector2(110, 108)
+shop_name = "圆辅导"
+tagline = "同学，这水平得报个冲刺班。"
 

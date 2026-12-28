@@ -250,6 +250,8 @@ func show_save_select() -> void:
 
 func _on_new_game() -> void:
 	Progress.reset_run()
+	# 开局自带 1 个级数碎片，保证到达中层商店「圆辅导」之前有基础续航容错
+	Progress.inventory.add("frag_series", 1)
 	_play_intro()
 
 func _on_continue() -> void:

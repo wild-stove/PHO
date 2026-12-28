@@ -14,7 +14,7 @@
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
-min_understanding = 0.85
+min_understanding = 0.96
 required_understood = Array[String](["lim", "i"])
 
 [sub_resource type="Resource" id="Phase1"]
@@ -27,12 +27,14 @@ lines = Array[String](["变化。"])
 script = ExtResource("1_ph")
 phase_id = "integral_lead"
 hp_below = 0.68
+min_understanding = 0.30
 lines = Array[String](["累积。"])
 
 [sub_resource type="Resource" id="Phase3"]
 script = ExtResource("1_ph")
 phase_id = "fourier_fusion"
 hp_below = 0.35
+min_understanding = 0.65
 lines = Array[String](["我们是互逆的。"])
 
 [resource]
@@ -41,11 +43,12 @@ id = "fusion"
 display_name = "∫∂融合体"
 kind = 2
 patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2"), ExtResource("3_p3"), ExtResource("3_p4"), ExtResource("3_p5"), ExtResource("3_p6"), ExtResource("3_p7")])
-max_hp = 6.5
+max_hp = 12.0
+ponder_step = 0.10
 attack_damage = 1.0
-attack_sequence = Array[String](["move_up", "move_down", "confirm", "move_left", "move_right", "interact"])
-attack_beat = 0.58
-attack_window = 0.22
+attack_sequence = Array[String](["confirm", "confirm", "confirm", "confirm"])
+attack_beat = 0.44
+attack_window = 0.20
 ponder_options = Array[String](["（沉默）", "累积与变化彼此互逆", "你们互相抵消成了零"])
 ponder_correct = 1
 intro_lines = Array[String](["你摘下了它。现在，你面对完整的我们。"])

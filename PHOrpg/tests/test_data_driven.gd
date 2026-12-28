@@ -44,8 +44,8 @@ func test_lim_numbers_match_the_table() -> void:
 	assert_true(t.contains('id = "lim"'), "lim.tres 必须存在且 id 正确")
 	# 注意：编辑器保存 .tres 时会**删掉等于默认值的属性**，
 	# 所以这里只能断言非默认值；依赖的默认值另有一条测试钉住脚本声明。
-	assert_true(t.contains("max_hp = 3.0"), "lim = 3 次暴算击杀")
-	assert_true(t.contains("min_understanding = 0.5"), "约 2-3 次寻思")
+	assert_true(t.contains("max_hp = 7.0"), "lim = 7 次暴算击杀（小Boss纯弹幕~46s基准）")
+	assert_true(t.contains("min_understanding = 0.9"), "约 6 次寻思 + 1 次理解 = 7 回合")
 	# 函数不走掉落（PHO/物品/0.md）：击败或理解即解锁「自己」这件函数，
 	# 由 NPCDefinition.unlock_item 的约定（空则按 id 取）决定，数据里不写 drop_table。
 	assert_false(t.contains("drop_table"), "lim 不掉碎片")
@@ -54,8 +54,8 @@ func test_lim_numbers_match_the_table() -> void:
 func test_i_numbers_match_the_table() -> void:
 	var t := _i()
 	assert_true(t.contains('id = "i"'))
-	assert_true(t.contains("max_hp = 5.0"), "i = 5 次暴算击杀")
-	assert_true(t.contains("min_understanding = 0.7"), "约 3-4 次寻思")
+	assert_true(t.contains("max_hp = 8.5"), "i = 8~9 次暴算击杀（后期小Boss纯弹幕~56s基准）")
+	assert_true(t.contains("min_understanding = 0.95"), "约 7 次寻思 + 1 次理解 = 8 回合")
 	assert_false(t.contains("drop_table"), "i 不掉碎片")
 	assert_true(ItemLibrary.has_item("i"), "i 自己就是那件函数")
 

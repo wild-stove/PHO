@@ -16,7 +16,7 @@ extends Control
 
 signal action_resolved(action: int, payload: Dictionary)
 
-enum Page { ROOT, ATTACK, PONDER, RECALL }
+enum Page { ROOT, TARGET, ATTACK, PONDER, RECALL }
 
 const IDX_ATTACK := 0
 const IDX_PONDER := 1
@@ -25,8 +25,10 @@ const IDX_UNDERSTAND := 3
 const ROOT_COUNT := 4
 const ATTACK_ROWS := 5          ## 4 行内容 + 1 行返回
 
-const IDEAL := 0.8
-const RESOLVE_DELAY := 0.9
+const IDEAL := 0.22             ## 靶线 L 在标尺中的归一化位置（Deltarune 式左侧固定判定线）
+const LEAD_IN := 0.85           ## 第一根标尺到达靶线 L 的预读时间（秒），杜绝开局突袭
+const TRAVEL_TIME := 0.95       ## 标尺从右端 (1.0) 滑到靶线 L (0.22) 的总耗时（秒）
+const RESOLVE_DELAY := 0.45
 
 const FACE := Color("c0c0c0")
 const LIGHT := Color("ffffff")
@@ -37,7 +39,13 @@ const TITLE_BG := Color("000080")
 const TITLE_TEXT := Color("ffffff")
 const TEXT := Color("000000")
 const TEXT_DISABLED := Color("8a8a8a")
-const GOOD_ZONE := Color("1f7a1f")
+const GOOD_ZONE := Color("2e9c4a")
+const CRIT_ZONE := Color("f5c542")
+const GRAZE_ZONE := Color("b88332")
+const MISS_COL := Color("d64545")
+const TRACK_BG := Color("141926")
+const BAR_ACTIVE := Color("7cf0ff")
+const BAR_QUEUED := Color("7a8ba8")
 
 const TITLE_H := 22.0
 const PAD := 6.0
@@ -58,6 +66,8 @@ const EMPTY_LABEL := "（背包是空的）"
 var session: BattleSession
 var page: int = Page.ROOT
 var cursor: int = 0
+var _pending_action: int = -1
+var _target_indices: Array[int] = []
 
 var _pressed_item: int = -1
 var _hover_item: int = -1
@@ -82,10 +92,24 @@ func bag_page_count() -> int:
 func bag_rows() -> Array:
 	return BagView.rows(_inv(), bag_page)
 
-var _beat_phase: float = 0.0
+## 暴算标尺的主题文案（Lv0 为高数收敛主题；下一章节更换主题时按章节替换此字典即可）
+var attack_theme: Dictionary = {
+	"target_mark": "L",
+	"zone_mark": "±ε",
+	"grade_perfect": "精确",
+	"grade_good": "收敛",
+	"grade_graze": "近似",
+	"grade_miss": "发散",
+	"hint": "标尺经过 [L] 时按确认键 / 左键",
+}
+
+var _attack_time: float = 0.0
+var _attack_bars: Array = []    ## 每项: {target_time: float, judged: bool, score: float, grade: String, hit_x: float}
+var _hit_flashes: Array = []    ## 每项: {x: float, color: Color, label: String, age: float, duration: float}
 var _step: int = 0
 var _accuracy_sum: float = 0.0
 var _last_score: float = -1.0
+var _last_grade: String = ""
 var _attack_done: bool = false
 var _done_timer: float = 0.0
 
@@ -109,6 +133,11 @@ func back_to_root() -> void:
 
 func header_lines() -> Array:
 	match page:
+		Page.TARGET:
+			match _pending_action:
+				IDX_ATTACK: return ["选择暴算目标"]
+				IDX_PONDER: return ["选择寻思目标"]
+				_: return ["选择理解目标"]
 		Page.PONDER:
 			return [session.enemy_line()] if session != null else [""]
 		Page.RECALL:
@@ -120,6 +149,12 @@ func list_items() -> Array:
 	match page:
 		Page.ROOT:
 			return ["暴算", "寻思", "回忆", "理解"]
+		Page.TARGET:
+			var out: Array = []
+			if session != null:
+				for idx in _target_indices:
+					out.append(session.target_menu_label(idx))
+			return out
 		Page.PONDER:
 			return session.ponder_options() if session != null else []
 		Page.RECALL:
@@ -152,6 +187,8 @@ func row_enabled(i: int) -> bool:
 		return true
 	if page == Page.ATTACK:
 		return false
+	if page == Page.TARGET:
+		return i < _target_indices.size()
 	if page == Page.PONDER:
 		return i < session.ponder_options().size()
 	if page == Page.RECALL:
@@ -264,15 +301,30 @@ func close() -> void:
 	_pressed_item = -1
 	gate.clear()
 
-# ---------------------------------------------------------------- 时序小游戏
+# ---------------------------------------------------------------- 时序小游戏（单键收敛标尺）
 
 func _start_attack() -> void:
-	_beat_phase = 0.0
+	_attack_time = 0.0
+	_attack_bars.clear()
+	_hit_flashes.clear()
 	_step = 0
 	_accuracy_sum = 0.0
 	_last_score = -1.0
+	_last_grade = ""
 	_attack_done = false
 	_done_timer = 0.0
+	if session == null:
+		return
+	var count := session.attack_sequence().size()
+	var beat := session.attack_beat()
+	for i in range(count):
+		_attack_bars.append({
+			"target_time": LEAD_IN + float(i) * beat,
+			"judged": false,
+			"score": 0.0,
+			"grade": "",
+			"hit_x": IDEAL,
+		})
 
 func attack_step() -> int:
 	return _step
@@ -285,42 +337,108 @@ func attack_accuracy() -> float:
 func is_attack_done() -> bool:
 	return _attack_done
 
-func beat_phase() -> float:
-	return _beat_phase
+func attack_time() -> float:
+	return _attack_time
 
-func feed_attack_key(action: String) -> float:
+## 兼容查询：返回当前待击打标尺的归一化 X 位置（1.0=右端，IDEAL=靶线 L，0.0=左端）
+func beat_phase() -> float:
+	var idx := _next_unjudged_index()
+	if idx < 0:
+		return IDEAL
+	return _bar_x(float(_attack_bars[idx]["target_time"]))
+
+func _bar_speed() -> float:
+	return (1.0 - IDEAL) / TRAVEL_TIME
+
+func _bar_x(target_time: float) -> float:
+	return IDEAL + (target_time - _attack_time) * _bar_speed()
+
+func _next_unjudged_index() -> int:
+	for i in range(_attack_bars.size()):
+		if not bool(_attack_bars[i]["judged"]):
+			return i
+	return -1
+
+## 单键判定：只响应确认键（或左键点击）。离靶线过远时的误触会被忽略，不白扣分。
+func feed_attack_key(action: String = "confirm") -> float:
 	if page != Page.ATTACK or session == null or _attack_done:
 		return -1.0
-	var seq := session.attack_sequence()
-	if seq.is_empty() or not seq.has(action):
+	if action != "confirm":
 		return -1.0
-	var expected: String = seq[mini(_step, seq.size() - 1)]
-	var beat := session.attack_beat()
+	var idx := _next_unjudged_index()
+	if idx < 0:
+		return -1.0
+	var bar: Dictionary = _attack_bars[idx]
 	var win := session.attack_window()
-	var err := absf(_beat_phase - IDEAL) * beat
-	var score := clampf(1.0 - err / win, 0.0, 1.0)
-	if action != expected:
-		score = 0.0
-	_record_step(score)
+	var err := absf(_attack_time - float(bar["target_time"]))
+	var max_reach := win * 1.45
+	if err > max_reach:
+		return -1.0
+	var score := 0.0
+	var grade := String(attack_theme.get("grade_miss", "发散"))
+	var col := MISS_COL
+	if err <= win * 0.30:
+		score = 1.0
+		grade = String(attack_theme.get("grade_perfect", "精确"))
+		col = CRIT_ZONE
+	elif err <= win * 0.85:
+		var t := (err - win * 0.30) / maxf(win * 0.55, 0.001)
+		score = lerpf(0.92, 0.65, clampf(t, 0.0, 1.0))
+		grade = String(attack_theme.get("grade_good", "收敛"))
+		col = GOOD_ZONE
+	else:
+		var t := (err - win * 0.85) / maxf(win * 0.60, 0.001)
+		score = lerpf(0.55, 0.30, clampf(t, 0.0, 1.0))
+		grade = String(attack_theme.get("grade_graze", "近似"))
+		col = GRAZE_ZONE
+	var hx := clampf(_bar_x(float(bar["target_time"])), 0.0, 1.0)
+	_judge_bar(idx, score, grade, col, hx)
 	return score
 
 func advance_beat(delta: float) -> void:
 	if page != Page.ATTACK or session == null or _attack_done:
 		return
-	if session.attack_sequence().is_empty():
+	if _attack_bars.is_empty():
 		_complete_attack()
 		return
-	_beat_phase += delta / session.attack_beat()
+	_attack_time += delta
+	_tick_flashes(delta)
+	var miss_after := session.attack_window() * 1.15
+	for i in range(_attack_bars.size()):
+		var bar: Dictionary = _attack_bars[i]
+		if bool(bar["judged"]):
+			continue
+		if _attack_time - float(bar["target_time"]) > miss_after:
+			_judge_bar(i, 0.0, String(attack_theme.get("grade_miss", "发散")), MISS_COL, IDEAL)
 	queue_redraw()
-	if _beat_phase > 1.0:
-		_record_step(0.0)
 
-func _record_step(score: float) -> void:
+func _tick_flashes(delta: float) -> void:
+	var keep: Array = []
+	for f in _hit_flashes:
+		f["age"] = float(f["age"]) + delta
+		if float(f["age"]) < float(f["duration"]):
+			keep.append(f)
+	_hit_flashes = keep
+
+func _judge_bar(idx: int, score: float, grade: String, col: Color, hx: float) -> void:
+	var bar: Dictionary = _attack_bars[idx]
+	bar["judged"] = true
+	bar["score"] = score
+	bar["grade"] = grade
+	bar["hit_x"] = hx
+	_attack_bars[idx] = bar
 	_accuracy_sum += score
 	_last_score = score
+	_last_grade = grade
 	_step += 1
-	_beat_phase = 0.0
-	if session != null and _step >= session.attack_sequence().size():
+	_hit_flashes.append({
+		"x": hx,
+		"color": col,
+		"label": grade,
+		"age": 0.0,
+		"duration": 0.42,
+	})
+	if _step >= _attack_bars.size():
 		_complete_attack()
 	queue_redraw()
 
@@ -330,18 +448,17 @@ func _complete_attack() -> void:
 	queue_redraw()
 
 func _resolve_attack() -> void:
-	action_resolved.emit(BattleSession.Action.ATTACK, {"accuracy": attack_accuracy()})
+	var tidx := session.selected_target if session != null else 0
+	action_resolved.emit(BattleSession.Action.ATTACK, {"accuracy": attack_accuracy(), "target": tidx})
 
 # ---------------------------------------------------------------- 输入
 
-## 本页需要闸门的动作：导航键 + 时序序列用到的键
+## 本页需要闸门的动作：导航键 + 左右翻页键（单键暴算复用 confirm）
 func gate_actions() -> Array:
 	var a: Array = NAV_ACTIONS.duplicate()
 	# 左右键翻背包页 —— 凡是轮询的键都必须进闸门（坑 43）
 	a.append("move_left")
 	a.append("move_right")
-	if session != null:
-		a.append_array(session.attack_sequence())
 	return a
 
 func _pressed_edge(action: String) -> bool:
@@ -388,14 +505,14 @@ func _attack_tick(delta: float) -> void:
 		back_to_root()
 		return
 	if _attack_done:
+		_tick_flashes(delta)
 		_done_timer += delta
+		queue_redraw()
 		if _done_timer >= RESOLVE_DELAY:
 			_resolve_attack()
 		return
-	for a in session.attack_sequence():
-		if _pressed_edge(a):
-			feed_attack_key(a)
-			return
+	if _pressed_edge("confirm"):
+		feed_attack_key("confirm")
 	advance_beat(delta)
 
 func confirm_current() -> void:
@@ -409,8 +526,12 @@ func confirm_current() -> void:
 		return
 	if not row_enabled(cursor):
 		return
-	if page == Page.PONDER:
-		action_resolved.emit(BattleSession.Action.PONDER, {"choice": cursor})
+	if page == Page.TARGET:
+		if cursor >= 0 and cursor < _target_indices.size():
+			session.selected_target = _target_indices[cursor]
+			_execute_action_for_target(_pending_action)
+	elif page == Page.PONDER:
+		action_resolved.emit(BattleSession.Action.PONDER, {"choice": cursor, "target": session.selected_target})
 	elif page == Page.RECALL:
 		var rows := bag_rows()
 		if cursor >= 0 and cursor < rows.size():
@@ -420,23 +541,39 @@ func confirm_current() -> void:
 func _enter_page(index: int) -> void:
 	if not is_enabled(index):
 		return
+	if index == IDX_RECALL:
+		# 背包**永远能打开**，空背包也要显示（里面是占位行 + 返回）
+		bag_page = 0
+		set_page(Page.RECALL)
+		return
+	if index == IDX_UNDERSTAND:
+		# 「理解」一次理解所有已达标的目标，无需选目标子页
+		action_resolved.emit(BattleSession.Action.UNDERSTAND, {})
+		return
+	var targets: Array[int] = session.active_enemy_indices()
+	if targets.size() > 1:
+		_pending_action = index
+		_target_indices = targets
+		set_page(Page.TARGET)
+		return
+	if targets.size() == 1:
+		session.selected_target = targets[0]
+	_execute_action_for_target(index)
+
+func _execute_action_for_target(index: int) -> void:
 	match index:
 		IDX_ATTACK:
 			if session.attack_sequence().is_empty():
-				action_resolved.emit(BattleSession.Action.ATTACK, {"accuracy": 1.0})
+				action_resolved.emit(BattleSession.Action.ATTACK, {"accuracy": 1.0, "target": session.selected_target})
 			else:
 				set_page(Page.ATTACK)
 		IDX_PONDER:
 			if session.ponder_options().is_empty():
-				action_resolved.emit(BattleSession.Action.PONDER, {"choice": session.ponder_correct()})
+				action_resolved.emit(BattleSession.Action.PONDER, {"choice": session.ponder_correct(), "target": session.selected_target})
 			else:
 				set_page(Page.PONDER)
-		IDX_RECALL:
-			# 背包**永远能打开**，空背包也要显示（里面是占位行 + 返回）
-			bag_page = 0
-			set_page(Page.RECALL)
 		_:
-			action_resolved.emit(BattleSession.Action.UNDERSTAND, {})
+			action_resolved.emit(BattleSession.Action.UNDERSTAND, {"target": session.selected_target})
 
 # ---------------------------------------------------------------- 拖拽
 
@@ -463,7 +600,9 @@ func _gui_input(event: InputEvent) -> void:
 				_drag_grab = mb.position
 			else:
 				var i := item_at(mb.position)
-				if i >= 0:
+				if page == Page.ATTACK and not is_back_row(i) and not _attack_done:
+					feed_attack_key("confirm")
+				elif i >= 0:
 					cursor = i
 					_pressed_item = i
 			queue_redraw()
@@ -527,6 +666,8 @@ func _draw() -> void:
 
 func _page_name() -> String:
 	match page:
+		Page.TARGET:
+			return "选目标"
 		Page.ATTACK:
 			return "暴算"
 		Page.PONDER:
@@ -555,47 +696,139 @@ func _draw_row(i: int) -> void:
 		_draw_focus(Rect2(r.position + Vector2(3.0, 3.0), r.size - Vector2(6.0, 6.0)))
 
 func _draw_attack_rows() -> void:
-	var seq := session.attack_sequence()
+	var font := ThemeDB.fallback_font
+	var total := _attack_bars.size()
+
+	# Row 0: 打击进度指示灯 + 右侧实时准确度/档位
 	var r0 := item_rect(0)
 	_draw_sunken(r0, FACE)
-	var x := r0.position.x + 8.0
-	for i in range(seq.size()):
-		var done := i < _step
-		var cur := i == _step
-		var col := TEXT_DISABLED
-		if done:
-			col = GOOD_ZONE
-		elif cur:
-			col = TEXT
-		draw_string(ThemeDB.fallback_font, Vector2(x, r0.position.y + 18.0), String(seq[i]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
-		x += 54.0
+	var dot_r := 5.5
+	var dot_gap := 18.0
+	var dx := r0.position.x + 14.0
+	var dy := r0.position.y + r0.size.y * 0.5
+	for i in range(total):
+		var bar: Dictionary = _attack_bars[i]
+		var fill := Color("3b4252")
+		if bool(bar["judged"]):
+			var sc := float(bar["score"])
+			if sc >= 0.98:
+				fill = CRIT_ZONE
+			elif sc >= 0.60:
+				fill = GOOD_ZONE
+			elif sc > 0.0:
+				fill = GRAZE_ZONE
+			else:
+				fill = MISS_COL
+		elif i == _next_unjudged_index():
+			fill = BAR_ACTIVE
+		draw_circle(Vector2(dx, dy), dot_r + 1.0, DARK)
+		draw_circle(Vector2(dx, dy), dot_r, fill)
+		dx += dot_gap
+	draw_string(font, Vector2(r0.position.x + 6.0, r0.position.y + 18.0), _attack_result_text(),
+		HORIZONTAL_ALIGNMENT_RIGHT, r0.size.x - 14.0, 12, TEXT)
 
-	var rb := item_rect(1)
-	_draw_sunken(rb, FACE)
-	var inner := Rect2(rb.position + Vector2(4.0, 4.0), Vector2(rb.size.x - 8.0, rb.size.y - 8.0))
-	draw_rect(inner, Color("202020"), true)
-	var win_ratio := clampf(session.attack_window() / session.attack_beat(), 0.02, 0.45)
-	var gx := inner.position.x + inner.size.x * clampf(IDEAL - win_ratio, 0.0, 1.0)
-	var gw := inner.size.x * minf(win_ratio * 2.0, 0.9)
-	draw_rect(Rect2(gx, inner.position.y, gw, inner.size.y), GOOD_ZONE, true)
-	var px := inner.position.x + inner.size.x * clampf(_beat_phase, 0.0, 1.0)
-	draw_rect(Rect2(px - 1.5, inner.position.y, 3.0, inner.size.y), LIGHT, true)
+	# Rows 1 + 2 合并为高对比度「单键收敛标尺」轨道（56px 逻辑高度 = 168px 实屏高度）
+	var r1 := item_rect(1)
+	var r2 := item_rect(2)
+	var gauge_outer := Rect2(r1.position, Vector2(r1.size.x, r2.end.y - r1.position.y))
+	_draw_sunken(gauge_outer, FACE)
+	var inner := Rect2(gauge_outer.position + Vector2(4.0, 4.0), gauge_outer.size - Vector2(8.0, 8.0))
+	draw_rect(inner, TRACK_BG, true)
 
-	var rr := item_rect(2)
-	draw_string(ThemeDB.fallback_font, rr.position + Vector2(2.0, 16.0), _attack_result_text(),
-		HORIZONTAL_ALIGNMENT_LEFT, rr.size.x, 12, TEXT)
+	# 数轴中线与刻度
+	var mid_y := inner.position.y + inner.size.y * 0.5
+	draw_line(Vector2(inner.position.x, mid_y), Vector2(inner.end.x, mid_y), Color(1, 1, 1, 0.12), 1.0)
+	for k in range(1, 10):
+		var tx := inner.position.x + inner.size.x * (float(k) * 0.1)
+		draw_line(Vector2(tx, inner.end.y - 5.0), Vector2(tx, inner.end.y), Color(1, 1, 1, 0.14), 1.0)
 
+	# 判定区带（外围近似 -> 绿区收敛 ±ε -> 金色精确靶心 L）
+	var spd := _bar_speed()
+	var win := session.attack_window()
+	var graze_w := win * 1.45 * spd
+	var good_w := win * 0.85 * spd
+	var crit_w := win * 0.30 * spd
+	_draw_zone_band(inner, IDEAL, graze_w, Color(GRAZE_ZONE.r, GRAZE_ZONE.g, GRAZE_ZONE.b, 0.22))
+	_draw_zone_band(inner, IDEAL, good_w, Color(GOOD_ZONE.r, GOOD_ZONE.g, GOOD_ZONE.b, 0.36))
+	_draw_zone_band(inner, IDEAL, crit_w, Color(CRIT_ZONE.r, CRIT_ZONE.g, CRIT_ZONE.b, 0.55))
+
+	# 靶线 L 与主题标号（带深色描边，避免融进金色靶带）
+	var lx := inner.position.x + inner.size.x * IDEAL
+	draw_line(Vector2(lx, inner.position.y), Vector2(lx, inner.end.y), Color("fff3b0"), 2.0)
+	var target_mark := String(attack_theme.get("target_mark", "L"))
+	var zone_mark := String(attack_theme.get("zone_mark", "±ε"))
+	draw_string_outline(font, Vector2(lx - 10.0, inner.position.y + 11.0), target_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 20.0, 10, 3, Color("0b0f18"))
+	draw_string(font, Vector2(lx - 10.0, inner.position.y + 11.0), target_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 20.0, 10, Color("fff7d6"))
+	draw_string_outline(font, Vector2(lx - 18.0, inner.end.y - 3.0), zone_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 36.0, 9, 3, Color("0b0f18"))
+	draw_string(font, Vector2(lx - 18.0, inner.end.y - 3.0), zone_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 36.0, 9, Color("c8ffd4"))
+
+	# 滑入中的竖条（带淡出尾迹，下一根高亮青白，后续排队条灰蓝）
+	var next_i := _next_unjudged_index()
+	for i in range(total):
+		var bar: Dictionary = _attack_bars[i]
+		if bool(bar["judged"]):
+			continue
+		var bx_norm := _bar_x(float(bar["target_time"]))
+		if bx_norm < -0.04 or bx_norm > 1.04:
+			continue
+		var bx := inner.position.x + inner.size.x * bx_norm
+		var is_next := i == next_i
+		var bcol := BAR_ACTIVE if is_next else BAR_QUEUED
+		var tail_w := 14.0 if is_next else 8.0
+		var tail_x := bx
+		var tail_end := minf(bx + tail_w, inner.end.x)
+		if tail_end > tail_x:
+			draw_rect(Rect2(tail_x, inner.position.y + 4.0, tail_end - tail_x, inner.size.y - 8.0),
+				Color(bcol.r, bcol.g, bcol.b, 0.22 if is_next else 0.12), true)
+		var bar_w := 4.0 if is_next else 3.0
+		draw_rect(Rect2(bx - bar_w * 0.5, inner.position.y + 2.0, bar_w, inner.size.y - 4.0), bcol, true)
+		if is_next:
+			draw_rect(Rect2(bx - 1.0, inner.position.y + 2.0, 2.0, inner.size.y - 4.0), LIGHT, true)
+
+	# 命中 / 漏拍光环与档位弹字
+	for f in _hit_flashes:
+		var t := clampf(float(f["age"]) / maxf(float(f["duration"]), 0.01), 0.0, 1.0)
+		var alpha := 1.0 - t
+		var col: Color = f["color"]
+		var fx := inner.position.x + inner.size.x * float(f["x"])
+		var expand := 3.0 + t * 14.0
+		draw_rect(Rect2(fx - expand * 0.5, inner.position.y + 1.0, expand, inner.size.y - 2.0),
+			Color(col.r, col.g, col.b, alpha * 0.35), true)
+		var pop_pos := Vector2(fx - 26.0, mid_y + 4.0 - t * 10.0)
+		draw_string_outline(font, pop_pos, String(f["label"]),
+			HORIZONTAL_ALIGNMENT_CENTER, 52.0, 12, 3, Color(0.04, 0.06, 0.1, alpha))
+		draw_string(font, pop_pos, String(f["label"]),
+			HORIZONTAL_ALIGNMENT_CENTER, 52.0, 12, Color(col.r, col.g, col.b, alpha))
+
+	# Row 3: 操作提示
 	var rh := item_rect(3)
-	draw_string(ThemeDB.fallback_font, rh.position + Vector2(2.0, 16.0), "按提示顺序按键；越接近绿区伤害越高",
-		HORIZONTAL_ALIGNMENT_LEFT, rh.size.x, 11, TEXT_DISABLED)
+	var hint := String(attack_theme.get("hint", "标尺经过 [L] 时按确认键 / 左键"))
+	if _attack_done:
+		hint = "结算完成 · 准确度 %d%%" % int(round(attack_accuracy() * 100.0))
+	draw_string(font, rh.position + Vector2(2.0, 17.0), hint,
+		HORIZONTAL_ALIGNMENT_LEFT, rh.size.x - 4.0, 11, TEXT if _attack_done else Color("383838"))
+
+func _draw_zone_band(inner: Rect2, center_norm: float, half_norm: float, col: Color) -> void:
+	var x0 := clampf(center_norm - half_norm, 0.0, 1.0)
+	var x1 := clampf(center_norm + half_norm, 0.0, 1.0)
+	if x1 <= x0:
+		return
+	draw_rect(Rect2(
+		inner.position.x + inner.size.x * x0,
+		inner.position.y,
+		inner.size.x * (x1 - x0),
+		inner.size.y), col, true)
 
 func _attack_result_text() -> String:
 	if _attack_done:
 		return "准确度 %d%%" % int(round(attack_accuracy() * 100.0))
 	if _last_score >= 0.0:
-		return "上一拍 %d%%" % int(round(_last_score * 100.0))
-	return "第 %d / %d 拍" % [_step + 1, session.attack_sequence().size()]
+		return "%s %d%%" % [_last_grade, int(round(_last_score * 100.0))]
+	return "共 %d 段" % _attack_bars.size()
 
 # ---------------------------------------------------------------- Win95 边框
 

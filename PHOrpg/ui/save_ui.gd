@@ -33,7 +33,9 @@ func begin_save() -> void:
 	if window == null or window.visible:
 		return
 	window.mode = SaveSelect.Mode.SAVE
-	# 存档点**不回血** —— 血量改由物品回复（需求），存档点只负责记录位置与状态。
+	# 参考 Undertale / Deltarune / OMORI：存档点回满血，彻底杜绝 BOSS 门口残血死档；
+	# 级数碎片则负责战中分回合续航与长探索补血。
+	Progress.restore_hp()
 	_capture_player_position()
 	_set_world_frozen(true)
 	if not GameState.has_mode(GameState.Mode.MENU):

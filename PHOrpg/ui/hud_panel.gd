@@ -248,6 +248,13 @@ func _section_status() -> Array:
 			"value": "%d / %d" % [int(inv.used_capacity()), cap],
 			"ratio": (float(inv.used_capacity()) / float(cap)) if cap > 0 else -1.0,
 		})
+	if "player_lv" in ps:
+		var lv := int(ps.get("player_lv"))
+		var xp := int(ps.get("player_exp"))
+		var need := int(ps.call("exp_to_next_level")) if ps.has_method("exp_to_next_level") else 0
+		out.append({"label": "等级", "value": "LV %d（EXP %d，下级差 %d）" % [lv, xp, need], "ratio": -1.0})
+	if "coupons" in ps:
+		out.append({"label": "机构卷", "value": "%d 张" % int(ps.get("coupons")), "ratio": -1.0})
 	return out
 
 ## 背包。**函数和碎片都是物品**，所以这里是一张统一的清单 ——

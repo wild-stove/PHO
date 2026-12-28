@@ -109,29 +109,25 @@ func _draw() -> void:
 		if p.is_bullet:
 			_draw_bullet(p)
 		else:
-			draw_char(font, Vector2.ZERO, p.ch, p.font_size, p.color)
+			var cw0: float = font.get_string_size(p.ch, HORIZONTAL_ALIGNMENT_LEFT, -1, p.font_size).x
+			draw_char(font, Vector2(-cw0 * 0.5, float(p.font_size) * 0.34), p.ch, p.font_size, p.color)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
-## 弹幕高可视度三层绘制（参考《三角符文》/ 东方弹幕可读性）：
-##   1. 柔和彩色能量光晕 + 细外环（直观提示实际判定半径 hit_radius）
-##   2. 彩色粗描边（解决细线字体在高速躲避时笔画过细看不清的问题）
-##   3. 高亮白芯字符（中心居中对齐碰撞点，余光一眼锁定）
+## 弹幕极简高对比绘制（对标 Undertale 清爽度）：
+##   去掉每个点外围显碎显乱的独立圆框，靠粗描边 + 纯白高对比字芯让紧排字符自然融合成整条「墙 / 线 / 环」。
 func _draw_bullet(p) -> void:
 	var a: float = p.color.a
 	var c: Color = p.color
-	var hr: float = maxf(p.hit_radius, 8.0)
-	var bsize: int = maxi(p.font_size + 4, 24)
+	var hr: float = maxf(p.hit_radius, 7.5)
+	var bsize: int = maxi(p.font_size + 2, 21)
 	var cw: float = font.get_string_size(p.ch, HORIZONTAL_ALIGNMENT_LEFT, -1, bsize).x
 	var off := Vector2(-cw * 0.5, float(bsize) * 0.34)
-	# 1) 能量光晕 + 判定边界细环
-	draw_circle(Vector2.ZERO, hr * 1.25, Color(c.r, c.g, c.b, 0.22 * a))
-	draw_arc(Vector2.ZERO, hr * 0.95, 0.0, TAU, 20, Color(c.r, c.g, c.b, 0.52 * a), 1.3)
-	# 2) 彩色加粗发光描边
-	draw_char_outline(font, off, p.ch, bsize, 4, Color(c.r, c.g, c.b, 0.92 * a))
-	# 3) 白热高对比核心
-	var core := c.lerp(Color.WHITE, 0.72)
-	core.a = a
-	draw_char(font, off, p.ch, bsize, core)
+	# 1) 极柔和背景辉光（紧排时自然连成光带，不割裂成泡状散点）
+	draw_circle(Vector2.ZERO, hr * 1.1, Color(c.r, c.g, c.b, 0.14 * a))
+	# 2) 利落外描边
+	draw_char_outline(font, off, p.ch, bsize, 3, Color(c.r, c.g, c.b, 0.85 * a))
+	# 3) 纯白高亮字芯
+	draw_char(font, off, p.ch, bsize, Color(1.0, 1.0, 1.0, a))
 
 ## 逐字仿射矩阵：旋转 + 缩放 + 斜切，全部塞进 2x3 矩阵。
 func matrix_for(p) -> Transform2D:

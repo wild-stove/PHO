@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
-min_understanding = 0.55
+min_understanding = 0.95
 required_understood = Array[String](["int_face"])
 
 [resource]
@@ -17,11 +17,12 @@ id = "contour"
 display_name = "∮"
 kind = 3
 patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2")])
-max_hp = 4.0
+max_hp = 8.5
+ponder_step = 0.14
 attack_damage = 1.0
-attack_sequence = Array[String](["move_right", "move_up", "move_left", "move_down", "confirm"])
-attack_beat = 0.62
-attack_window = 0.23
+attack_sequence = Array[String](["confirm", "confirm", "confirm", "confirm"])
+attack_beat = 0.46
+attack_window = 0.21
 ponder_options = Array[String](["（沉默）", "闭合路径只取决于圈住的奇点", "绕一圈回来必然归零"])
 ponder_correct = 1
 intro_lines = Array[String](["闭合的路，完整的积累。"])

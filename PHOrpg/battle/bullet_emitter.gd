@@ -15,6 +15,8 @@ signal volley(pattern_id: String, count: int)
 @export var active: bool = true
 ## 动态瞄准方向覆盖（零向量 = 用 pattern.direction）。不修改共享 BulletPattern 资源。
 var direction_override: Vector2 = Vector2.ZERO
+## 发射间隔倍率（1.0 = 原速，> 1.0 = 放宽发射间隔；由「寻思」理解减压驱动，无上限）
+var interval_scale: float = 1.0
 
 var _elapsed: float = 0.0
 var _since_last: float = 0.0
@@ -64,7 +66,7 @@ func _process(delta: float) -> void:
 	if not is_running():
 		return
 	_since_last += delta
-	if _since_last < pattern.interval:
+	if _since_last < pattern.interval * maxf(interval_scale, 0.1):
 		return
 	_since_last = 0.0
 	fire()

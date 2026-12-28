@@ -11,7 +11,7 @@
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
-min_understanding = 0.35
+min_understanding = 0.9
 
 [sub_resource type="Resource" id="Phase1"]
 script = ExtResource("1_ph")
@@ -22,7 +22,8 @@ lines = Array[String](["方向，全是方向。"])
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("1_ph")
 phase_id = "curvilinear"
-hp_below = 0.6
+hp_below = 0.55
+min_understanding = 0.45
 lines = Array[String](["h₁, h₂, h₃……换一套坐标系看看。"])
 
 [resource]
@@ -31,11 +32,12 @@ id = "grad"
 display_name = "▽"
 kind = 3
 patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2"), ExtResource("3_p3"), ExtResource("3_p4")])
-max_hp = 3.0
+max_hp = 7.5
+ponder_step = 0.16
 attack_damage = 1.0
-attack_sequence = Array[String](["move_up", "move_right", "move_down", "confirm"])
-attack_beat = 0.65
-attack_window = 0.24
+attack_sequence = Array[String](["confirm", "confirm", "confirm"])
+attack_beat = 0.54
+attack_window = 0.22
 ponder_options = Array[String](["（沉默）", "你指向变化最快的方向", "你没有方向"])
 ponder_correct = 1
 intro_lines = Array[String](["方向，全是方向。"])

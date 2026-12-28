@@ -149,3 +149,28 @@ func test_reset_restores_initial_state() -> void:
 	assert_eq(a.ponder_count, 0)
 	assert_eq(a.attack_count, 0)
 	assert_eq(a.phase_index, 0)
+
+func test_phases_advance_via_understanding_too() -> void:
+	var d := _def("fusion", 6.5)
+	var p1 := BattlePhase.new()
+	p1.phase_id = "p1"
+	p1.hp_below = 1.0
+	var p2 := BattlePhase.new()
+	p2.phase_id = "p2"
+	p2.hp_below = 0.68
+	p2.min_understanding = 0.35
+	var p3 := BattlePhase.new()
+	p3.phase_id = "p3"
+	p3.hp_below = 0.35
+	p3.min_understanding = 0.65
+	d.phases = [p1, p2, p3]
+	var a := BattleActor.new(d)
+	assert_eq(a.phase_index, 0)
+	a.ponder()
+	assert_eq(a.phase_index, 0, "u=0.2 仍在阶段 1")
+	a.ponder()
+	assert_eq(a.phase_index, 1, "满血下 u=0.4 >= 0.35 应进阶段 2")
+	a.ponder()
+	a.ponder()
+	assert_eq(a.phase_index, 2, "满血下 u=0.8 >= 0.65 应进阶段 3")
+	assert_true(is_equal_approx(a.hp_ratio(), 1.0), "全程未暴算，血量应保持满血")
