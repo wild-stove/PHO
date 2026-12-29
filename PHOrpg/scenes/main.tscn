@@ -42,6 +42,10 @@ script = ExtResource("2_jyhfs")
 
 [node name="Camera" type="Camera2D" parent="EntityLayer/Player" unique_id=2605914]
 position_smoothing_enabled = true
+position_smoothing_speed = 7.0
+drag_vertical_enabled = true
+drag_top_margin = 0.25
+drag_bottom_margin = 0.2
 
 [node name="Body" type="Polygon2D" parent="EntityLayer/Player" unique_id=112117134]
 color = Color(0.8862745, 0.9098039, 0.9411765, 1)

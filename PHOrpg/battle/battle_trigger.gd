@@ -59,6 +59,7 @@ func _sync_visual() -> void:
 		add_child(_visual)
 	_visual.npc_id = u.id
 	_visual.peaceful = understood_stay
+	_visual.z_index = 5
 	_visual.scale_factor = 0.68
 	if visual_offset != Vector2.ZERO:
 		_visual.position = visual_offset

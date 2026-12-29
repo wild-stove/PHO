@@ -75,6 +75,7 @@ const FLOAT_PRESETS := {
 
 func _ready() -> void:
 	add_to_group("scenery")
+	z_index = -10
 	if font == null:
 		font = ThemeDB.fallback_font
 	if tree_mode and color == Color.WHITE:
@@ -91,10 +92,57 @@ static func is_gone() -> bool:
 
 ## 近景编辑器加的格子（带颜色），由 _draw 覆盖画一遍 —— 游戏里因此能看出哪些是加的。
 var _tinted: Array = []
+## 前景全字符无缝「背景同色遮罩」（复用 SkyBackdrop 精确 SCREEN_UV 渐变，完全隐形融入夜空并彻底阻断远景穿透）
+var _backing_rects: Array[Rect2] = []
+var _mask_node: Node2D = null
 ## 空中漂浮数学符号（只在树体之外的空旷天空中缓慢呼吸飘动，从根区到高层密度与抽象度递增）
 var _floaters: Array = []
 var _float_t: float = 0.0
 static var _warned_missing: Dictionary = {}
+static var _sky_mask_mat: ShaderMaterial = null
+
+const SKY_MASK_SHADER := """
+shader_type canvas_item;
+uniform vec4 col_top : source_color = vec4(0.035, 0.031, 0.086, 1.0);
+uniform vec4 col_mid : source_color = vec4(0.071, 0.082, 0.188, 1.0);
+uniform vec4 col_bot : source_color = vec4(0.114, 0.137, 0.259, 1.0);
+uniform vec4 col_glow : source_color = vec4(0.165, 0.145, 0.305, 1.0);
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec3 g = mix(col_top.rgb, col_mid.rgb, smoothstep(0.0, 0.55, uv.y));
+	g = mix(g, col_bot.rgb, smoothstep(0.45, 1.0, uv.y));
+	vec2 d = (uv - vec2(0.5, 0.62)) * vec2(1.15, 1.35);
+	float glow = exp(-dot(d, d) * 2.4) * 0.42;
+	g = mix(g, col_glow.rgb, glow);
+	vec2 v = (uv - vec2(0.5)) * 1.45;
+	float vig = clamp(1.0 - dot(v, v) * 0.22, 0.68, 1.0);
+	COLOR = vec4(g * vig, 1.0);
+}
+"""
+
+static func _get_sky_mask_mat() -> ShaderMaterial:
+	if _sky_mask_mat == null:
+		var sh := Shader.new()
+		sh.code = SKY_MASK_SHADER
+		_sky_mask_mat = ShaderMaterial.new()
+		_sky_mask_mat.shader = sh
+	return _sky_mask_mat
+
+func _ensure_mask_node() -> void:
+	if _mask_node != null and is_instance_valid(_mask_node):
+		return
+	_mask_node = Node2D.new()
+	_mask_node.name = "SkyMask"
+	_mask_node.show_behind_parent = true
+	_mask_node.material = _get_sky_mask_mat()
+	_mask_node.draw.connect(_draw_sky_mask)
+	add_child(_mask_node)
+
+func _draw_sky_mask() -> void:
+	if _shattered or _backing_rects.is_empty():
+		return
+	for r in _backing_rects:
+		_mask_node.draw_rect(r, Color.WHITE, true)
 
 func _process(delta: float) -> void:
 	if not visible or _floaters.is_empty():
@@ -119,9 +167,34 @@ func rebuild() -> void:
 	# tree_mode 下整体下移 1 格 (+cell_size.y) 使字符格与碰撞箱严格对齐。
 	var y_shift := cell_size.y if tree_mode else 0.0
 	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y + y_shift)
+	_backing_rects.clear()
 	if tree_mode:
+		_ensure_mask_node()
+		_build_backing(lines)
 		_build_floaters(lines)
+		if _mask_node != null:
+			_mask_node.queue_redraw()
 	queue_redraw()
+
+## 按行合并所有非空前景字符格为无缝不透明遮罩（不留任何行间/格间缝隙，彻底阻断远景穿透与频闪）
+func _build_backing(lines: Array) -> void:
+	var cw := cell_size.x
+	var ch := cell_size.y
+	# draw_char 以文字基线 y=0 向上绘制，实际字形占据 [-ch + 3, +3] 区间
+	var y_top_off := -ch + 3.0
+	for r in range(lines.size()):
+		var line: String = String(lines[r])
+		var n := line.length()
+		var c := 0
+		while c < n:
+			if line.substr(c, 1) == " ":
+				c += 1
+				continue
+			var c0 := c
+			while c < n and line.substr(c, 1) != " ":
+				c += 1
+			var p0 := local_of(c0, r)
+			_backing_rects.append(Rect2(p0.x, p0.y + y_top_off, float(c - c0) * cw + 0.5, ch + 0.6))
 
 ## 在空旷天空/树冠间隙中生成确定性空中漂浮符号（不压实心树干或平台）
 func _build_floaters(lines: Array) -> void:
@@ -179,7 +252,7 @@ func _build_floaters(lines: Array) -> void:
 			"spd": rng.randf_range(0.55, 1.15),
 		})
 
-## 基础层照 GlyphGrid 的画法（单色）；改动过的格子**用各自颜色重画一遍**；再叠空中漂浮符号。
+## 基础层：SkyMask 子节点在背后先铺与夜空同色的无缝遮罩，本节点画基础字符、着色格与空中漂浮符号。
 func _draw() -> void:
 	super()
 	if not _tinted.is_empty() and font != null and not _shattered and NearOverlay.tint_enabled:

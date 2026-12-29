@@ -27,8 +27,9 @@ const WINDOW_COLS := 176
 const WINDOW_ROWS := 80
 ## 滑动速度（px/s）。一屏 720px 约 0.6 秒滑完。
 const SLIDE_SPEED := 2600.0
-## 地图内的视差系数与限幅。
-const PARALLAX := 0.35
+## 地图内的视差系数与限幅（纵向刻意压低以防跳跃时与前景产生百叶窗频闪）。
+const PARALLAX_X := 0.24
+const PARALLAX_Y := 0.10
 const PARALLAX_LIMIT := 220.0
 ## 每帧补几行。预烘后一行约 0.05ms，所以一次补 40 行，两三帧补满。
 const PENDING_ROWS_PER_FRAME := 40
@@ -53,8 +54,8 @@ func _ready() -> void:
 	cell_size = CELL
 	font_size = FONT_SIZE
 	z_index = -100
-	# 远景树叶层：深青碧色（在深靛紫渐变夜空上退居后景，与近景长春花蓝、暖象牙平台、灰玫红结构明确分层）。
-	color = Color(0.18, 0.56, 0.58, 0.68)
+	# 远景树叶层：低对比柔和深青碧（退居后景，杜绝与前景字符打架频闪）。
+	color = Color(0.16, 0.44, 0.48, 0.36)
 	# 横向把**窗口自己**居中（窗口是 WINDOW_COLS 格宽）。
 	origin = Vector2(-float(WINDOW_COLS) * 0.5 * CELL.x, 0.0)
 	window_for()
@@ -147,8 +148,9 @@ func content_row(y_px: float) -> String:
 
 func _place() -> void:
 	var vp := get_viewport_rect().size
-	position = Vector2(vp.x * 0.5, vp.y * 0.5) \
+	var raw := Vector2(vp.x * 0.5, vp.y * 0.5) \
 		+ Vector2(_window_x0 - shown_x, _window_y0 - shown_y) + _parallax_offset()
+	position = Vector2(round(raw.x), round(raw.y))
 
 ## 玩家在**当前地图内**的位移带来的视差滚动。
 ## **这是设计要求**（⟨PHO/技术路线_v2.md⟩ 五点十二）：远景在玩家移动时也要错动，两轴都做。
@@ -167,7 +169,7 @@ func _parallax_offset() -> Vector2:
 	# p 来自 get_first_node_in_group()，是无类型的 Node —— 必须显式标注，
 	# 否则 "Cannot infer the type of d" 直接是解析错误（游戏启动就 break）。
 	var d: Vector2 = p.global_position - origin
-	var off := Vector2(-d.x, -d.y) * PARALLAX
+	var off := Vector2(-d.x * PARALLAX_X, -d.y * PARALLAX_Y)
 	return Vector2(
 		clampf(off.x, -PARALLAX_LIMIT, PARALLAX_LIMIT),
 		clampf(off.y, -PARALLAX_LIMIT, PARALLAX_LIMIT))

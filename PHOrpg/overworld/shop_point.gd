@@ -8,9 +8,18 @@ const UI_GROUP := "shop_ui"
 
 @export var shop_name: String = "圆辅导"
 @export var tagline: String = "同学，这水平得报个冲刺班。"
+## 室内柜台模式：不再画室外招牌框，仅在玩家走近柜台前显示醒目的 [E] 购买碎片 提示
+@export var interior_counter_mode: bool = false
+
+const TAGLINE_POOL := [
+	"同学，这水平得报个冲刺班。",
+	"办卡吗？充三千送五张卷。",
+	"我们这儿保过。",
+]
 
 var _ui: Node = null
 var _gate := InputGate.new()
+var _tagline_idx: int = 0
 
 func _ready() -> void:
 	super()
@@ -19,6 +28,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if interior_counter_mode:
+		queue_redraw()
 	if inside_count() <= 0:
 		_gate.tick(INTERACT, false)
 		return
@@ -31,11 +42,25 @@ func open_shop() -> bool:
 	if _ui == null:
 		push_warning("ShopPoint: 场景里没有 " + UI_GROUP)
 		return false
-	_ui.call("begin_shop", shop_name, tagline)
+	var line := tagline
+	if interior_counter_mode and not TAGLINE_POOL.is_empty():
+		line = String(TAGLINE_POOL[_tagline_idx % TAGLINE_POOL.size()])
+		_tagline_idx += 1
+	_ui.call("begin_shop", shop_name, line)
 	return true
 
 func _draw() -> void:
 	var f := NpcVisual._font()
+	if interior_counter_mode:
+		if inside_count() <= 0:
+			return
+		var hint := "[E] 购买碎片"
+		var w := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var pill := Rect2(-w * 0.5 - 10.0, -34.0, w + 20.0, 24.0)
+		draw_rect(pill, Color("#1d57a6"), true)
+		draw_rect(pill, Color("#ffe352"), false, 1.5)
+		_draw_c(f, Vector2(0.0, -22.0), hint, 13, Color("#ffffff"))
+		return
 	var gold := Color("#ffcb57")
 	var cyan := Color("#5ef2e6")
 	var ivory := Color("#f2e6c9")

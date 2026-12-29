@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MovementModel" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://movement/movement_model.gd" id="1_mm"]
+
+[resource]
+script = ExtResource("1_mm")
+model_id = "topdown_shop"
+vertical_mode = 1
+accel = 1200.0
+max_speed = 230.0
+jump_speed = 0.0

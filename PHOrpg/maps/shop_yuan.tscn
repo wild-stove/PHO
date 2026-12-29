@@ -1,0 +1,82 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/shop_interior_scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://overworld/shop_point.gd" id="5_shop"]
+[ext_resource type="Resource" path="res://data/movement/topdown_shop.tres" id="6_td"]
+
+[node name="ShopYuanInterior" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv0_shop_yuan"
+default_spawn = "from_mid"
+movement_model = ExtResource("6_td")
+transition_duration = 0.35
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("4_scen")
+
+[node name="WallTop" type="Node2D" parent="."]
+position = Vector2(640, 132)
+script = ExtResource("2_rect")
+size = Vector2(1000, 104)
+
+[node name="WallBottomLeft" type="Node2D" parent="."]
+position = Vector2(360, 656)
+script = ExtResource("2_rect")
+size = Vector2(400, 32)
+
+[node name="WallBottomRight" type="Node2D" parent="."]
+position = Vector2(920, 656)
+script = ExtResource("2_rect")
+size = Vector2(400, 32)
+
+[node name="WallBottomCap" type="Node2D" parent="."]
+position = Vector2(640, 672)
+script = ExtResource("2_rect")
+size = Vector2(200, 24)
+
+[node name="WallLeft" type="Node2D" parent="."]
+position = Vector2(144, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 600)
+
+[node name="WallRight" type="Node2D" parent="."]
+position = Vector2(1136, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 600)
+
+[node name="CounterCollider" type="Node2D" parent="."]
+position = Vector2(640, 256)
+script = ExtResource("2_rect")
+size = Vector2(380, 64)
+
+[node name="LeftZoneCollider" type="Node2D" parent="."]
+position = Vector2(242, 368)
+script = ExtResource("2_rect")
+size = Vector2(124, 176)
+
+[node name="RightZoneCollider" type="Node2D" parent="."]
+position = Vector2(1038, 368)
+script = ExtResource("2_rect")
+size = Vector2(124, 176)
+
+[node name="ShopCounter" type="Node2D" parent="."]
+position = Vector2(640, 320)
+script = ExtResource("5_shop")
+size = Vector2(280, 72)
+shop_name = "圆辅导"
+tagline = "同学，这水平得报个冲刺班。"
+interior_counter_mode = true
+
+[node name="ExitDoor" type="Node2D" parent="."]
+position = Vector2(640, 632)
+script = ExtResource("3_portal")
+size = Vector2(150, 34)
+target_map = "lv0_mid"
+target_spawn = "from_shop_yuan"
+transition = 0.35
+
+[node name="from_mid" type="Marker2D" parent="."]
+position = Vector2(640, 520)

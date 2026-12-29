@@ -51,10 +51,10 @@ visual_id = "sigma"
 visual_scale = 0.78
 
 [node name="IntFaceBattle" type="Node2D" parent="." unique_id=850574062]
-position = Vector2(1513.5, 236.5)
+position = Vector2(1513.5, 290)
 script = ExtResource("5_battle")
 definition = ExtResource("7_npc0")
-size = Vector2(81, 1166)
+size = Vector2(81, 500)
 
 [node name="Scenery" type="Node2D" parent="." unique_id=1272105544]
 script = ExtResource("4_scen")

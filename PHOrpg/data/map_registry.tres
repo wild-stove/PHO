@@ -25,6 +25,10 @@ entries = {
 "scene": "res://maps/mid.tscn",
 "spawn": "from_root"
 },
+"lv0_shop_yuan": {
+"scene": "res://maps/shop_yuan.tscn",
+"spawn": "from_mid"
+},
 "lv0_trunk_high": {
 "scene": "res://maps/trunk_high.tscn",
 "spawn": "from_root"

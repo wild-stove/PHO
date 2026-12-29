@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -10,7 +10,7 @@
 [ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc1"]
 [ext_resource type="Resource" path="res://data/npc/teach_int_delta.tres" id="9_npc_int"]
 [ext_resource type="Resource" path="res://data/battle/lv0_mid_teach.tres" id="10_battle_teach"]
-[ext_resource type="Script" path="res://overworld/shop_point.gd" id="11_shop"]
+[ext_resource type="Script" path="res://overworld/shop_facade.gd" id="11_shop"]
 [ext_resource type="Script" path="res://overworld/story_trigger.gd" id="12_story"]
 
 [node name="Mid" type="Node2D"]
@@ -127,10 +127,20 @@ done_key = "lv0_mid_teach_done"
 visual_id = "teach_pair"
 visual_scale = 0.68
 
-[node name="ShopYuan" type="Node2D" parent="."]
-position = Vector2(360, 378)
+[node name="ShopFacade" type="Node2D" parent="."]
+position = Vector2(360, 414)
 script = ExtResource("11_shop")
-size = Vector2(110, 108)
 shop_name = "圆辅导"
-tagline = "同学，这水平得报个冲刺班。"
+subtitle = "高数冲刺 · 培优"
+
+[node name="EnterShop" type="Node2D" parent="."]
+position = Vector2(360, 382)
+script = ExtResource("3_portal")
+size = Vector2(56, 64)
+target_map = "lv0_shop_yuan"
+target_spawn = "from_mid"
+transition = 0.35
+
+[node name="from_shop_yuan" type="Marker2D" parent="."]
+position = Vector2(246, 394)
 
