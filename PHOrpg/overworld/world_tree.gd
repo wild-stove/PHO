@@ -47,6 +47,7 @@ var _dirty_frames: int = 0
 var _map_id: String = ""
 
 func _ready() -> void:
+	add_to_group("world_tree")
 	if font == null:
 		font = ThemeDB.fallback_font
 	cell_size = CELL

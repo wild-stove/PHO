@@ -40,6 +40,11 @@ const COL_VIO   := Color("#c792ea")
 
 @export var animate: bool = true
 @export var battle_mode: bool = false
+## 大世界「已理解」和平留存态：保留原位不消失，节奏更柔和并带淡绿金光环
+@export var peaceful: bool = false :
+	set(v):
+		peaceful = v
+		queue_redraw()
 
 var _time: float = 0.0
 var _hit_flash: float = 0.0
@@ -566,7 +571,7 @@ func _process(delta: float) -> void:
 	if not animate or battle_mode:
 		# 战斗模式下由 BattleLayer.step_battle() 统一驱动（定格时自然停住）
 		return
-	_time += delta
+	_time += delta * (0.58 if peaceful else 1.0)
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(_hit_flash - delta, 0.0)
 	if _ponder_pulse > 0.0:
@@ -638,6 +643,12 @@ func _draw() -> void:
 		var pt := 1.0 - _ponder_pulse / 0.50
 		draw_arc(_recoil, (36.0 + pt * 72.0) * scale_factor, 0.0, TAU, 36, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, (1.0 - pt) * 0.75), 2.0)
 
+	# 大世界已理解留存的温和光环（实际位置不变，标示和平态）
+	if peaceful and not battle_mode:
+		var peace_r := (56.0 + 4.0 * pulse) * scale_factor
+		draw_arc(Vector2.ZERO, peace_r, 0.0, TAU, 36, Color(0.30, 0.94, 0.48, 0.24 + 0.14 * pulse), 1.8)
+		draw_arc(Vector2.ZERO, peace_r + 6.0 * scale_factor, 0.0, TAU, 36, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.14 + 0.08 * pulse), 1.0)
+
 	match npc_id:
 		"sigma":
 			_draw_sub(_p(-74.0, -22.0 + bob * 0.6), "a", "1", 15, _a(COL_GOLD, 0.52), _a(COL_GOLD, 0.52))
@@ -649,6 +660,16 @@ func _draw() -> void:
 			_draw_str_c(_p(0.0, bob), "Σ", 76, _a(COL_GOLD, 1.0))
 			_draw_str_c(_p(0.0, -52.0 + bob * 0.8), "∞", 24, _a(COL_IVORY, 0.95))
 			_draw_str_c(_p(0.0, 52.0 + bob * 0.8), "n=1", 18, _a(COL_IVORY, 0.90))
+
+		"fruit":
+			# 树冠顶端的符号果实：金色内核 + 交织缠绕的 ∫ / ∂ / dx / ∮ 壳层
+			draw_arc(_p(0.0, bob), (36.0 + 4.0 * pulse) * scale_factor, 0.0, TAU, 36, _a(COL_GOLD, 0.32 + 0.18 * pulse), 2.0)
+			draw_arc(_p(0.0, bob), 24.0 * scale_factor, 0.0, TAU, 28, _a(COL_CYAN, 0.45), 1.5)
+			_draw_ring(38.0, 32.0, ["∫", "∂", "dx", "∮", "Σ", "dy"], 16, _a(COL_CYAN, 0.82), _time * 0.85)
+			_draw_ring(22.0, 20.0, ["f", "x", "d", "t"], 13, _a(COL_IVORY, 0.72), -_time * 1.25)
+			_draw_str_c(_p(0.0, bob), "◉", 46, _a(COL_GOLD, 0.25 + 0.15 * pulse))
+			_draw_str_c(_p(0.0, bob), "✦", 34, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(0.0, -44.0 + bob * 0.5), "│", 18, _a(COL_GOLD, 0.65))
 
 		"int_face":
 			var sway := sin(_time * 2.2) * 5.0
@@ -699,14 +720,22 @@ func _draw() -> void:
 				var to_p := _avatar_pos - position
 				if to_p.length() > 30.0:
 					draw_line(_recoil, to_p * 0.72, _a(COL_ICE, 0.22), 1.5)
+				_draw_str_c(_p(0.0, bob), "lim", 58, _a(COL_ICE, 1.0))
+				_draw_str_c(_p(0.0, 40.0), "x → a", 20, _a(COL_IVORY, 0.92))
+				_draw_str_c(_p(58.0, -28.0), "f'/g'", 15, _a(COL_GOLD, 0.78))
 			else:
-				var zeno := (1.0 - pow(0.35, fmod(_time * 0.8, 1.0) * 3.0)) * 8.0
-				_draw_str_c(_p(-44.0 + zeno * 0.2, -10.0 + bob * 0.5), "lim", 34, _a(COL_ICE, 0.16))
-				_draw_str_c(_p(-26.0 + zeno * 0.45, -6.0 + bob * 0.6), "lim", 44, _a(COL_ICE, 0.34))
-				_draw_str_c(_p(-10.0 + zeno * 0.75, -3.0 + bob * 0.8), "lim", 52, _a(COL_ICE, 0.62))
-			_draw_str_c(_p(0.0, bob), "lim", 58, _a(COL_ICE, 1.0))
-			_draw_str_c(_p(0.0, 40.0), "x → a", 20, _a(COL_IVORY, 0.92))
-			_draw_str_c(_p(58.0, -28.0), "f'/g'", 15, _a(COL_GOLD, 0.78))
+				# 大世界紧凑芝诺逼近动画：在原位 [-14, +24] 局部范围内急进急刹、留残影，永远差一步触及虚线
+				var cyc := fmod(_time * 0.42, 1.0)
+				var z_pos := (1.0 - exp(-4.8 * cyc)) * 28.0 - 10.0 if cyc < 0.78 else lerpf(18.0, -10.0, (cyc - 0.78) / 0.22)
+				draw_line(_p(28.0, -34.0), _p(28.0, 34.0), _a(COL_ICE, 0.24), 1.2)
+				for ti in range(3):
+					var lag := float(3 - ti) * 0.09
+					var tc := maxf(cyc - lag, 0.0)
+					var tx := (1.0 - exp(-4.8 * tc)) * 28.0 - 10.0 if tc < 0.78 else lerpf(18.0, -10.0, (tc - 0.78) / 0.22)
+					_draw_str_c(_p(tx, bob * 0.7), "lim", 40 + ti * 5, _a(COL_ICE, 0.14 + float(ti) * 0.14))
+				_draw_str_c(_p(z_pos, bob), "lim", 58, _a(COL_ICE, 1.0))
+				_draw_str_c(_p(z_pos * 0.4, 40.0), "x → a", 20, _a(COL_IVORY, 0.92))
+				_draw_str_c(_p(56.0, -28.0), "f'/g'", 15, _a(COL_GOLD, 0.78))
 
 		"i":
 			if battle_mode:
@@ -733,13 +762,23 @@ func _draw() -> void:
 				_draw_str_c(pt + Vector2(1.0, -28.0), "◆", 16, _a(COL_CYAN, 1.0))
 				_draw_sup(pt + Vector2(36.0, -24.0), "e", "iθ", 15, _a(COL_GOLD, 0.95), _a(COL_GOLD, 0.95))
 			else:
-				_draw_str_c(_p(0.0, bob * 0.4), "○", 122, _a(COL_VIO, 0.20 + 0.06 * pulse))
-				_draw_ring(82.0, 64.0, ["1", "i", "-1", "-i"], 15, _a(COL_CYAN, 0.76), _time * 0.65)
-				_draw_str_c(_p(68.0, -42.0 + bob * 0.5), "cosθ", 13, _a(COL_IVORY, 0.62))
-				_draw_str_c(_p(-68.0, -42.0 - bob * 0.5), "isinθ", 13, _a(COL_IVORY, 0.62))
-				_draw_sup(_p(66.0, 42.0 + bob * 0.5), "e", "iθ", 17, _a(COL_GOLD, 0.95), _a(COL_GOLD, 0.95))
-				_draw_str_c(_p(0.0, 6.0 + bob), "i", 82, _a(COL_VIO, 1.0))
-				_draw_str_c(_p(1.0, -33.0 + bob), "◆", 18, _a(COL_CYAN, 0.88 + 0.12 * pulse))
+				# 大世界紧凑螺旋旋绕动画：在原位半径 ~24px 内沿呼吸螺旋旋转并留 4 枚残影
+				var ang := _time * 1.45
+				var rad_x := 22.0 + sin(_time * 0.9) * 5.0
+				var rad_y := 16.0 + cos(_time * 0.9) * 4.0
+				draw_arc(Vector2.ZERO, 24.0 * scale_factor, 0.0, TAU, 32, _a(COL_VIO, 0.24), 1.4)
+				_draw_ring(76.0, 58.0, ["1", "i", "-1", "-i"], 15, _a(COL_CYAN, 0.70), _time * 0.65)
+				_draw_sup(_p(60.0, 40.0 + bob * 0.5), "e", "iθ", 16, _a(COL_GOLD, 0.90), _a(COL_GOLD, 0.90))
+				for gi in range(4):
+					var ga := ang - float(4 - gi) * 0.42
+					var gx := cos(ga) * rad_x
+					var gy := sin(ga) * rad_y
+					var al := 0.12 + float(gi) * 0.11
+					_draw_str_c(_p(gx, gy + 6.0), "i", 66 + gi * 3, _a(COL_VIO, al))
+				var ix := cos(ang) * rad_x
+				var iy := sin(ang) * rad_y
+				_draw_str_c(_p(ix, iy + 6.0), "i", 80, _a(COL_VIO, 1.0))
+				_draw_str_c(_p(ix + 1.0, iy - 32.0), "◆", 17, _a(COL_CYAN, 0.90 + 0.10 * pulse))
 
 		"fusion":
 			var int_a := 1.0 if phase_index != 0 else 0.52
@@ -832,9 +871,19 @@ func _draw() -> void:
 					var p_rad := 10.0 + 6.0 * sin(_time * 5.0 + float(pi) * PI)
 					draw_arc(lp, p_rad, 0.0, TAU, 24, _a(COL_GOLD, 0.72), 1.5)
 					_draw_sub(lp + Vector2(0.0, -18.0), "z", str(pi + 1), 15, _a(COL_GOLD, 0.92), _a(COL_GOLD, 0.92))
-			_draw_str_c(_p(0.0, bob), "∮", 100, _a(COL_CYAN, 0.22))
-			_draw_str_c(_p(0.0, bob), "∮", 84, _a(COL_CYAN, 1.0))
-			_draw_str_c(_p(28.0, 42.0), "C", 20, _a(COL_GOLD, 0.95))
+				_draw_str_c(_p(0.0, bob), "∮", 100, _a(COL_CYAN, 0.22))
+				_draw_str_c(_p(0.0, bob), "∮", 84, _a(COL_CYAN, 1.0))
+				_draw_str_c(_p(28.0, 42.0), "C", 20, _a(COL_GOLD, 0.95))
+			else:
+				# 大世界紧凑闭合环路微巡航（±18px 内）+ 环内闪动奇点
+				var ca := _time * 1.15
+				var cx := cos(ca) * 18.0
+				var cy := sin(ca) * 11.0
+				draw_arc(Vector2.ZERO, 22.0 * scale_factor, 0.0, TAU, 28, _a(COL_CYAN, 0.22), 1.3)
+				draw_circle(Vector2.ZERO, (3.0 + 1.5 * pulse) * scale_factor, _a(COL_GOLD, 0.78))
+				_draw_str_c(_p(cx, cy), "∮", 96, _a(COL_CYAN, 0.22))
+				_draw_str_c(_p(cx, cy), "∮", 82, _a(COL_CYAN, 1.0))
+				_draw_str_c(_p(cx + 26.0, cy + 38.0), "C", 19, _a(COL_GOLD, 0.95))
 
 		"series":
 			_draw_str_c(_p(-26.0, bob), "Σ", 56, _a(COL_IVORY, 1.0))

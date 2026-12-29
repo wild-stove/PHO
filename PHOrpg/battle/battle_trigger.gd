@@ -38,9 +38,16 @@ func _ready() -> void:
 	sync_from_progress()
 	_sync_visual()
 
+func is_understood_npc() -> bool:
+	var u := unit()
+	if u == null or u.id == "":
+		return false
+	return Progress.is_understood(u.id)
+
 func _sync_visual() -> void:
 	var u := unit()
-	if not show_visual or u == null or u.id == "" or not enabled:
+	var understood_stay := is_understood_npc()
+	if not show_visual or u == null or u.id == "" or (not enabled and not understood_stay):
 		if _visual != null and is_instance_valid(_visual):
 			_visual.visible = false
 		return
@@ -51,6 +58,7 @@ func _sync_visual() -> void:
 		_visual.name = "NpcVisual"
 		add_child(_visual)
 	_visual.npc_id = u.id
+	_visual.peaceful = understood_stay
 	_visual.scale_factor = 0.68
 	if visual_offset != Vector2.ZERO:
 		_visual.position = visual_offset
@@ -121,8 +129,8 @@ func _on_battle_finished(reason: int) -> void:
 	if battle_layer != null and battle_layer.battle_finished.is_connected(_on_battle_finished):
 		battle_layer.battle_finished.disconnect(_on_battle_finished)
 	# 赢了才算"这场打过了"；被击败（读档重来）仍然保持可再触发
+	# 理解解决的大世界 NPC 不消失（保留并切为和平态），暴算击败则消失
 	if reason != BattleSession.Reason.PLAYER_DEFEATED:
 		Progress.mark_battle_done(state_key())
-		if _visual != null and is_instance_valid(_visual):
-			_visual.visible = false
+		_sync_visual()
 	battle_done.emit(reason)

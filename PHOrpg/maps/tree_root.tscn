@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://c5ja46deyep5b" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" uid="uid://vyj0748p40y7" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" uid="uid://c1xqwhwgba28f" path="res://data/npc/int_face.tres" id="7_npc0"]
+[ext_resource type="Script" path="res://overworld/story_trigger.gd" id="8_story"]
 
 [node name="TreeRoot" type="Node2D" unique_id=362566455]
 script = ExtResource("1_root")
@@ -39,6 +40,15 @@ position = Vector2(280, 611.5)
 
 [node name="from_trunk_low" type="Marker2D" parent="." unique_id=2135486533]
 position = Vector2(2246, 188.5)
+
+[node name="SigmaEvent" type="Node2D" parent="."]
+position = Vector2(720, 650)
+script = ExtResource("8_story")
+size = Vector2(96, 180)
+story_id = "lv0_sigma"
+done_key = "lv0_sigma_done"
+visual_id = "sigma"
+visual_scale = 0.78
 
 [node name="IntFaceBattle" type="Node2D" parent="." unique_id=850574062]
 position = Vector2(1513.5, 236.5)

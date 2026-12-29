@@ -12,6 +12,7 @@ extends CanvasLayer
 
 signal battle_started(definition: NPCDefinition)
 signal battle_finished(reason: int)
+signal story_finished(story_id: String)
 
 const ARENA := Rect2(190.0, 140.0, 900.0, 460.0)
 const WALL := 60.0
@@ -54,6 +55,8 @@ const MIN_WAVE_COOLDOWN := 2.0
 
 var session: BattleSession = null
 var active: bool = false
+var story_active: bool = false
+var _story_stage: StoryStage = null
 
 ## 本场战斗实际在跑的场与发射器（按 patterns 建，或退回场景里那一个）
 var _fields: Array = []
@@ -91,6 +94,7 @@ var _turn_first_frag_at: float = -1.0
 var _turn_expected_cd: float = 0.0
 
 func _ready() -> void:
+	add_to_group("battle_layer")
 	_resolve_refs()
 	if menu != null and not menu.action_resolved.is_connected(_on_action_resolved):
 		menu.action_resolved.connect(_on_action_resolved)
@@ -131,6 +135,12 @@ func _resolve_refs() -> void:
 		dialogue_window = BattleDialogueWindow.new()
 		dialogue_window.name = "DialogueWindow"
 		add_child(dialogue_window)
+	if _story_stage == null:
+		_story_stage = StoryStage.new()
+		_story_stage.name = "StoryStage"
+		_story_stage.z_index = 6
+		_story_stage.finished.connect(_on_story_stage_finished)
+		add_child(_story_stage)
 	if dim == null:
 		dim = get_node_or_null("Dim") as ColorRect
 	if health_panel == null:
@@ -161,7 +171,7 @@ func _resolve_refs() -> void:
 					world_layers.append(node)
 
 func is_active() -> bool:
-	return active
+	return active or story_active
 
 func particle_count() -> int:
 	var n := 0
@@ -254,6 +264,7 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	if health_panel != null:
 		health_panel.set_session(session)
 		health_panel.position = Vector2(ARENA.position.x, 12.0)
+		health_panel.visible = true
 	if dialogue_window != null:
 		dialogue_window.size = Vector2(ARENA.size.x, 96.0)
 		dialogue_window.position = Vector2(ARENA.position.x, ARENA.end.y + 12.0)
@@ -1018,6 +1029,8 @@ func finish() -> void:
 	_set_arena_frozen(false)
 	_set_dim(0.0)
 	set_active_visuals(false)
+	if avatar != null:
+		avatar.invulnerable = false
 	_set_world_frozen(false)
 	# 装备的持续效果也要收尾 —— ▽ 的贴危险加速不该被带回探索里
 	Progress.effects.proximity_haste = 0.0
@@ -1028,6 +1041,103 @@ func finish() -> void:
 	if GameState.has_mode(GameState.Mode.BATTLE):
 		GameState.pop_mode_of(GameState.Mode.BATTLE)
 	battle_finished.emit(reason)
+
+	# 击败/理解大 BOSS 融合体后，在实机场景内自动衔接「融合体碎裂 -> 树消失 -> 终局开路」
+	var won := reason == BattleSession.Reason.ENEMY_DEFEATED or reason == BattleSession.Reason.UNDERSTOOD
+	if won and bid_fin == "fusion" and not Scenery.is_gone() and is_inside_tree() and get_parent() != null and get_parent().get_node_or_null("MapLayer") != null:
+		start_story("lv0_fusion_outro")
+
+# ---------------------------------------------------------------- 剧情舞台（复用战斗框架演出）
+
+func is_story_active() -> bool:
+	return story_active
+
+## 以战斗舞台（压暗幕布 + 战场框 + cmd.exe 字幕窗）播放一段剧情演出；
+## 可选 followup_battle：演出结束时无缝直接开战（如「摘果实 -> 融合升起 -> 融合体战」）。
+func start_story(story_id: String, followup_battle: NPCDefinition = null) -> bool:
+	if active or story_active or story_id == "":
+		return false
+	_resolve_refs()
+	story_active = true
+	if arena_view != null:
+		arena_view.set_session(null)
+		arena_view.set_arena(ARENA)
+		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+		arena_view.visible = true
+		arena_view.set_process(true)
+	if health_panel != null:
+		health_panel.visible = false
+	if menu != null:
+		menu.close()
+	if avatar != null:
+		avatar.global_position = ARENA.position + ARENA.size * AVATAR_SPAWN
+		avatar.velocity = Vector2.ZERO
+		avatar.collider_set = arena_walls()
+		avatar.invulnerable = false
+		avatar.reset_visual_state()
+		avatar.visible = true
+		avatar.set_process(true)
+	if npc_visual != null:
+		npc_visual.visible = false
+	if dialogue_window != null:
+		dialogue_window.size = Vector2(ARENA.size.x, 96.0)
+		dialogue_window.position = Vector2(ARENA.position.x, ARENA.end.y + 12.0)
+		dialogue_window.visible = true
+	set_active_visuals(true)
+	_set_dim(DIM_BATTLE)
+	_set_world_frozen(true)
+	if not GameState.has_mode(GameState.Mode.BATTLE):
+		GameState.push_mode(GameState.Mode.BATTLE)
+	if _story_stage != null:
+		_story_stage.start(story_id, dialogue_window, avatar, followup_battle)
+	return true
+
+func _on_story_stage_finished(sid: String, followup: NPCDefinition) -> void:
+	story_active = false
+	# 若有衔接战斗（如摘果实 -> 融合体），保持黑幕与舞台，直接无缝开战
+	if followup != null:
+		if GameState.has_mode(GameState.Mode.BATTLE):
+			GameState.pop_mode_of(GameState.Mode.BATTLE)
+		story_finished.emit(sid)
+		start_battle(followup)
+		return
+
+	_set_dim(0.0)
+	set_active_visuals(false)
+	if avatar != null:
+		avatar.invulnerable = false
+	_set_world_frozen(false)
+	if GameState.has_mode(GameState.Mode.BATTLE):
+		GameState.pop_mode_of(GameState.Mode.BATTLE)
+
+	if sid == "lv0_fusion_outro":
+		_apply_tree_vanished()
+	elif sid == "lv0_chapter_clear":
+		_return_to_main_menu()
+
+	story_finished.emit(sid)
+
+func _apply_tree_vanished() -> void:
+	if not Scenery.is_gone():
+		Progress.bump(Scenery.GONE_COUNTER)
+	for node in get_tree().get_nodes_in_group("scenery"):
+		if node is CanvasItem:
+			(node as CanvasItem).visible = false
+	for node in get_tree().get_nodes_in_group("world_tree"):
+		if node is CanvasItem:
+			(node as CanvasItem).visible = false
+	for road in get_tree().get_nodes_in_group("ending_road"):
+		if road.has_method("activate_road"):
+			road.call("activate_road")
+
+func _return_to_main_menu() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	for n in host.get_children():
+		if n.get_script() != null and String(n.get_script().get_global_name()) == "FlowDirector":
+			n.call("show_main_menu")
+			return
 
 ## 掷一次掉落。概率 >= 1 必掉、<= 0 必不掉，中间才真的随机 —— 这样「暂定 1.0」是无损的。
 func _rolls_drop(chance: float) -> bool:

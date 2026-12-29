@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/npc/teach_int_delta.tres" id="9_npc_int"]
 [ext_resource type="Resource" path="res://data/battle/lv0_mid_teach.tres" id="10_battle_teach"]
 [ext_resource type="Script" path="res://overworld/shop_point.gd" id="11_shop"]
+[ext_resource type="Script" path="res://overworld/story_trigger.gd" id="12_story"]
 
 [node name="Mid" type="Node2D"]
 script = ExtResource("1_root")
@@ -117,12 +118,14 @@ position = Vector2(780, 1260)
 script = ExtResource("6_save")
 size = Vector2(36, 108)
 
-[node name="BattleTeach" type="Node2D" parent="."]
-position = Vector2(720, 164.25)
-script = ExtResource("5_battle")
-battle = ExtResource("10_battle_teach")
-definition = ExtResource("9_npc_int")
-size = Vector2(80, 976.5)
+[node name="MidTeachStory" type="Node2D" parent="."]
+position = Vector2(540, 368)
+script = ExtResource("12_story")
+size = Vector2(110, 110)
+story_id = "lv0_mid_teach"
+done_key = "lv0_mid_teach_done"
+visual_id = "teach_pair"
+visual_scale = 0.68
 
 [node name="ShopYuan" type="Node2D" parent="."]
 position = Vector2(360, 378)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/fusion.tres" id="7_npc0"]
 [ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc_i"]
+[ext_resource type="Script" path="res://overworld/story_trigger.gd" id="8_story"]
+[ext_resource type="Script" path="res://overworld/ending_road.gd" id="9_road"]
 
 [node name="Upper" type="Node2D"]
 script = ExtResource("1_root")
@@ -52,19 +54,25 @@ target_map = "lv0_trunk_high"
 target_spawn = "from_upper"
 
 [node name="Exit" type="Node2D" parent="."]
-position = Vector2(800, 180)
-script = ExtResource("3_portal")
-size = Vector2(140, 140)
+position = Vector2(820, 172)
+script = ExtResource("9_road")
+size = Vector2(120, 96)
+story_id = "lv0_chapter_clear"
 
 [node name="from_trunk_high" type="Marker2D" parent="."]
 position = Vector2(1474, 1219.5)
 
 
-[node name="BattleFinal" type="Node2D" parent="."]
-position = Vector2(1218.75, -130.75)
-script = ExtResource("5_battle")
-definition = ExtResource("7_npc0")
-size = Vector2(77.5, 738.5)
+[node name="FruitEvent" type="Node2D" parent="."]
+position = Vector2(1150, 174)
+script = ExtResource("8_story")
+size = Vector2(110, 96)
+story_id = "lv0_fruit_fusion"
+visual_id = "fruit"
+visual_scale = 0.78
+require_interact = true
+interact_hint = "[E] 摘取果实"
+followup_battle = ExtResource("7_npc0")
 
 [node name="BattleI" type="Node2D" parent="."]
 position = Vector2(301.25, 573.75)
