@@ -362,6 +362,24 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(PAD, fy + 25.0), message,
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0, 11, Win95.TEXT)
 
+	var item_id := selected_item_id()
+	if item_id != "":
+		ItemDescBox.draw_for_item(self, item_id, {
+			"inv": _ps().get("inventory"),
+			"prefer_side": ItemDescBox.SIDE_RIGHT,
+			"title_h": TITLE_H,
+			"title_font_size": 12,
+		})
+
+## 当前光标选中的背包物品 id；背包为空时返回空串。
+func selected_item_id() -> String:
+	var acts := action_rows()
+	var slot := BagView.slot_of(focus_idx)
+	if slot < 0 or slot >= acts.size():
+		return ""
+	var act: Dictionary = acts[slot].get("action", {})
+	return String(act.get("id", ""))
+
 func _draw_row(row: Dictionary, y: float) -> void:
 	var label := String(row.get("label", ""))
 	var value := String(row.get("value", ""))

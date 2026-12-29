@@ -664,6 +664,26 @@ func _draw() -> void:
 		return
 	for i in range(row_count()):
 		_draw_row(i)
+	if page == Page.RECALL:
+		var item_id := selected_bag_item_id()
+		if item_id != "":
+			ItemDescBox.draw_for_item(self, item_id, {
+				"inv": _inv(),
+				"prefer_side": ItemDescBox.SIDE_LEFT,
+				"title_h": TITLE_H,
+				"title_font_size": 15,
+			})
+
+## 当前「回忆」页光标所选物品的 id；若停在「← 返回」或空背包则返回空串。
+func selected_bag_item_id() -> String:
+	if page != Page.RECALL:
+		return ""
+	var rows := bag_rows()
+	if cursor < 0 or cursor >= rows.size():
+		return ""
+	var row: Dictionary = rows[cursor]
+	var act: Dictionary = row.get("action", {})
+	return String(act.get("id", ""))
 
 func _page_name() -> String:
 	match page:

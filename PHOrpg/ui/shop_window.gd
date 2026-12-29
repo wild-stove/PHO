@@ -6,10 +6,10 @@ extends Win95ListWindow
 signal closed()
 
 const STOCK := [
-	{"id": "frag_series", "price": 2, "hint": "分4回合/4次回复共12血"},
-	{"id": "frag_diff", "price": 2, "hint": "限时移速 +50%"},
-	{"id": "frag_remainder", "price": 2, "hint": "下次暴算伤害 +1"},
-	{"id": "frag_product", "price": 3, "hint": "下次使用的碎片效果翻倍"},
+	{"id": "frag_series", "price": 2},
+	{"id": "frag_diff", "price": 2},
+	{"id": "frag_remainder", "price": 2},
+	{"id": "frag_product", "price": 3},
 ]
 
 var shop_name: String = "圆辅导"
@@ -19,7 +19,7 @@ var status_msg: String = ""
 func _ready() -> void:
 	super()
 	title = shop_name
-	width = 450.0
+	width = 340.0
 	relayout()
 
 func open_shop(p_name: String = "圆辅导", p_tagline: String = "同学，这水平得报个冲刺班。") -> void:
@@ -42,13 +42,31 @@ func rows() -> Array:
 		var price := int(entry["price"])
 		var nm := ItemLibrary.display_name_of(id)
 		var owned := Progress.inventory.count_of(id)
-		var hint := String(entry["hint"])
 		out.append({
-			"label": "%s（%d 卷 · 已有 %d）— %s" % [nm, price, owned, hint],
-			"enabled": Progress.coupons >= price,
+			"label": "%s（%d 卷 · 已有 %d）" % [nm, price, owned],
+			"enabled": true,
 		})
 	out.append({"label": "离开门店", "enabled": true})
 	return out
+
+func selected_item_id() -> String:
+	if cursor < 0 or cursor >= STOCK.size():
+		return ""
+	return String(STOCK[cursor]["id"])
+
+func _draw() -> void:
+	super()
+	var item_id := selected_item_id()
+	if item_id != "":
+		var entry: Dictionary = STOCK[cursor]
+		ItemDescBox.draw_for_item(self, item_id, {
+			"inv": Progress.inventory,
+			"price": int(entry["price"]),
+			"coupons": Progress.coupons,
+			"prefer_side": ItemDescBox.SIDE_RIGHT,
+			"title_h": TITLE_H,
+			"title_font_size": 12,
+		})
 
 func on_row(index: int) -> void:
 	if index < 0 or index >= STOCK.size():
