@@ -57,6 +57,11 @@ var session: BattleSession = null
 var active: bool = false
 var story_active: bool = false
 var _story_stage: StoryStage = null
+var _victory_fx: VanishingField = null
+var _victory_outro_active: bool = false
+var _victory_outro_elapsed: float = 0.0
+var _victory_orb_pos: Vector2 = Vector2.ZERO
+var _outro_gate := InputGate.new()
 
 ## 本场战斗实际在跑的场与发射器（按 patterns 建，或退回场景里那一个）
 var _fields: Array = []
@@ -141,6 +146,11 @@ func _resolve_refs() -> void:
 		_story_stage.z_index = 6
 		_story_stage.finished.connect(_on_story_stage_finished)
 		add_child(_story_stage)
+	if _victory_fx == null:
+		_victory_fx = VanishingField.new()
+		_victory_fx.name = "VictoryShatter"
+		_victory_fx.z_index = 8
+		add_child(_victory_fx)
 	if dim == null:
 		dim = get_node_or_null("Dim") as ColorRect
 	if health_panel == null:
@@ -222,6 +232,10 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	_afterimages.clear()
 	_afterimage_timer = 0.0
 	_resume_grace = 0.0
+	_victory_outro_active = false
+	_victory_outro_elapsed = 0.0
+	if _victory_fx != null:
+		_victory_fx.reset()
 	_frag_timer = 0.0
 	_frag_empty_time = 0.0
 	_frag_wave_cd = _fragment_wave_cooldown()
@@ -258,6 +272,7 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 		arena_view.set_session(session)
 		arena_view.set_arena(ARENA)
 		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+		arena_view.set_exit_orb(false)
 	_sync_emitters_to_npc()
 	if menu != null:
 		menu.close()
@@ -273,7 +288,12 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	set_active_visuals(true)
 	if arena_view != null:
 		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+		arena_view.set_exit_orb(false)
 	_resume_grace = 0.0
+	_victory_outro_active = false
+	_victory_outro_elapsed = 0.0
+	if _victory_fx != null:
+		_victory_fx.reset()
 	if avatar != null:
 		avatar.invulnerable = false
 	_set_arena_frozen(false)
@@ -522,6 +542,15 @@ func _set_dim(a: float) -> void:
 
 func _process(delta: float) -> void:
 	if not active or session == null:
+		return
+	if _victory_outro_active:
+		_victory_outro_elapsed += delta
+		# 0.45s 碎裂/升华起步后，玩家随时可吃完台词按确认键或走过去吃 ✦ 离场（不强制截断阅读）
+		if _victory_outro_elapsed >= 0.45:
+			var ate_orb := avatar != null and avatar.global_position.distance_to(_victory_orb_pos) <= 34.0
+			var pressed := _outro_gate.pressed_edge("confirm") or _outro_gate.pressed_edge("interact")
+			if ate_orb or pressed:
+				finish()
 		return
 	session.tick(delta)
 
@@ -929,12 +958,13 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 			tv.trigger_hit()
 		elif action == BattleSession.Action.PONDER:
 			tv.trigger_ponder()
-	# 多敌战时，刚被击败或理解的目标立刻隐去并停火
+	# 多敌战时，刚被击败或理解的目标立刻碎裂/升华并停火
 	for ei in range(session.enemies.size()):
 		var act: BattleActor = session.enemies[ei]
 		if act != null and act.is_resolved():
 			var ev := _visual_for(ei)
-			if ev != null:
+			if ev != null and ev.visible:
+				_burst_enemy_outro(ev, act.spared or (action == BattleSession.Action.UNDERSTAND))
 				ev.visible = false
 			for e in _emitters:
 				if is_instance_valid(e) and int(e.get_meta("enemy_index", 0)) == ei:
@@ -958,6 +988,51 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 	])
 	if bool(out.get("ended", false)):
 		_resume_grace = 0.0
+		var end_won := session.end_reason == BattleSession.Reason.ENEMY_DEFEATED or session.end_reason == BattleSession.Reason.UNDERSTOOD
+		var live_scene := is_inside_tree() and get_parent() != null and get_parent().get_node_or_null("MapLayer") != null
+		if end_won and live_scene and bid_end != "fusion":
+			# 实机胜利收尾：清弹幕停火，保留玩家奇点自由移动；不设强制倒计时截断阅读，
+			# 玩家看完 cmd.exe 退场台词后吃掉中央 ✦ 或按确认键即可离场
+			_victory_outro_active = true
+			_victory_outro_elapsed = 0.0
+			_victory_orb_pos = ARENA.get_center()
+			_outro_gate.reset(["confirm", "interact"])
+			session.fragments.clear()
+			for f in _fields:
+				if is_instance_valid(f):
+					f.reset()
+			_set_arena_frozen(true)
+			if avatar != null:
+				avatar.set_process(true)
+			if arena_view != null:
+				arena_view.set_process(true)
+				var orb_col := Color("#4cf07a") if session.end_reason == BattleSession.Reason.UNDERSTOOD else Color("#ffcb57")
+				arena_view.set_exit_orb(true, _victory_orb_pos, orb_col)
+			_set_dim(DIM_BATTLE)
+			if dialogue_window != null:
+				if session.enemies.size() > 1:
+					var entries: Array = []
+					for ei in range(session.enemies.size()):
+						var act: BattleActor = session.enemies[ei]
+						if act == null or act.definition == null:
+							continue
+						var line_txt := act.outro_line()
+						if line_txt == "":
+							line_txt = "……"
+						entries.append({
+							"index": ei,
+							"name": session.target_display_name(ei),
+							"text": line_txt,
+							"ready": act.spared,
+							"active": true,
+						})
+					if not entries.is_empty():
+						dialogue_window.set_lines(entries)
+				elif session.primary_definition() != null:
+					var d := session.primary_definition()
+					if not d.outro_lines.is_empty():
+						dialogue_window.set_line(String(d.outro_lines[0]), d.display_name)
+			return
 		finish()
 		return
 	# 方案 1（波次节奏保护）：行动结算后清空场上残留 #，进入最小波次冷却，杜绝亚秒级连弹菜单
@@ -995,6 +1070,29 @@ func _refresh_line() -> void:
 	if dialogue_window != null:
 		dialogue_window.set_lines(session.dialogue_lines())
 
+func _burst_enemy_outro(v: NpcVisual, understood: bool) -> void:
+	if _victory_fx == null or v == null:
+		return
+	var center := v.position
+	var chars := ["✦", "○", "·", "∞"] if understood else ["∫", "∂", "Σ", "λ", "i", "∇", "ε", "δ"]
+	var col := Color("#4cf07a") if understood else NpcVisual.COL_GOLD
+	var count := 28 if understood else 42
+	for k in range(count):
+		var p = _victory_fx.acquire()
+		p.ch = String(chars[k % chars.size()])
+		p.color = col if (k % 2 == 0) else (NpcVisual.COL_GOLD if understood else NpcVisual.COL_CYAN)
+		p.font_size = 16 + (k % 4) * 4
+		var ang := TAU * float(k) / float(count) + randf_range(-0.2, 0.2)
+		var r := randf_range(6.0, 44.0)
+		p.pos = center + Vector2(cos(ang) * r, sin(ang) * r * 0.8)
+		if understood:
+			p.vel = Vector2(cos(ang) * 45.0, -randf_range(55.0, 120.0))
+		else:
+			p.vel = Vector2(cos(ang), sin(ang) - 0.25).normalized() * randf_range(95.0, 210.0)
+		p.lifetime = randf_range(0.65, 0.95)
+		p.delay = randf_range(0.0, 0.08)
+		p.seed_value = randi()
+
 # ---------------------------------------------------------------- 结束与结算
 
 func finish() -> void:
@@ -1023,7 +1121,12 @@ func finish() -> void:
 		field.reset()
 	if arena_view != null:
 		arena_view.set_resume_cue(0.0, Vector2.ZERO)
+		arena_view.set_exit_orb(false)
 	_resume_grace = 0.0
+	_victory_outro_active = false
+	_victory_outro_elapsed = 0.0
+	if _victory_fx != null:
+		_victory_fx.reset()
 	if avatar != null:
 		avatar.invulnerable = false
 	_set_arena_frozen(false)

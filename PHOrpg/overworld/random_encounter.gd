@@ -1,10 +1,11 @@
 class_name RandomEncounter
 extends Node
-## 第 0 关大地图随机小怪遭遇器（按 PHO/Lv3/Lv3-0.md 区域密度设计）：
-##   - 根区 (lv0_root) 与 4 个侧枝 BOSS 房 (lv0_branch_*)：安全区，不刷随机小怪
-##   - 低层树干 / 低层树冠 / 树枝过道：轻度遭遇（约每移动 950px 触发，战后冷却 14s）
-##   - 中层 / 高层树干与树冠：遭遇概率提高（约每移动 680px 触发，战后冷却 11s）
-##   - 公平保护：只在 OVERWORLD 实际移动时累计步距；不与存档点/传送门/剧情战斗重叠触发；不连刷同一只小怪。
+## 第 0 关大地图随机小怪遭遇器（按过渡段刷怪、NPC 房间安全口径）：
+##   - 所有含固定 NPC / BOSS / 商店 / 剧情的房间（lv0_root / lv0_lower / lv0_mid / lv0_upper / lv0_branch_*）：
+##     完全不刷随机小怪，避免在交互或 Boss 战前被打断。
+##   - 纯过渡树干段（lv0_trunk_low / mid / high）与树枝通道（lv0_twig_*）：
+##     作为专属遇敌区提高刷怪频率（随高度递进），充实攀爬与进出侧枝的节奏。
+##   - 公平保护：只在 OVERWORLD 实际移动时累计步距；不与存档点/传送门重叠触发；不连刷同一只小怪。
 
 const MOB_PATHS := [
 	"res://data/npc/series.tres",
@@ -13,18 +14,15 @@ const MOB_PATHS := [
 	"res://data/npc/product.tres",
 ]
 
-## 按地图返回 {step_min, step_max, cooldown}；空字典表示安全区不遇敌
+## 按地图返回 {step_min, step_max, cooldown}；未列出（空字典）表示含 NPC 的安全区，不遇敌
 const ZONE_RATES := {
-	"lv0_trunk_low": {"step_min": 820.0, "step_max": 1200.0, "cooldown": 14.0},
-	"lv0_lower": {"step_min": 780.0, "step_max": 1150.0, "cooldown": 13.0},
-	"lv0_twig_matrix": {"step_min": 850.0, "step_max": 1250.0, "cooldown": 14.0},
-	"lv0_twig_epsdelta": {"step_min": 800.0, "step_max": 1180.0, "cooldown": 13.0},
-	"lv0_trunk_mid": {"step_min": 600.0, "step_max": 900.0, "cooldown": 11.0},
-	"lv0_mid": {"step_min": 560.0, "step_max": 860.0, "cooldown": 11.0},
-	"lv0_twig_grad": {"step_min": 640.0, "step_max": 940.0, "cooldown": 12.0},
-	"lv0_trunk_high": {"step_min": 580.0, "step_max": 880.0, "cooldown": 11.0},
-	"lv0_twig_contour": {"step_min": 620.0, "step_max": 920.0, "cooldown": 12.0},
-	"lv0_upper": {"step_min": 640.0, "step_max": 960.0, "cooldown": 12.0},
+	"lv0_trunk_low":    {"step_min": 520.0, "step_max": 760.0, "cooldown": 8.0},
+	"lv0_twig_matrix":  {"step_min": 520.0, "step_max": 760.0, "cooldown": 8.0},
+	"lv0_twig_grad":    {"step_min": 460.0, "step_max": 680.0, "cooldown": 7.5},
+	"lv0_trunk_mid":    {"step_min": 420.0, "step_max": 640.0, "cooldown": 7.0},
+	"lv0_twig_epsdelta":{"step_min": 460.0, "step_max": 680.0, "cooldown": 7.5},
+	"lv0_trunk_high":   {"step_min": 400.0, "step_max": 620.0, "cooldown": 7.0},
+	"lv0_twig_contour": {"step_min": 440.0, "step_max": 660.0, "cooldown": 7.0},
 }
 
 const SAFE_TRIGGER_DIST := 88.0
@@ -112,8 +110,8 @@ func _process(delta: float) -> void:
 		_has_last_pos = false
 		var new_cfg := _zone_cfg(map_id)
 		_roll_threshold(new_cfg)
-		# 刚进新图给 2.5 秒喘息，不刚踩传送门就撞怪
-		_cooldown = maxf(_cooldown, 2.5)
+		# 刚进新图给 1.2 秒喘息，避免踩传送门立刻撞怪，同时不浪费树枝段中段遇敌距离
+		_cooldown = maxf(_cooldown, 1.2)
 		return
 
 	var cfg := _zone_cfg(map_id)
