@@ -315,11 +315,12 @@ func test_back_row_returns_to_root() -> void:
 	m.confirm_current()
 	assert_eq(m.page, WindowsMenu.Page.ROOT, "点返回应回到上一层")
 
-func test_menu_opens_at_three_times_scale() -> void:
+func test_menu_opens_at_native_hd_scale() -> void:
 	var m := _menu(_session())
-	assert_true(absf(m.scale.x - WindowsMenu.OPEN_SCALE) < 0.001, "拾取碎片时窗口应放大三倍")
+	assert_true(absf(m.scale.x - WindowsMenu.OPEN_SCALE) < 0.001, "行动菜单应按原生高清倍率打开")
 	assert_true(absf(m.scale.y - WindowsMenu.OPEN_SCALE) < 0.001)
-	assert_true(absf(WindowsMenu.OPEN_SCALE - 3.0) < 0.001)
+	assert_true(absf(WindowsMenu.OPEN_SCALE - 1.0) < 0.001)
+	assert_true(WindowsMenu.WIDTH >= 400.0, "原生高清尺寸应足够宽敞清晰")
 
 func test_multi_enemy_target_selection_and_separate_resolution() -> void:
 	var d1 := _def()

@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://overworld/random_encounter.gd" id="26_randenc"]
 [ext_resource type="Script" path="res://ui/shop_window.gd" id="27_shopwin"]
 [ext_resource type="Script" path="res://ui/shop_ui.gd" id="28_shopui"]
+[ext_resource type="Script" path="res://ui/viewport_frame.gd" id="29_vpframe"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -158,6 +159,10 @@ script = ExtResource("26_randenc")
 
 [node name="BackLayer" type="CanvasLayer" parent="." unique_id=19985386]
 layer = -10
+
+[node name="ViewportFrame" type="CanvasLayer" parent="."]
+layer = 100
+script = ExtResource("29_vpframe")
 
 [node name="SkyBackdrop" type="ColorRect" parent="BackLayer"]
 z_index = -200

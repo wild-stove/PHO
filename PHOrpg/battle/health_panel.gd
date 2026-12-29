@@ -17,14 +17,14 @@ const TEXT_DIM := Color("8a8a8a")
 const BAR_PLAYER := Color("000080")
 const BAR_ENEMY := Color("800000")
 
-const TITLE_H := 20.0
+const TITLE_H := 24.0
 const PAD := 6.0
-const ROW_H := 15.0
-const WIDTH := 210.0
+const ROW_H := 20.0
+const WIDTH := 360.0
 const MAX_ROWS := 4
 ## 拖拽时至少留在屏幕内的部分
-const KEEP_X := 40.0
-const KEEP_Y := 20.0
+const KEEP_X := 48.0
+const KEEP_Y := 24.0
 
 @export var title: String = "状态"
 
@@ -74,7 +74,7 @@ func clamp_to(viewport: Vector2) -> void:
 func _clamp_position() -> void:
 	if not is_inside_tree():
 		return
-	clamp_to(get_viewport_rect().size)
+	clamp_to(ViewportFrame.GAME_SIZE)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -100,25 +100,33 @@ func _draw() -> void:
 	_draw_raised(Rect2(Vector2.ZERO, size), FACE)
 	var t := Rect2(Vector2.ZERO, Vector2(size.x, TITLE_H))
 	draw_rect(Rect2(t.position + Vector2(3.0, 3.0), t.size - Vector2(6.0, 5.0)), TITLE_BG, true)
-	draw_string(ThemeDB.fallback_font, Vector2(8.0, 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TITLE_TEXT)
+	var cap := title
+	if session != null and session.player_state != null:
+		cap = "%s · LV %d" % [title, int(session.player_state.get("player_lv"))]
+	draw_string(ThemeDB.fallback_font, Vector2(10.0, 17.0), cap, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20.0, 13, TITLE_TEXT)
 
 	if _rows.is_empty():
-		draw_string(ThemeDB.fallback_font, Vector2(PAD + 2.0, TITLE_H + PAD + 11.0), "（未在战斗中）",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TEXT_DIM)
+		draw_string(ThemeDB.fallback_font, Vector2(PAD + 4.0, TITLE_H + PAD + 14.0), "（未在战斗中）",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TEXT_DIM)
 		return
 
 	for i in range(row_count()):
 		var row: Dictionary = _rows[i]
 		var y := TITLE_H + PAD + float(i) * ROW_H
-		draw_string(ThemeDB.fallback_font, Vector2(PAD + 2.0, y + 11.0), String(row["name"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TEXT)
-		var bar := Rect2(PAD + 46.0, y + 3.0, size.x - PAD * 2.0 - 46.0, 9.0)
+		draw_string(ThemeDB.fallback_font, Vector2(PAD + 4.0, y + 14.0), String(row["name"]),
+			HORIZONTAL_ALIGNMENT_LEFT, 96.0, 13, TEXT)
+		var bar := Rect2(PAD + 104.0, y + 4.0, size.x - PAD * 2.0 - 178.0, 12.0)
 		_draw_sunken(bar, FACE)
 		var ratio: float = clampf(float(row["ratio"]), 0.0, 1.0)
 		var w := (bar.size.x - 4.0) * ratio
 		if w > 0.5:
 			var col := BAR_PLAYER if bool(row["is_player"]) else BAR_ENEMY
 			draw_rect(Rect2(bar.position + Vector2(2.0, 2.0), Vector2(w, bar.size.y - 4.0)), col, true)
+		var val_text := "%d%%" % int(round(ratio * 100.0))
+		if bool(row["is_player"]) and session != null:
+			val_text = "%d/%d" % [int(ceil(session.player_hp)), int(round(session.player_max_hp))]
+		draw_string(ThemeDB.fallback_font, Vector2(bar.end.x + 8.0, y + 14.0), val_text,
+			HORIZONTAL_ALIGNMENT_RIGHT, 62.0, 12, TEXT)
 
 # ---------------------------------------------------------------- Win95 边框
 

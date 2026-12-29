@@ -44,6 +44,7 @@ const MIN_WAVE_COOLDOWN := 2.0
 @export var avatar: BattleAvatar
 @export var menu: WindowsMenu
 @export var line_label: Label
+@export var dialogue_window: BattleDialogueWindow
 @export var dim: ColorRect
 @export var health_panel: HealthPanel
 ## i 的残影画在这里（BattleLayer 是 CanvasLayer，自己没有 _draw）
@@ -121,6 +122,15 @@ func _resolve_refs() -> void:
 			move_child(npc_visual, arena_view.get_index() + 1)
 	if line_label == null:
 		line_label = get_node_or_null("Line") as Label
+	if line_label != null:
+		# 裸 Label 已被统一的底部 Win95 字幕窗口替代，隐藏旧节点防止悬空撞车
+		line_label.visible = false
+	if dialogue_window == null:
+		dialogue_window = get_node_or_null("DialogueWindow") as BattleDialogueWindow
+	if dialogue_window == null:
+		dialogue_window = BattleDialogueWindow.new()
+		dialogue_window.name = "DialogueWindow"
+		add_child(dialogue_window)
 	if dim == null:
 		dim = get_node_or_null("Dim") as ColorRect
 	if health_panel == null:
@@ -136,6 +146,8 @@ func _resolve_refs() -> void:
 		menu.z_index = 50
 	if health_panel != null:
 		health_panel.z_index = 40
+	if dialogue_window != null:
+		dialogue_window.z_index = 40
 	if line_label != null:
 		line_label.z_index = 40
 	if avatar != null:
@@ -241,7 +253,11 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 		menu.close()
 	if health_panel != null:
 		health_panel.set_session(session)
-		health_panel.position = Vector2(20.0, 20.0)
+		health_panel.position = Vector2(ARENA.position.x, 12.0)
+	if dialogue_window != null:
+		dialogue_window.size = Vector2(ARENA.size.x, 96.0)
+		dialogue_window.position = Vector2(ARENA.position.x, ARENA.end.y + 12.0)
+		dialogue_window.visible = true
 
 	set_active_visuals(true)
 	if arena_view != null:
@@ -960,8 +976,14 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 		arena_view.queue_redraw()
 
 func _refresh_line() -> void:
-	if line_label != null and session != null:
-		line_label.text = session.enemy_line()
+	if session == null:
+		return
+	var txt := session.enemy_line()
+	if line_label != null:
+		line_label.text = txt
+	if dialogue_window != null:
+		var spk := session.target_display_name(session.selected_target)
+		dialogue_window.set_line(txt, spk)
 
 # ---------------------------------------------------------------- 结束与结算
 

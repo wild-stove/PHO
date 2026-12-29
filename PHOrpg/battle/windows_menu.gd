@@ -47,17 +47,17 @@ const TRACK_BG := Color("141926")
 const BAR_ACTIVE := Color("7cf0ff")
 const BAR_QUEUED := Color("7a8ba8")
 
-const TITLE_H := 22.0
-const PAD := 6.0
-const ITEM_H := 26.0
-const ITEM_GAP := 4.0
-const HEADER_H := 24.0
-const WIDTH := 260.0
-const KEEP_X := 48.0
-const KEEP_Y := 24.0
+const TITLE_H := 30.0
+const PAD := 10.0
+const ITEM_H := 42.0
+const ITEM_GAP := 6.0
+const HEADER_H := 32.0
+const WIDTH := 440.0
+const KEEP_X := 64.0
+const KEEP_Y := 30.0
 
-## 拾取碎片时菜单放大倍数
-const OPEN_SCALE := 3.0
+## 原生高清 1.0 倍绘制（告别 3× 拉伸模糊，与 HealthPanel / BattleDialogueWindow 字体锐度统一）
+const OPEN_SCALE := 1.0
 const BACK_LABEL := "← 返回"
 const EMPTY_LABEL := "（背包是空的）"
 
@@ -231,13 +231,14 @@ func item_at(local: Vector2) -> int:
 func scaled_size() -> Vector2:
 	return size * scale
 
-## 默认摆位：贴着可视区右下角、留 24px 边距。放大之后靠这个保证整窗可见。
+## 默认摆位：停靠在战场右半侧内部（x=634..1074），垂直居中于战场 (y=140..600)，
+## 严格不与顶部 HealthPanel (y<=130) 或底部 BattleDialogueWindow (y>=612) 重叠。
 func place_default() -> void:
-	if not is_inside_tree():
-		return
-	var vp := get_viewport_rect().size
+	var vp := ViewportFrame.GAME_SIZE
 	var s := scaled_size()
-	position = Vector2(maxf(vp.x - s.x - 24.0, 24.0), maxf(vp.y - s.y - 24.0, 24.0))
+	var right_x := minf(1090.0 - s.x - 16.0, vp.x - s.x - 24.0)
+	var mid_y := 140.0 + (460.0 - s.y) * 0.5
+	position = Vector2(maxf(right_x, 24.0), clampf(mid_y, 148.0, maxf(600.0 - s.y - 8.0, 148.0)))
 	_clamp_position()
 
 # ---------------------------------------------------------------- 可用性
@@ -587,7 +588,7 @@ func clamp_to(viewport: Vector2) -> void:
 func _clamp_position() -> void:
 	if not is_inside_tree():
 		return
-	clamp_to(get_viewport_rect().size)
+	clamp_to(ViewportFrame.GAME_SIZE)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -648,14 +649,14 @@ func _draw() -> void:
 	var cap := title
 	if page != Page.ROOT:
 		cap = title + " · " + _page_name()
-	draw_string(ThemeDB.fallback_font, t.position + Vector2(8.0, 15.0), cap,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TITLE_TEXT)
+	draw_string(ThemeDB.fallback_font, t.position + Vector2(12.0, 21.0), cap,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TITLE_TEXT)
 
 	var head := header_lines()
 	for i in range(head.size()):
-		var hy := TITLE_H + PAD + float(i) * HEADER_H + 12.0
-		draw_string(ThemeDB.fallback_font, Vector2(PAD + 4.0, hy), String(head[i]),
-			HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0 - 8.0, 12, TEXT)
+		var hy := TITLE_H + PAD + float(i) * HEADER_H + 20.0
+		draw_string(ThemeDB.fallback_font, Vector2(PAD + 6.0, hy), String(head[i]),
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0 - 12.0, 16, TEXT)
 
 	if page == Page.ATTACK:
 		_draw_attack_rows()
@@ -684,16 +685,16 @@ func _draw_row(i: int) -> void:
 		_draw_raised(r, FACE)
 	var enabled := row_enabled(i)
 	var col := TEXT if enabled else TEXT_DISABLED
-	var dx := 15.0 if (_pressed_item == i or _hover_item == i) else 14.0
+	var dx := 19.0 if (_pressed_item == i or _hover_item == i) else 18.0
 	var label := row_label(i)
-	var size_px := 13
+	var size_px := 18
 	if is_back_row(i):
 		col = TEXT
-		size_px = 12
-	draw_string(ThemeDB.fallback_font, r.position + Vector2(dx, 18.0), label,
-		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24.0, size_px, col)
+		size_px = 16
+	draw_string(ThemeDB.fallback_font, r.position + Vector2(dx, r.size.y * 0.5 + 6.0), label,
+		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 32.0, size_px, col)
 	if i == cursor and enabled and page != Page.ATTACK:
-		_draw_focus(Rect2(r.position + Vector2(3.0, 3.0), r.size - Vector2(6.0, 6.0)))
+		_draw_focus(Rect2(r.position + Vector2(4.0, 4.0), r.size - Vector2(8.0, 8.0)))
 
 func _draw_attack_rows() -> void:
 	var font := ThemeDB.fallback_font
@@ -702,9 +703,9 @@ func _draw_attack_rows() -> void:
 	# Row 0: 打击进度指示灯 + 右侧实时准确度/档位
 	var r0 := item_rect(0)
 	_draw_sunken(r0, FACE)
-	var dot_r := 5.5
-	var dot_gap := 18.0
-	var dx := r0.position.x + 14.0
+	var dot_r := 8.0
+	var dot_gap := 26.0
+	var dx := r0.position.x + 22.0
 	var dy := r0.position.y + r0.size.y * 0.5
 	for i in range(total):
 		var bar: Dictionary = _attack_bars[i]
@@ -721,26 +722,26 @@ func _draw_attack_rows() -> void:
 				fill = MISS_COL
 		elif i == _next_unjudged_index():
 			fill = BAR_ACTIVE
-		draw_circle(Vector2(dx, dy), dot_r + 1.0, DARK)
+		draw_circle(Vector2(dx, dy), dot_r + 1.5, DARK)
 		draw_circle(Vector2(dx, dy), dot_r, fill)
 		dx += dot_gap
-	draw_string(font, Vector2(r0.position.x + 6.0, r0.position.y + 18.0), _attack_result_text(),
-		HORIZONTAL_ALIGNMENT_RIGHT, r0.size.x - 14.0, 12, TEXT)
+	draw_string(font, Vector2(r0.position.x + 10.0, r0.position.y + r0.size.y * 0.5 + 6.0), _attack_result_text(),
+		HORIZONTAL_ALIGNMENT_RIGHT, r0.size.x - 22.0, 17, TEXT)
 
-	# Rows 1 + 2 合并为高对比度「单键收敛标尺」轨道（56px 逻辑高度 = 168px 实屏高度）
+	# Rows 1 + 2 合并为高对比度「单键收敛标尺」轨道（90px 原生高清高度）
 	var r1 := item_rect(1)
 	var r2 := item_rect(2)
 	var gauge_outer := Rect2(r1.position, Vector2(r1.size.x, r2.end.y - r1.position.y))
 	_draw_sunken(gauge_outer, FACE)
-	var inner := Rect2(gauge_outer.position + Vector2(4.0, 4.0), gauge_outer.size - Vector2(8.0, 8.0))
+	var inner := Rect2(gauge_outer.position + Vector2(5.0, 5.0), gauge_outer.size - Vector2(10.0, 10.0))
 	draw_rect(inner, TRACK_BG, true)
 
 	# 数轴中线与刻度
 	var mid_y := inner.position.y + inner.size.y * 0.5
-	draw_line(Vector2(inner.position.x, mid_y), Vector2(inner.end.x, mid_y), Color(1, 1, 1, 0.12), 1.0)
+	draw_line(Vector2(inner.position.x, mid_y), Vector2(inner.end.x, mid_y), Color(1, 1, 1, 0.14), 1.0)
 	for k in range(1, 10):
 		var tx := inner.position.x + inner.size.x * (float(k) * 0.1)
-		draw_line(Vector2(tx, inner.end.y - 5.0), Vector2(tx, inner.end.y), Color(1, 1, 1, 0.14), 1.0)
+		draw_line(Vector2(tx, inner.end.y - 8.0), Vector2(tx, inner.end.y), Color(1, 1, 1, 0.16), 1.0)
 
 	# 判定区带（外围近似 -> 绿区收敛 ±ε -> 金色精确靶心 L）
 	var spd := _bar_speed()
@@ -754,17 +755,17 @@ func _draw_attack_rows() -> void:
 
 	# 靶线 L 与主题标号（带深色描边，避免融进金色靶带）
 	var lx := inner.position.x + inner.size.x * IDEAL
-	draw_line(Vector2(lx, inner.position.y), Vector2(lx, inner.end.y), Color("fff3b0"), 2.0)
+	draw_line(Vector2(lx, inner.position.y), Vector2(lx, inner.end.y), Color("fff3b0"), 2.5)
 	var target_mark := String(attack_theme.get("target_mark", "L"))
 	var zone_mark := String(attack_theme.get("zone_mark", "±ε"))
-	draw_string_outline(font, Vector2(lx - 10.0, inner.position.y + 11.0), target_mark,
-		HORIZONTAL_ALIGNMENT_CENTER, 20.0, 10, 3, Color("0b0f18"))
-	draw_string(font, Vector2(lx - 10.0, inner.position.y + 11.0), target_mark,
-		HORIZONTAL_ALIGNMENT_CENTER, 20.0, 10, Color("fff7d6"))
-	draw_string_outline(font, Vector2(lx - 18.0, inner.end.y - 3.0), zone_mark,
-		HORIZONTAL_ALIGNMENT_CENTER, 36.0, 9, 3, Color("0b0f18"))
-	draw_string(font, Vector2(lx - 18.0, inner.end.y - 3.0), zone_mark,
-		HORIZONTAL_ALIGNMENT_CENTER, 36.0, 9, Color("c8ffd4"))
+	draw_string_outline(font, Vector2(lx - 14.0, inner.position.y + 18.0), target_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 28.0, 15, 3, Color("0b0f18"))
+	draw_string(font, Vector2(lx - 14.0, inner.position.y + 18.0), target_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 28.0, 15, Color("fff7d6"))
+	draw_string_outline(font, Vector2(lx - 24.0, inner.end.y - 6.0), zone_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 48.0, 13, 3, Color("0b0f18"))
+	draw_string(font, Vector2(lx - 24.0, inner.end.y - 6.0), zone_mark,
+		HORIZONTAL_ALIGNMENT_CENTER, 48.0, 13, Color("c8ffd4"))
 
 	# 滑入中的竖条（带淡出尾迹，下一根高亮青白，后续排队条灰蓝）
 	var next_i := _next_unjudged_index()
@@ -778,16 +779,16 @@ func _draw_attack_rows() -> void:
 		var bx := inner.position.x + inner.size.x * bx_norm
 		var is_next := i == next_i
 		var bcol := BAR_ACTIVE if is_next else BAR_QUEUED
-		var tail_w := 14.0 if is_next else 8.0
+		var tail_w := 22.0 if is_next else 12.0
 		var tail_x := bx
 		var tail_end := minf(bx + tail_w, inner.end.x)
 		if tail_end > tail_x:
-			draw_rect(Rect2(tail_x, inner.position.y + 4.0, tail_end - tail_x, inner.size.y - 8.0),
+			draw_rect(Rect2(tail_x, inner.position.y + 5.0, tail_end - tail_x, inner.size.y - 10.0),
 				Color(bcol.r, bcol.g, bcol.b, 0.22 if is_next else 0.12), true)
-		var bar_w := 4.0 if is_next else 3.0
-		draw_rect(Rect2(bx - bar_w * 0.5, inner.position.y + 2.0, bar_w, inner.size.y - 4.0), bcol, true)
+		var bar_w := 6.0 if is_next else 4.0
+		draw_rect(Rect2(bx - bar_w * 0.5, inner.position.y + 3.0, bar_w, inner.size.y - 6.0), bcol, true)
 		if is_next:
-			draw_rect(Rect2(bx - 1.0, inner.position.y + 2.0, 2.0, inner.size.y - 4.0), LIGHT, true)
+			draw_rect(Rect2(bx - 1.5, inner.position.y + 3.0, 3.0, inner.size.y - 6.0), LIGHT, true)
 
 	# 命中 / 漏拍光环与档位弹字
 	for f in _hit_flashes:
@@ -795,22 +796,22 @@ func _draw_attack_rows() -> void:
 		var alpha := 1.0 - t
 		var col: Color = f["color"]
 		var fx := inner.position.x + inner.size.x * float(f["x"])
-		var expand := 3.0 + t * 14.0
-		draw_rect(Rect2(fx - expand * 0.5, inner.position.y + 1.0, expand, inner.size.y - 2.0),
+		var expand := 5.0 + t * 22.0
+		draw_rect(Rect2(fx - expand * 0.5, inner.position.y + 2.0, expand, inner.size.y - 4.0),
 			Color(col.r, col.g, col.b, alpha * 0.35), true)
-		var pop_pos := Vector2(fx - 26.0, mid_y + 4.0 - t * 10.0)
+		var pop_pos := Vector2(fx - 40.0, mid_y + 6.0 - t * 14.0)
 		draw_string_outline(font, pop_pos, String(f["label"]),
-			HORIZONTAL_ALIGNMENT_CENTER, 52.0, 12, 3, Color(0.04, 0.06, 0.1, alpha))
+			HORIZONTAL_ALIGNMENT_CENTER, 80.0, 18, 4, Color(0.04, 0.06, 0.1, alpha))
 		draw_string(font, pop_pos, String(f["label"]),
-			HORIZONTAL_ALIGNMENT_CENTER, 52.0, 12, Color(col.r, col.g, col.b, alpha))
+			HORIZONTAL_ALIGNMENT_CENTER, 80.0, 18, Color(col.r, col.g, col.b, alpha))
 
 	# Row 3: 操作提示
 	var rh := item_rect(3)
 	var hint := String(attack_theme.get("hint", "标尺经过 [L] 时按确认键 / 左键"))
 	if _attack_done:
 		hint = "结算完成 · 准确度 %d%%" % int(round(attack_accuracy() * 100.0))
-	draw_string(font, rh.position + Vector2(2.0, 17.0), hint,
-		HORIZONTAL_ALIGNMENT_LEFT, rh.size.x - 4.0, 11, TEXT if _attack_done else Color("383838"))
+	draw_string(font, rh.position + Vector2(4.0, rh.size.y * 0.5 + 6.0), hint,
+		HORIZONTAL_ALIGNMENT_LEFT, rh.size.x - 8.0, 15, TEXT if _attack_done else Color("383838"))
 
 func _draw_zone_band(inner: Rect2, center_norm: float, half_norm: float, col: Color) -> void:
 	var x0 := clampf(center_norm - half_norm, 0.0, 1.0)
