@@ -20,6 +20,28 @@ enum Recipe { WHOLE_TREE, TRUNK, CANOPY_SPARSE, CANOPY_DENSE, CANOPY_SYMBOLS, BR
 const GONE_COUNTER := "lv0_tree_gone"
 ## 漂浮符号用真字符 —— 游戏里本来就在用 ∫ ∂ Σ（敌人名也是它们），字体有。
 const SYMBOLS := ["∫", "∂", "Σ", "∮", "∇", "i"]
+const FLOAT_SYMBOLS_LOW := ["∫", "∂", "Σ", "x", "d", "+"]
+const FLOAT_SYMBOLS_MID := ["∫", "∂", "Σ", "∇", "ε", "δ", "i", "∞", "λ"]
+const FLOAT_SYMBOLS_HIGH := ["∫", "∂", "∮", "∇", "Σ", "i", "ω", "π", "∞", "λ", "ε", "δ"]
+
+## 按高度递进的空中漂浮符号配置：{count, tier(0/1/2), alpha_min, alpha_max, size_min, size_max}
+const FLOAT_PRESETS := {
+	"lv0_root":           {"count": 6,  "tier": 0, "a0": 0.18, "a1": 0.28, "s0": 14, "s1": 18},
+	"lv0_trunk_low":      {"count": 16, "tier": 0, "a0": 0.22, "a1": 0.34, "s0": 14, "s1": 20},
+	"lv0_twig_matrix":    {"count": 16, "tier": 0, "a0": 0.22, "a1": 0.34, "s0": 14, "s1": 20},
+	"lv0_branch_matrix":  {"count": 14, "tier": 0, "a0": 0.22, "a1": 0.34, "s0": 14, "s1": 20},
+	"lv0_lower":          {"count": 28, "tier": 1, "a0": 0.26, "a1": 0.42, "s0": 15, "s1": 22},
+	"lv0_twig_grad":      {"count": 24, "tier": 1, "a0": 0.26, "a1": 0.42, "s0": 15, "s1": 22},
+	"lv0_branch_grad":    {"count": 20, "tier": 1, "a0": 0.26, "a1": 0.42, "s0": 15, "s1": 22},
+	"lv0_trunk_mid":      {"count": 38, "tier": 1, "a0": 0.30, "a1": 0.48, "s0": 16, "s1": 24},
+	"lv0_twig_epsdelta":  {"count": 32, "tier": 1, "a0": 0.30, "a1": 0.48, "s0": 16, "s1": 24},
+	"lv0_branch_epsdelta":{"count": 26, "tier": 1, "a0": 0.30, "a1": 0.48, "s0": 16, "s1": 24},
+	"lv0_mid":            {"count": 56, "tier": 2, "a0": 0.34, "a1": 0.54, "s0": 16, "s1": 26},
+	"lv0_trunk_high":     {"count": 58, "tier": 2, "a0": 0.36, "a1": 0.56, "s0": 16, "s1": 28},
+	"lv0_twig_contour":   {"count": 46, "tier": 2, "a0": 0.36, "a1": 0.56, "s0": 16, "s1": 28},
+	"lv0_branch_contour": {"count": 36, "tier": 2, "a0": 0.36, "a1": 0.56, "s0": 16, "s1": 28},
+	"lv0_upper":          {"count": 76, "tier": 2, "a0": 0.40, "a1": 0.64, "s0": 18, "s1": 30},
+}
 
 @export var recipe: Recipe = Recipe.WHOLE_TREE
 ## 画布尺寸（格）。七套配方共用这两个数，所以每张图只要摆位置。
@@ -69,11 +91,21 @@ static func is_gone() -> bool:
 
 ## 近景编辑器加的格子（带颜色），由 _draw 覆盖画一遍 —— 游戏里因此能看出哪些是加的。
 var _tinted: Array = []
+## 空中漂浮数学符号（只在树体之外的空旷天空中缓慢呼吸飘动，从根区到高层密度与抽象度递增）
+var _floaters: Array = []
+var _float_t: float = 0.0
 static var _warned_missing: Dictionary = {}
+
+func _process(delta: float) -> void:
+	if not visible or _floaters.is_empty():
+		return
+	_float_t += delta
+	queue_redraw()
 
 func rebuild() -> void:
 	var lines := compose()
 	_tinted = []
+	_floaters.clear()
 	if tree_mode:
 		# 近景编辑器导出的改动（样式块 + 单格）叠在树窗口字符之上
 		var ov := NearOverlay.for_map(tree_map_id)
@@ -87,20 +119,91 @@ func rebuild() -> void:
 	# tree_mode 下整体下移 1 格 (+cell_size.y) 使字符格与碰撞箱严格对齐。
 	var y_shift := cell_size.y if tree_mode else 0.0
 	origin = Vector2(-float(grid_cols) * 0.5 * cell_size.x, -float(lines.size() - 1) * cell_size.y + y_shift)
+	if tree_mode:
+		_build_floaters(lines)
 	queue_redraw()
 
-## 基础层照 GlyphGrid 的画法（单色）；改动过的格子**用各自颜色重画一遍**。
+## 在空旷天空/树冠间隙中生成确定性空中漂浮符号（不压实心树干或平台）
+func _build_floaters(lines: Array) -> void:
+	var cfg: Dictionary = FLOAT_PRESETS.get(tree_map_id, {})
+	if cfg.is_empty() or lines.is_empty():
+		return
+	var target_n: int = int(cfg["count"])
+	var tier: int = int(cfg["tier"])
+	var pool: Array = FLOAT_SYMBOLS_LOW if tier == 0 else (FLOAT_SYMBOLS_MID if tier == 1 else FLOAT_SYMBOLS_HIGH)
+	var palette := [
+		Color("#5ef2e6"), # 青碧
+		Color("#8fa8ff"), # 淡长春花蓝
+		Color("#ffcb57"), # 暖金
+		Color("#d484a6"), # 淡玫红
+		Color("#e8dfc8"), # 象牙白
+	]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value ^ tree_map_id.hash()
+	var rows_n := lines.size()
+	var attempts := target_n * 14
+	for _a in range(attempts):
+		if _floaters.size() >= target_n:
+			break
+		var r := rng.randi_range(2, maxi(rows_n - 3, 2))
+		var line: String = String(lines[r])
+		if line.length() < 8:
+			continue
+		var c := rng.randi_range(3, line.length() - 4)
+		# 优先在空旷天空生成；树冠密集层 (tier >= 1) 若空地少也允许浮在稀疏叶隙上，不压实心树干与平台
+		var ch_mid := line.substr(c, 1)
+		var ch_l := line.substr(c - 1, 1)
+		var ch_r := line.substr(c + 1, 1)
+		var is_open := (ch_mid == " " and ch_l == " " and ch_r == " ")
+		var is_sparse_leaf := (tier >= 1 and _a > attempts / 2 and " .',:".contains(ch_mid))
+		if not (is_open or is_sparse_leaf):
+			continue
+		var pos := local_of(c, r)
+		var too_close := false
+		for existing in _floaters:
+			if (existing["pos"] as Vector2).distance_squared_to(pos) < 3600.0:
+				too_close = true
+				break
+		if too_close:
+			continue
+		var col: Color = palette[rng.randi_range(0, palette.size() - 1)]
+		_floaters.append({
+			"pos": pos,
+			"ch": String(pool[rng.randi_range(0, pool.size() - 1)]),
+			"size": rng.randi_range(int(cfg["s0"]), int(cfg["s1"])),
+			"col": col,
+			"a": rng.randf_range(float(cfg["a0"]), float(cfg["a1"])),
+			"phase": rng.randf_range(0.0, TAU),
+			"ax": rng.randf_range(4.0, 11.0),
+			"ay": rng.randf_range(6.0, 15.0),
+			"spd": rng.randf_range(0.55, 1.15),
+		})
+
+## 基础层照 GlyphGrid 的画法（单色）；改动过的格子**用各自颜色重画一遍**；再叠空中漂浮符号。
 func _draw() -> void:
 	super()
-	if _tinted.is_empty() or font == null or _shattered or not NearOverlay.tint_enabled:
-		return
-	for cell in _tinted:
-		var s: Array = sample(local_of(int(cell[0]), int(cell[1])))
-		var m := Transform2D(float(s[1]), Vector2(float(s[2]), float(s[2])))
-		m.origin = s[0]
-		draw_set_transform_matrix(m)
-		draw_char(font, Vector2.ZERO, String(cell[2]), font_size, cell[3])
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not _tinted.is_empty() and font != null and not _shattered and NearOverlay.tint_enabled:
+		for cell in _tinted:
+			var s: Array = sample(local_of(int(cell[0]), int(cell[1])))
+			var m := Transform2D(float(s[1]), Vector2(float(s[2]), float(s[2])))
+			m.origin = s[0]
+			draw_set_transform_matrix(m)
+			draw_char(font, Vector2.ZERO, String(cell[2]), font_size, cell[3])
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+
+	if not _floaters.is_empty() and not _shattered:
+		var f := NpcVisual._font()
+		for fl in _floaters:
+			var ph: float = float(fl["phase"])
+			var sp: float = float(fl["spd"])
+			var p: Vector2 = (fl["pos"] as Vector2) + Vector2(
+				cos(_float_t * sp * 0.72 + ph) * float(fl["ax"]),
+				sin(_float_t * sp + ph) * float(fl["ay"])
+			)
+			var base_c: Color = fl["col"]
+			var al: float = float(fl["a"]) * (0.72 + 0.28 * sin(_float_t * 1.45 + ph))
+			draw_string(f, p, String(fl["ch"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(fl["size"]),
+				Color(base_c.r, base_c.g, base_c.b, al))
 
 # ---------------------------------------------------------------- 配方
 
