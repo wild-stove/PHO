@@ -211,3 +211,78 @@ static func spawn_wave_band(
 		p.hit_radius = hit_radius
 		made += 1
 	return made
+
+## 5) 级数递进长矛（Series Lance）：沿锁定方向发出一列前紧后疏的连贯字符序列（模拟收敛级数尾巴）
+static func spawn_series_lance(
+	field: GlyphField,
+	origin: Vector2,
+	dir: Vector2,
+	count: int,
+	base_speed: float,
+	glyphs: String,
+	color: Color,
+	damage: float,
+	lifetime: float = 4.2,
+	hit_radius: float = 7.5,
+	font_size: int = 19
+) -> int:
+	if field == null or glyphs.is_empty():
+		return 0
+	var d := dir.normalized() if dir.length_squared() > 0.001 else Vector2.DOWN
+	var made := 0
+	var acc_delay := 0.0
+	for i in range(count):
+		# 项间距按调和/几何规律微增：前密后疏，视觉像一根有节奏尾巴的级数长矛
+		var p = field.acquire()
+		p.ch = glyphs.substr(i % glyphs.length(), 1)
+		p.pos = origin + d * 18.0
+		p.home = p.pos
+		p.vel = d * (base_speed * (1.0 - float(i) * 0.04))
+		p.font_size = font_size
+		p.color = color
+		p.delay = acc_delay
+		p.lifetime = acc_delay + lifetime
+		p.is_bullet = true
+		p.damage = damage
+		p.hit_radius = hit_radius
+		acc_delay += 0.085 + float(i) * 0.018
+		made += 1
+	return made
+
+## 6) 连乘正交短棍阵（Product Cross-Bars）：向 4 个正交方向各推出一根 3 字符短棍，按角度交替成 + 与 ×
+static func spawn_cross_bars(
+	field: GlyphField,
+	origin: Vector2,
+	angle_offset: float,
+	speed: float,
+	glyphs: String,
+	color: Color,
+	damage: float,
+	bar_len: int = 3,
+	spacing: float = 18.0,
+	lifetime: float = 4.2,
+	hit_radius: float = 7.5,
+	font_size: int = 18
+) -> int:
+	if field == null or glyphs.is_empty():
+		return 0
+	var made := 0
+	for arm in range(4):
+		var ang := angle_offset + float(arm) * (PI * 0.5)
+		var dir := Vector2(cos(ang), sin(ang))
+		var perp := dir.orthogonal()
+		for k in range(bar_len):
+			var lateral := (float(k) - float(bar_len - 1) * 0.5) * spacing
+			var p = field.acquire()
+			p.ch = glyphs.substr((arm + k) % glyphs.length(), 1)
+			p.pos = origin + dir * 24.0 + perp * lateral
+			p.home = p.pos
+			p.vel = dir * speed
+			p.font_size = font_size
+			p.color = color
+			p.lifetime = lifetime
+			p.is_bullet = true
+			p.damage = damage
+			p.hit_radius = hit_radius
+			made += 1
+	return made

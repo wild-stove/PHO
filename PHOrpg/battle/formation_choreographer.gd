@@ -15,6 +15,54 @@ static func owns_primary_bullets(npc_id: String) -> bool:
 		"lim", "matrix", "grad", "epsdelta", "i", "contour", "fusion",
 	]
 
+## 4 种随机小怪的专属特色纯字符编舞（组合同场时各司其职、互不糊脸）
+static func is_choreographed_mob(npc_id: String) -> bool:
+	return npc_id in ["series", "diff", "remainder", "product"]
+
+## 单只小怪的特色出招，返回下一次出招的基础冷却（秒）
+static func fire_mob_step(npc_id: String, step_idx: int, field: GlyphField, arena: Rect2, av_pos: Vector2, npc_pos: Vector2) -> float:
+	if field == null:
+		return 1.6
+	var w_col := Color(0.92, 0.96, 1.0, 1.0)
+	var acc_gold := Color(1.0, 0.86, 0.48, 1.0)
+	var acc_rose := Color(1.0, 0.58, 0.72, 1.0)
+	var acc_cyan := Color(0.62, 0.94, 1.0, 1.0)
+	var to_p := av_pos - npc_pos
+	var dir := to_p.normalized() if to_p.length_squared() > 4.0 else Vector2.DOWN
+
+	match npc_id:
+		"series":
+			# 级数 Σaₙ：锁定发射瞬间方向推出 1 根 5 项前密后疏的「级数长矛」，逼玩家横向切位
+			var spread_ang := 0.0 if (step_idx % 2 == 0) else (0.14 if (step_idx % 4 == 1) else -0.14)
+			GlyphFormations.spawn_series_lance(field, npc_pos, dir.rotated(spread_ang), 5, 190.0, "Σa+a=", acc_gold, 2.0)
+			return 1.65
+
+		"diff":
+			# 微分 dy=f'(x)dx：先亮 0.65s 淡色斜切线预警，再瞬间划出一道锋利短切线光刃（零残弹污染）
+			var tangent_ang := dir.angle() + (0.35 if (step_idx % 2 == 0) else -0.35)
+			var tdir := Vector2(cos(tangent_ang), sin(tangent_ang))
+			var p0 := av_pos - tdir * 165.0
+			var p1 := av_pos + tdir * 165.0
+			# 夹在战场内
+			p0 = Vector2(clampf(p0.x, arena.position.x + 14.0, arena.end.x - 14.0), clampf(p0.y, arena.position.y + 14.0, arena.end.y - 14.0))
+			p1 = Vector2(clampf(p1.x, arena.position.x + 14.0, arena.end.x - 14.0), clampf(p1.y, arena.position.y + 14.0, arena.end.y - 14.0))
+			GlyphFormations.spawn_beam(field, p0, p1, 0.65, 0.34, "dy/dx", acc_rose, 2.0, 22.0, 8.0, 19)
+			return 1.75
+
+		"remainder":
+			# 泰勒余项 Rₙ：在当前瞬移落点先淡预览、再展开一圈带 95° 宽安全缺口的紧凑余项环
+			var gap_ang := dir.angle() + (0.65 if (step_idx % 2 == 0) else -0.65)
+			GlyphFormations.spawn_ring(field, npc_pos, 26.0, 138.0, gap_ang, 1.65, "Rn=o()", acc_cyan, 2.0, 18, 3.4, 7.5, 18)
+			return 1.95
+
+		"product":
+			# 连乘 ∏aₖ：+ 字与 × 字每拍交替的 4 向正交 3 字符短棍，几何感强且无永久死角
+			var ang_off := 0.0 if (step_idx % 2 == 0) else (PI * 0.25)
+			GlyphFormations.spawn_cross_bars(field, npc_pos, ang_off, 145.0, "∏a*", w_col, 2.0, 3, 18.0, 3.8, 7.5, 18)
+			return 1.75
+
+	return 1.8
+
 func reset(npc_id: String) -> void:
 	_npc_id = npc_id
 	_timer = 0.35

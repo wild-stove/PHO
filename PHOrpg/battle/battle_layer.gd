@@ -81,6 +81,8 @@ var _use_formations: bool = false
 var _formation_phase: bool = true
 var _turn_index: int = 0
 var _extra_visuals: Array = []
+var _mob_timers: Array[float] = []
+var _mob_steps: Array[int] = []
 var _battle_dodge_time: float = 0.0
 var _battle_wall_start_ms: int = 0
 var _turn_dodge_time: float = 0.0
@@ -214,6 +216,12 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	_build_group_emitters(valid_defs)
 	_formations.reset(primary_def.id)
 	_use_formations = (valid_defs.size() == 1) and FormationChoreographer.owns_primary_bullets(primary_def.id)
+	_mob_timers.clear()
+	_mob_steps.clear()
+	for i in range(valid_defs.size()):
+		# 多只小怪错峰出招（间隔 0.55s），形成有节奏的协作弹幕而不是同帧糊脸
+		_mob_timers.append(0.45 + float(i) * 0.55)
+		_mob_steps.append(0)
 	# ∂面 / i / lim 先出标志性散弹/螺旋，再按回合与规整墙/线/环交替；其余主战先出规整墙/线/环再按回合交替
 	_formation_phase = not (primary_def.id in ["partial", "i", "lim"])
 	_turn_index = 0
@@ -307,6 +315,11 @@ func _build_group_emitters(defs: Array[NPCDefinition]) -> void:
 	_clear_arena_emitters()
 	var primary_def: NPCDefinition = defs[0]
 	var use_formations := (defs.size() == 1) and FormationChoreographer.owns_primary_bullets(primary_def.id)
+	var any_mob_choreo := false
+	for d in defs:
+		if FormationChoreographer.is_choreographed_mob(d.id):
+			any_mob_choreo = true
+			break
 	var total_pats := 0
 	for d in defs:
 		total_pats += d.patterns.size()
@@ -357,15 +370,17 @@ func _build_group_emitters(defs: Array[NPCDefinition]) -> void:
 			e.position = _group_slot_pos(ei, defs.size()) + pat.origin_offset
 			e.set_meta("enemy_index", ei)
 			e.set_meta("local_emitter_index", li)
+			var mob_choreo := FormationChoreographer.is_choreographed_mob(d.id)
+			e.set_meta("mob_choreo", mob_choreo)
 			add_child(e)
 			e.reset_emitter()
-			e.active = true
+			e.active = not mob_choreo
 			e.configure_field()
 			_emitters.append(e)
 			_fields.append(f)
 			global_i += 1
 
-	if use_formations:
+	if use_formations or any_mob_choreo:
 		var ff := GlyphField.new()
 		ff.name = "Formations"
 		add_child(ff)
@@ -514,11 +529,32 @@ func _process(delta: float) -> void:
 		v.visible = true
 		v.step_battle(delta, ARENA, av_pos, act.phase_index)
 	_sync_emitters_to_npc()
-	if _use_formations and _formation_field != null and is_instance_valid(_formation_field) and npc_visual != null and npc_visual.visible:
-		var pidx := session.enemy.phase_index if session.enemy != null else 0
-		_apply_cadence_active(true)
-		if _formation_phase:
-			_formations.step(delta, _formation_field, ARENA, av_pos, npc_visual.position, pidx, _bullet_interval_scale())
+	if _formation_field != null and is_instance_valid(_formation_field):
+		if _use_formations and npc_visual != null and npc_visual.visible:
+			var pidx := session.enemy.phase_index if session.enemy != null else 0
+			_apply_cadence_active(true)
+			if _formation_phase:
+				_formations.step(delta, _formation_field, ARENA, av_pos, npc_visual.position, pidx, _bullet_interval_scale())
+		# 4 种随机小怪的专属错峰特色弹幕（series 长矛 / diff 切线 / remainder 缺口环 / product 交替短棍）
+		var alive_mobs := session.active_enemy_indices().size()
+		var group_polite := 1.0 + 0.18 * float(maxi(alive_mobs - 1, 0))
+		for ei in range(session.enemies.size()):
+			if ei >= _mob_timers.size():
+				break
+			var act_m: BattleActor = session.enemies[ei]
+			if act_m == null or act_m.is_resolved() or act_m.definition == null:
+				continue
+			if not FormationChoreographer.is_choreographed_mob(act_m.definition.id):
+				continue
+			var vm := _visual_for(ei)
+			if vm == null or not vm.visible:
+				continue
+			_mob_timers[ei] -= delta
+			if _mob_timers[ei] <= 0.0:
+				var cd := FormationChoreographer.fire_mob_step(act_m.definition.id, _mob_steps[ei], _formation_field, ARENA, av_pos, vm.position)
+				_mob_steps[ei] += 1
+				var p_scale := 1.0 + PONDER_INTERVAL_STEP * float(maxi(act_m.ponder_count, 0))
+				_mob_timers[ei] = cd * p_scale * group_polite
 
 	if avatar != null:
 		avatar.invulnerable = session.is_invulnerable()
@@ -754,6 +790,9 @@ func _sync_emitters_to_npc() -> void:
 			continue
 		var ei: int = int(e.get_meta("enemy_index", 0))
 		var li: int = int(e.get_meta("local_emitter_index", i))
+		if bool(e.get_meta("mob_choreo", false)):
+			e.active = false
+			continue
 		var act := session.target_actor(ei)
 		if act != null and act.is_resolved():
 			e.active = false
