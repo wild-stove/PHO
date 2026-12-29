@@ -212,3 +212,118 @@ func _process(delta: float) -> void:
 		window_for()
 	else:
 		_place()
+
+## 大结构非字符化：直接依据 TreeSource 的主干与 7 条大枝曲线，绘制平滑有机的多层剪影巨树
+## （彻底告别 8×12 锯齿方格块与摩尔纹闪烁，同时与各图锚点/切图滑动/视差严格对齐）。
+func _draw() -> void:
+	TreeSource._ensure()
+	# 屏幕中心在世界树像素坐标系中对应 (shown_x, shown_y)；本节点 position 偏移了 (_window_x0 - shown_x, _window_y0 - shown_y)
+	# 因此树坐标 (tx, ty) 映射到本节点局部坐标为：
+	#   lx = tx * UNIT_X - _window_x0
+	#   ly = ty * UNIT_Y - _window_y0
+	var ox := -_window_x0
+	var oy := -_window_y0
+
+	var col_canopy_back := Color(0.06, 0.13, 0.21, 0.62)
+	var col_canopy_mid := Color(0.09, 0.19, 0.28, 0.52)
+	var col_canopy_hi := Color(0.15, 0.30, 0.38, 0.28)
+	var col_trunk := Color(0.055, 0.105, 0.185, 0.78)
+	var col_trunk_rim := Color(0.16, 0.32, 0.42, 0.26)
+
+	# 1. 远层树冠云团（沿着 7 条主枝与树顶铺开柔和的重叠椭圆叶团，形成完整大树剪影）
+	var nb: int = TreeSource._nb
+	var nsamp: int = TreeSource.NSAMP
+	var stride: int = nsamp + 1
+	for bi in range(nb):
+		var bdir: float = TreeSource._b_dir[bi]
+		var blen: float = TreeSource._b_len[bi]
+		var base_idx := bi * stride
+		var b_y0: float = TreeSource._b_y0[bi]
+		var root_tx: float = TreeSource._tx_lut[clampi(int(b_y0), 0, TreeSource.H - 1)]
+		# 沿大枝中后段铺开多层柔和叶云
+		var clouds := 9
+		for ci in range(2, clouds + 1):
+			var u := float(ci) / float(clouds)
+			var si := clampi(int(round(u * float(nsamp))), 0, nsamp)
+			var tx := root_tx + bdir * blen * u
+			var ty: float = TreeSource._b_cy[base_idx + si]
+			var cx := ox + tx * UNIT_X
+			var cy := oy + ty * UNIT_Y
+			# 视口粗裁剪，避免画屏外太远的团
+			if cx < -1400.0 or cx > 2800.0 or cy < -1000.0 or cy > 2000.0:
+				continue
+			var h_seed := float((bi * 31 + ci * 17) % 13) / 13.0
+			var rx := (110.0 + 135.0 * sin(u * PI * 0.85) + 45.0 * h_seed) * (0.72 + 0.35 * (blen / TreeSource.LEN_MAX))
+			var ry := rx * (0.56 + 0.14 * h_seed)
+			_draw_soft_ellipse(Vector2(cx, cy - ry * 0.18), rx * 1.15, ry * 1.12, col_canopy_back)
+			_draw_soft_ellipse(Vector2(cx + bdir * rx * 0.18, cy - ry * 0.32), rx * 0.82, ry * 0.78, col_canopy_mid)
+			_draw_soft_ellipse(Vector2(cx - bdir * rx * 0.12, cy - ry * 0.50), rx * 0.52, ry * 0.42, col_canopy_hi)
+
+	# 树顶冠云
+	var top_cx := ox + TreeSource._tx_lut[40] * UNIT_X
+	var top_cy := oy + 120.0 * UNIT_Y
+	if top_cy > -900.0 and top_cy < 1800.0:
+		_draw_soft_ellipse(Vector2(top_cx, top_cy), 460.0, 260.0, col_canopy_back)
+		_draw_soft_ellipse(Vector2(top_cx - 140.0, top_cy - 60.0), 310.0, 190.0, col_canopy_mid)
+		_draw_soft_ellipse(Vector2(top_cx + 150.0, top_cy - 45.0), 290.0, 180.0, col_canopy_mid)
+		_draw_soft_ellipse(Vector2(top_cx, top_cy - 110.0), 240.0, 130.0, col_canopy_hi)
+
+	# 2. 平滑弯曲主干剪影（按 TreeSource 主干中轴与半宽 LUT 采样，含底部根盘自然展开）
+	var left_pts := PackedVector2Array()
+	var right_pts := PackedVector2Array()
+	var y_step := 24
+	for ty_i in range(0, TreeSource.H, y_step):
+		var tx: float = TreeSource._tx_lut[ty_i]
+		var hw: float = TreeSource._th_lut[ty_i]
+		# 底部根盘柔和向外舒展
+		var root_t := clampf((float(ty_i) - 1650.0) / 390.0, 0.0, 1.0)
+		hw += root_t * root_t * 240.0
+		var py := oy + float(ty_i) * UNIT_Y
+		left_pts.append(Vector2(ox + (tx - hw) * UNIT_X, py))
+		right_pts.append(Vector2(ox + (tx + hw) * UNIT_X, py))
+	# 合并闭合多边形
+	var trunk_poly := PackedVector2Array()
+	for p in left_pts:
+		trunk_poly.append(p)
+	for i in range(right_pts.size() - 1, -1, -1):
+		trunk_poly.append(right_pts[i])
+	if trunk_poly.size() >= 3:
+		draw_colored_polygon(trunk_poly, col_trunk)
+		draw_polyline(left_pts, col_trunk_rim, 2.5, true)
+		draw_polyline(right_pts, Color(col_trunk_rim.r, col_trunk_rim.g, col_trunk_rim.b, 0.14), 2.0, true)
+
+	# 3. 7 条平滑锥形大枝（从主干优雅弯出）
+	for bi in range(nb):
+		var bdir: float = TreeSource._b_dir[bi]
+		var blen: float = TreeSource._b_len[bi]
+		var base_idx := bi * stride
+		var b_y0: float = TreeSource._b_y0[bi]
+		var root_tx: float = TreeSource._tx_lut[clampi(int(b_y0), 0, TreeSource.H - 1)]
+		var upper_pts := PackedVector2Array()
+		var lower_pts := PackedVector2Array()
+		for si in range(0, stride, 2):
+			var u := float(si) / float(nsamp)
+			var tx := root_tx + bdir * blen * u
+			var cy_t: float = TreeSource._b_cy[base_idx + si]
+			var hw_t: float = TreeSource._b_hw[base_idx + si] * 0.72
+			var px := ox + tx * UNIT_X
+			upper_pts.append(Vector2(px, oy + (cy_t - hw_t) * UNIT_Y))
+			lower_pts.append(Vector2(px, oy + (cy_t + hw_t) * UNIT_Y))
+		var bpoly := PackedVector2Array()
+		for p in upper_pts:
+			bpoly.append(p)
+		for i in range(lower_pts.size() - 1, -1, -1):
+			bpoly.append(lower_pts[i])
+		if bpoly.size() >= 3:
+			draw_colored_polygon(bpoly, col_trunk)
+			draw_polyline(upper_pts, col_trunk_rim, 2.0, true)
+
+func _draw_soft_ellipse(center: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	var segs := 20
+	for i in range(segs):
+		var a := TAU * float(i) / float(segs)
+		# 轻微有机起伏，避免死板几何椭圆
+		var wobble := 1.0 + 0.06 * sin(a * 3.0 + center.x * 0.01) + 0.04 * cos(a * 5.0 + center.y * 0.01)
+		pts.append(center + Vector2(cos(a) * rx * wobble, sin(a) * ry * wobble))
+	draw_colored_polygon(pts, col)

@@ -8,6 +8,7 @@ extends Win95ListWindow
 signal new_game_requested()
 signal continue_requested()
 signal load_requested()
+signal settings_requested()
 signal quit_requested()
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func rows() -> Array:
 		{"label": "开始新游戏", "enabled": true},
 		{"label": "继续", "enabled": has},
 		{"label": "读取存档", "enabled": true},
+		{"label": "设置", "enabled": true},
 		{"label": "退出", "enabled": true},
 	]
 
@@ -33,4 +35,6 @@ func on_row(index: int) -> void:
 		2:
 			load_requested.emit()
 		3:
+			settings_requested.emit()
+		4:
 			quit_requested.emit()

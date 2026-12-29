@@ -12,6 +12,7 @@ const GAME_LAYERS := ["MapLayer", "EntityLayer", "DebugOverlay"]
 
 @export var main_menu: MainMenu
 @export var save_select: SaveSelect
+@export var settings_window: SettingsWindow
 @export var cutscene: Cutscene
 @export var battle_layer: BattleLayer
 @export var confirm_dialog: ConfirmDialog
@@ -53,6 +54,8 @@ func _resolve() -> void:
 		main_menu = host.get_node_or_null("UILayer/MainMenu") as MainMenu
 	if save_select == null:
 		save_select = host.get_node_or_null("UILayer/SaveSelect") as SaveSelect
+	if settings_window == null:
+		settings_window = host.get_node_or_null("UILayer/SettingsWindow") as SettingsWindow
 	if cutscene == null:
 		cutscene = host.get_node_or_null("Cutscene") as Cutscene
 	if battle_layer == null:
@@ -74,10 +77,13 @@ func _connect_all() -> void:
 		main_menu.new_game_requested.connect(_on_new_game)
 		main_menu.continue_requested.connect(_on_continue)
 		main_menu.load_requested.connect(show_save_select)
+		main_menu.settings_requested.connect(show_settings)
 		main_menu.quit_requested.connect(_on_quit)
 	if save_select != null:
 		save_select.slot_chosen.connect(_on_slot_chosen)
 		save_select.cancelled.connect(show_main_menu)
+	if settings_window != null:
+		settings_window.closed.connect(show_main_menu)
 	if cutscene != null:
 		cutscene.finished.connect(_on_cutscene_finished)
 	if battle_layer != null:
@@ -233,8 +239,19 @@ func show_main_menu() -> void:
 	set_world_frozen(true)
 	if save_select != null:
 		save_select.visible = false
+	if settings_window != null:
+		settings_window.visible = false
 	if main_menu != null:
 		main_menu.open()
+	_enter_menu_mode()
+
+func show_settings() -> void:
+	phase = Phase.MENU
+	set_game_visible(false)
+	if main_menu != null:
+		main_menu.visible = false
+	if settings_window != null:
+		settings_window.open()
 	_enter_menu_mode()
 
 func show_save_select() -> void:

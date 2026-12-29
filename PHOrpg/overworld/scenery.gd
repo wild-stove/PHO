@@ -79,8 +79,8 @@ func _ready() -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
 	if tree_mode and color == Color.WHITE:
-		# 近景树体基色：冷长春花蓝，与青碧远景、暖象牙平台、灰玫红结构形成冷暖平衡
-		color = Color("#6073ad")
+		# 近景底层树体字符保持柔和深靛蓝（不抢前景平台、小生物与主角的风头，同时保留纸面字符质感）
+		color = Color(0.28, 0.36, 0.58, 0.52)
 	# 正常通关后树体保持可见，方便玩家自由返回探索
 	rebuild()
 
@@ -91,6 +91,9 @@ static func is_gone() -> bool:
 var _tinted: Array = []
 ## 前景全字符无缝「背景同色遮罩」（复用 SkyBackdrop 精确 SCREEN_UV 渐变，完全隐形融入夜空并彻底阻断远景穿透）
 var _backing_rects: Array[Rect2] = []
+## 近景树体大结构平滑剪影与外轮廓柔光边（替代高频密集背景字符，彻底消除闪烁并凸显前景平台与角色）
+var _silhouette_rects: Array[Rect2] = []
+var _rim_rects: Array[Rect2] = []
 var _mask_node: Node2D = null
 ## 空中漂浮数学符号（只在树体之外的空旷天空中缓慢呼吸飘动，从根区到高层密度与抽象度递增）
 var _floaters: Array = []
@@ -173,14 +176,22 @@ func rebuild() -> void:
 			_mask_node.queue_redraw()
 	queue_redraw()
 
-## 按行合并所有非空前景字符格为无缝不透明遮罩（不留任何行间/格间缝隙，彻底阻断远景穿透与频闪）
+## 按行合并所有非空前景字符格为无缝不透明遮罩（不留任何行间/格间缝隙，彻底阻断远景穿透与频闪），
+## 同时为未着色的底层树体大结构构建平滑剪影与柔和外轮廓边。
 func _build_backing(lines: Array) -> void:
+	_silhouette_rects.clear()
+	_rim_rects.clear()
 	var cw := cell_size.x
 	var ch := cell_size.y
 	# draw_char 以文字基线 y=0 向上绘制，实际字形占据 [-ch + 3, +3] 区间
 	var y_top_off := -ch + 3.0
-	for r in range(lines.size()):
+	var tinted_map: Dictionary = {}
+	for cell in _tinted:
+		tinted_map[Vector2i(int(cell[0]), int(cell[1]))] = true
+	var rows_n := lines.size()
+	for r in range(rows_n):
 		var line: String = String(lines[r])
+		var prev_line: String = String(lines[r - 1]) if r > 0 else ""
 		var n := line.length()
 		var c := 0
 		while c < n:
@@ -191,7 +202,27 @@ func _build_backing(lines: Array) -> void:
 			while c < n and line.substr(c, 1) != " ":
 				c += 1
 			var p0 := local_of(c0, r)
-			_backing_rects.append(Rect2(p0.x, p0.y + y_top_off, float(c - c0) * cw + 0.5, ch + 0.6))
+			var rect := Rect2(p0.x, p0.y + y_top_off, float(c - c0) * cw + 0.5, ch + 0.6)
+			_backing_rects.append(rect)
+		# 单独合并未着色的纯树体大结构区域为平滑剪影
+		c = 0
+		while c < n:
+			if line.substr(c, 1) == " " or tinted_map.has(Vector2i(c, r)):
+				c += 1
+				continue
+			var s0 := c
+			while c < n and line.substr(c, 1) != " " and not tinted_map.has(Vector2i(c, r)):
+				c += 1
+			var sp0 := local_of(s0, r)
+			var sw := float(c - s0) * cw + 0.5
+			_silhouette_rects.append(Rect2(sp0.x, sp0.y + y_top_off, sw, ch + 0.6))
+			# 左右/顶部邻接天空处加 2px 微光轮廓
+			if s0 == 0 or line.substr(s0 - 1, 1) == " ":
+				_rim_rects.append(Rect2(sp0.x, sp0.y + y_top_off, 2.0, ch + 0.6))
+			if c >= n or line.substr(c, 1) == " ":
+				_rim_rects.append(Rect2(sp0.x + sw - 2.0, sp0.y + y_top_off, 2.0, ch + 0.6))
+			if r == 0 or (s0 < prev_line.length() and prev_line.substr(s0, 1) == " "):
+				_rim_rects.append(Rect2(sp0.x, sp0.y + y_top_off, sw, 2.0))
 
 ## 在空旷天空/树冠间隙中生成确定性空中漂浮符号（不压实心树干或平台）
 func _build_floaters(lines: Array) -> void:
@@ -249,7 +280,7 @@ func _build_floaters(lines: Array) -> void:
 			"spd": rng.randf_range(0.55, 1.15),
 		})
 
-## 基础层：SkyMask 子节点在背后先铺与夜空同色的无缝遮罩，本节点画基础字符、着色格与空中漂浮符号。
+## 基础层：SkyMask 在背后铺夜空同色遮罩 -> 本节点画柔和近景底纹 + 高亮着色前景 + 空中漂浮符号。
 func _draw() -> void:
 	super()
 	if not _tinted.is_empty() and font != null and not _shattered and NearOverlay.tint_enabled:

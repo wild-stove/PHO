@@ -19,7 +19,7 @@ const COLOR_AGENT := Color(1.0, 0.4, 0.85, 1.0)
 ## 原来这里是 alpha 0.25 的白 —— 在灰背景上等于隐形，踩过之后就"框不见了"（踩过这个坑）。
 const COLOR_DEAD_ZONE := Color(0.85, 0.85, 0.85, 0.9)
 
-@export var enabled: bool = true
+@export var enabled: bool = false
 ## 调试边框的粗细（用户口径：判定框只在这里显示，画粗一点看得清）。
 ## 一律用这一条 —— 判定框、门/触发区（含战斗框）、玩家框都是 5 倍粗。
 const COLLIDER_LINE_W := 5.0

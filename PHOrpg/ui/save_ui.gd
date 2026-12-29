@@ -51,9 +51,14 @@ func _capture_player_position() -> void:
 	Progress.has_last_pos = true
 
 func _on_slot_chosen(slot: int) -> void:
-	if Progress.save_game(slot):
+	var ok := Progress.save_game(slot)
+	if ok:
 		saved.emit(slot)
 	_close()
+	if ok:
+		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+		if bar != null and bar.has_method("show_toast"):
+			bar.call("show_toast", "已存档至槽位 %d（HP 已回满）" % (slot + 1), Color("#5ef2e6"), 2.4)
 
 func _close() -> void:
 	if window != null:

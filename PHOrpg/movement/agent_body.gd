@@ -23,6 +23,10 @@ var is_on_floor: bool = false
 var on_ceiling: bool = false
 var facing: int = 1
 var want_jump: bool = false
+const COYOTE_TIME := 0.10
+const JUMP_BUFFER_TIME := 0.12
+var _coyote_timer: float = 0.0
+var _jump_buffer_timer: float = 0.0
 
 func _ready() -> void:
 	if resolver == null:
@@ -30,6 +34,7 @@ func _ready() -> void:
 
 func jump() -> void:
 	want_jump = true
+	_jump_buffer_timer = JUMP_BUFFER_TIME
 
 ## 每帧调用一次。input: x = 水平输入, y = 竖直输入，各自 -1..1。
 func integrate(delta: float, input: Vector2) -> void:
@@ -46,6 +51,10 @@ func integrate(delta: float, input: Vector2) -> void:
 	# 侧视看地形；俯视没有"地面"概念，一律按有支撑处理（否则停下只能靠阻力）
 	var has_ground: bool = is_on_floor or w >= 1.0
 	var control: float = 1.0 if has_ground else model.air_control
+	if is_on_floor:
+		_coyote_timer = COYOTE_TIME
+	else:
+		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 
 	# ---- 水平轴：有输入才加速；无输入时只有落地才摩擦，空中保持惯性 ----
 	if not is_zero_approx(input.x):
@@ -58,9 +67,13 @@ func integrate(delta: float, input: Vector2) -> void:
 		velocity.y = move_toward(velocity.y, signf(input.y) * model.max_speed * speed_scale, model.accel * delta * w)
 	elif w >= 1.0:
 		velocity.y = move_toward(velocity.y, 0.0, model.ground_friction * model.max_speed * delta)
-	if w < 1.0 and want_jump and is_on_floor:
+	if w < 1.0 and (want_jump or _jump_buffer_timer > 0.0) and (is_on_floor or _coyote_timer > 0.0):
 		velocity.y = -model.jump_speed * (1.0 - w)
+		_coyote_timer = 0.0
+		_jump_buffer_timer = 0.0
 	want_jump = false
+	if _jump_buffer_timer > 0.0:
+		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 
 	# ---- 外力（重力按 (1-w) 衰减）+ 张量阻力，两模式共用 ----
 	velocity += g * (1.0 - w) * delta

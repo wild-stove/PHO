@@ -14,6 +14,7 @@ const UI_GROUP := "save_ui"
 
 var _ui: Node = null
 var _gate := InputGate.new()
+var _t: float = 0.0
 
 func _ready() -> void:
 	super()
@@ -22,12 +23,30 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	_t += delta
 	if inside_count() <= 0:
 		# 离开区域就复位：回来必须重新按一次
 		_gate.tick(INTERACT, false)
+		queue_redraw()
 		return
+	queue_redraw()
 	if _gate.pressed_edge(INTERACT):
 		request_save()
+
+func _draw() -> void:
+	if inside_count() <= 0:
+		return
+	var f := NpcVisual._font()
+	var hint := "[E] 存档"
+	var w := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var bob := sin(_t * 4.2) * 2.5
+	var bw := w + 20.0
+	var bh := 24.0
+	var bx := -bw * 0.5
+	var by := -size.y * 0.5 - 26.0 + bob
+	draw_rect(Rect2(bx, by, bw, bh), Color(0.05, 0.08, 0.14, 0.88), true)
+	draw_rect(Rect2(bx, by, bw, bh), Color(0.37, 0.95, 0.90, 0.92), false, 1.5)
+	draw_string(f, Vector2(bx + 10.0, by + 17.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.98, 1.0, 1.0))
 
 func is_player_inside() -> bool:
 	return inside_count() > 0

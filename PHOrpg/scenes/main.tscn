@@ -31,6 +31,7 @@
 [ext_resource type="Script" path="res://ui/viewport_frame.gd" id="29_vpframe"]
 [ext_resource type="Script" path="res://ui/world_cmd_bar.gd" id="30_wcmd"]
 [ext_resource type="Script" path="res://overworld/player_visual.gd" id="31_pvis"]
+[ext_resource type="Script" path="res://ui/settings_window.gd" id="32_setwin"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -120,6 +121,11 @@ script = ExtResource("14_muem4")
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("15_dp3eg")
+
+[node name="SettingsWindow" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("32_setwin")
 
 [node name="SaveSlotWindow" type="Control" parent="UILayer" unique_id=2100928052]
 layout_mode = 3
