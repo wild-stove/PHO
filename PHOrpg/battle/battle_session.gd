@@ -513,27 +513,46 @@ func status_rows() -> Array:
 	return rows
 
 func enemy_line() -> String:
-	var t := target_actor()
+	return enemy_line_for(selected_target)
+
+func enemy_line_for(idx: int) -> String:
+	var t := target_actor(idx)
 	if t == null:
 		return ""
 	if structured_ponder_ui:
-		return _structured_enemy_line()
+		return _structured_enemy_line_for(idx)
 	if t.is_defeated():
 		return t.outro_line()
 	if t.ponder_count > 0:
 		return t.ponder_line()
 	return t.intro_line()
 
+## 返回所有在场未解决目标的字幕条目（支持多小怪同屏显示各自台词与可理解状态）
+func dialogue_lines() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for idx in active_enemy_indices():
+		out.append({
+			"index": idx,
+			"name": target_display_name(idx),
+			"text": enemy_line_for(idx),
+			"ready": can_understand_target(idx),
+			"active": idx == selected_target,
+		})
+	return out
+
 func _structured_enemy_line() -> String:
-	var t := target_actor()
-	var d := definition()
+	return _structured_enemy_line_for(selected_target)
+
+func _structured_enemy_line_for(idx: int) -> String:
+	var t := target_actor(idx)
+	var d := t.definition if t != null else null
 	if t == null or d == null:
 		return ""
 	if t.is_defeated():
 		return "已击败"
 	if t.spared:
 		return "已理解"
-	if can_understand_target(selected_target):
+	if can_understand_target(idx):
 		return "已可理解"
 	var needed := d.ponders_needed()
 	var remain := maxi(needed - t.ponder_count, 0)

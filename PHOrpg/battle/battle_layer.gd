@@ -982,8 +982,7 @@ func _refresh_line() -> void:
 	if line_label != null:
 		line_label.text = txt
 	if dialogue_window != null:
-		var spk := session.target_display_name(session.selected_target)
-		dialogue_window.set_line(txt, spk)
+		dialogue_window.set_lines(session.dialogue_lines())
 
 # ---------------------------------------------------------------- 结束与结算
 
