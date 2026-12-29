@@ -28,6 +28,8 @@ enum Effect {
 	SPEED_UP,           # 一段时间内移速提升
 	NEXT_ATTACK_UP,     # 下一次暴算伤害提升
 	NEXT_RECALL_DOUBLE, # 下一次回忆中使用的碎片效果翻倍
+	# ---- 武器/辅助装备类（对标 Undertale 玩具刀等隐藏装备）----
+	CALC_ATTACK,        # 常驻提升暴算伤害（如 CASIO fx-991CN X）
 }
 
 @export var id: String = ""

@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://ui/shop_window.gd" id="27_shopwin"]
 [ext_resource type="Script" path="res://ui/shop_ui.gd" id="28_shopui"]
 [ext_resource type="Script" path="res://ui/viewport_frame.gd" id="29_vpframe"]
+[ext_resource type="Script" path="res://ui/world_cmd_bar.gd" id="30_wcmd"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -167,6 +168,9 @@ layer = -10
 [node name="ViewportFrame" type="CanvasLayer" parent="."]
 layer = 100
 script = ExtResource("29_vpframe")
+
+[node name="WorldCmdBar" type="CanvasLayer" parent="."]
+script = ExtResource("30_wcmd")
 
 [node name="SkyBackdrop" type="ColorRect" parent="BackLayer"]
 z_index = -200

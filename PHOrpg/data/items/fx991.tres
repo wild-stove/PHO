@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "fx991"
+display_name = "CASIO fx-991CN X"
+kind = 0
+capacity_cost = 1
+effect = 11
+amount = 0.25
+duration = 0.0
+radius = 0.0
+description = "[占位：高数暴算神器，装备后常驻提升暴算伤害。]"

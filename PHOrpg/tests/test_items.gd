@@ -10,8 +10,8 @@ func suite_name() -> String:
 func test_library_finds_all_ten() -> void:
 	ItemLibrary.reset_cache()
 	var ids := ItemLibrary.all_ids()
-	assert_eq(ids.size(), 10, "第0关共 10 件物品（6 件装备 + 4 件消耗品）")
-	for id in ["lim", "i", "matrix", "grad", "epsdelta", "contour",
+	assert_eq(ids.size(), 11, "第0关共 11 件物品（6 个函数 + fx991 隐藏装备 + 4 件消耗品）")
+	for id in ["lim", "i", "matrix", "grad", "epsdelta", "contour", "fx991",
 			"frag_series", "frag_diff", "frag_remainder", "frag_product"]:
 		assert_true(ids.has(id), "缺少 " + id)
 
@@ -24,7 +24,7 @@ func test_six_equipment_and_four_consumables() -> void:
 			eq += 1
 		else:
 			cs += 1
-	assert_eq(eq, 6, "6 个函数 = 6 件装备")
+	assert_eq(eq, 7, "6 个函数 + fx991 = 7 件装备")
 	assert_eq(cs, 4, "4 种碎片 = 4 件消耗品")
 
 func test_equipment_names_are_the_function_itself() -> void:

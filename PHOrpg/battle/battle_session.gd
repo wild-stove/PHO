@@ -47,6 +47,19 @@ func _effects() -> Object:
 		return player_state.get("effects")
 	return null
 
+## 已装备暴算增强类装备（如 CASIO fx-991CN X）提供的常驻暴算伤害加成。
+func _equipped_attack_bonus() -> float:
+	if inventory == null or not ("equipped" in inventory):
+		return 0.0
+	var eq = inventory.get("equipped")
+	var ids: Array = eq.keys() if eq is Dictionary else (eq if eq is Array else [])
+	var total := 0.0
+	for id in ids:
+		var def := ItemLibrary.get_item(String(id))
+		if def != null and def.effect == ItemDefinition.Effect.CALC_ATTACK:
+			total += float(def.amount)
+	return total
+
 var _own_max_hp: float = 20.0
 var _own_hp: float = 20.0
 
@@ -367,7 +380,8 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 			var fx := _effects()
 			var item_bonus: float = float(fx.call("take_attack_bonus")) if fx != null and fx.has_method("take_attack_bonus") else 0.0
 			var lv_bonus: float = float(player_state.call("lv_attack_bonus")) if player_state != null and player_state.has_method("lv_attack_bonus") else 0.0
-			var bonus: float = item_bonus + lv_bonus
+			var equip_bonus: float = _equipped_attack_bonus()
+			var bonus: float = item_bonus + lv_bonus + equip_bonus
 			out["accuracy"] = acc
 			out["bonus"] = bonus
 			out["damage"] = act.attack(acc, bonus)

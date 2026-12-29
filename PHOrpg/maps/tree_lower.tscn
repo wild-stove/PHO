@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/lim.tres" id="7_npc0"]
 [ext_resource type="Resource" path="res://data/npc/partial.tres" id="7_npc1"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="8_insp"]
 
 [node name="TreeLower" type="Node2D"]
 script = ExtResource("1_root")
@@ -105,6 +106,16 @@ size = Vector2(80, 700)
 position = Vector2(108, 1116)
 script = ExtResource("6_save")
 size = Vector2(36, 108)
+
+[node name="PickupFx991" type="Node2D" parent="."]
+position = Vector2(836, 1386)
+script = ExtResource("8_insp")
+size = Vector2(72, 76)
+speaker = "CASIO fx-991CN X"
+lines = Array[String](["[占位：捡到了 CASIO fx-991CN X。]", "[占位：已放入背包（装备后常驻提升暴算伤害）。]"])
+prompt = "[E] 拾取"
+icon_id = "fx991"
+pickup_item_id = "fx991"
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")

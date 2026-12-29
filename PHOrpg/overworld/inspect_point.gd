@@ -1,0 +1,158 @@
+class_name InspectPoint
+extends TriggerArea
+## 大世界可按 [E] 调查的通用节点（路牌、地标、非战斗路人、隐藏装备拾取物共用）。
+## - 可选纯字符画外观（art_lines，严格按 12×18 字符格绘制，零矢量框）；
+## - 可选一次性拾取物品（pickup_item_id，如对标玩具刀的 CASIO fx-991CN CW）；
+## - 按 E 后在底部 WorldCmdBar（cmd.exe 风格）逐条显示文案。
+
+const INTERACT := "interact"
+const BAR_GROUP := "world_cmd_bar"
+const CELL_W := 12.0
+const CELL_H := 18.0
+
+@export var speaker: String = "观测"
+@export var lines: Array[String] = ["[占位：调查文本]"]
+@export var prompt: String = "[E] 调查"
+@export var art_lines: Array[String] = []
+@export var art_color: Color = Color("#ffcb57")
+## 可选具象小图标（如 "fx991"：直接画高辨识度的 CASIO fx-991CN X 迷你计算器，不硬凑字符）
+@export var icon_id: String = ""
+## 非空时表示一次性可拾取物品（拾取后入包并永久消失）
+@export var pickup_item_id: String = ""
+
+var _gate := InputGate.new()
+var _time: float = 0.0
+
+func _ready() -> void:
+	super()
+	z_index = 4
+	_gate.reset([INTERACT])
+	_sync_pickup_state()
+	queue_redraw()
+
+func _pickup_key() -> String:
+	return "pickup_" + pickup_item_id
+
+func is_picked() -> bool:
+	if pickup_item_id == "":
+		return false
+	return Progress.count(_pickup_key()) > 0 or Progress.inventory.has(pickup_item_id)
+
+func _sync_pickup_state() -> void:
+	if pickup_item_id == "":
+		return
+	var gone := is_picked()
+	enabled = not gone
+	visible = not gone
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not visible or not enabled:
+		return
+	_time += delta
+	if not art_lines.is_empty() or icon_id != "" or inside_count() > 0:
+		queue_redraw()
+	if inside_count() <= 0:
+		_gate.tick(INTERACT, false)
+		return
+	if GameState.top() != GameState.Mode.OVERWORLD:
+		_gate.tick(INTERACT, Input.is_action_pressed(INTERACT))
+		return
+	if _gate.pressed_edge(INTERACT):
+		_activate()
+
+func _activate() -> void:
+	if pickup_item_id != "" and not is_picked():
+		Progress.inventory.add(pickup_item_id, 1)
+		Progress.bump(_pickup_key())
+		_sync_pickup_state()
+	var bar := get_tree().get_first_node_in_group(BAR_GROUP) as WorldCmdBar
+	if bar == null:
+		bar = get_tree().root.find_child("WorldCmdBar", true, false) as WorldCmdBar
+	if bar != null:
+		bar.show_lines(speaker, lines)
+
+func _draw() -> void:
+	if not visible:
+		return
+	var f := NpcVisual._font()
+	var bob := sin(_time * 2.4) * (2.5 if pickup_item_id != "" else 1.2)
+	var pulse := 0.5 + 0.5 * sin(_time * 3.2)
+
+	# 1. 具象迷你图标（如 fx-991CN CW）或纯字符画外观
+	var top_y := -34.0
+	if icon_id == "fx991":
+		_draw_fx991_icon(f, bob, pulse)
+		top_y = -62.0
+	elif not art_lines.is_empty():
+		var rows := art_lines.size()
+		var max_cols := 0
+		for l in art_lines:
+			max_cols = maxi(max_cols, String(l).length())
+		var x0 := -float(max_cols) * 0.5 * CELL_W
+		var y0 := -float(rows) * CELL_H + bob
+		draw_rect(Rect2(x0 - 4.0, y0 - 2.0, float(max_cols) * CELL_W + 8.0, float(rows) * CELL_H + 4.0), Color(0.04, 0.05, 0.11, 0.82), true)
+		var col := art_color if pickup_item_id == "" else art_color.lerp(Color.WHITE, 0.25 * pulse)
+		for r in range(rows):
+			var line := String(art_lines[r])
+			var py := y0 + float(r + 1) * CELL_H - 3.0
+			draw_string(f, Vector2(x0, py), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+		top_y = -float(rows) * CELL_H - 12.0
+
+	# 2. 玩家进入范围时显示轻量 [E] 提示
+	if inside_count() > 0 and enabled:
+		var pw := f.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var py_hint := top_y
+		var box := Rect2(-pw * 0.5 - 7.0, py_hint - 14.0, pw + 14.0, 20.0)
+		draw_rect(box, Color(0.04, 0.06, 0.14, 0.90), true)
+		draw_rect(box, Color("#5ef2e6"), false, 1.2)
+		draw_string(f, Vector2(-pw * 0.5, py_hint), prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f2f4ec"))
+
+## 高辨识度迷你 CASIO fx-991CN X 计算器（深炭黑机身 + 银边 + 绿灰液晶屏 + 太阳能条 + 圆盘方向键 + 经典按键阵）
+func _draw_fx991_icon(f: Font, bob: float, pulse: float) -> void:
+	var cy := -26.0 + bob
+	# 底部拾取微光环，一眼从深蓝树干前跳出来
+	draw_circle(Vector2(0.0, cy), 26.0 + 3.0 * pulse, Color(1.0, 0.82, 0.34, 0.14 + 0.08 * pulse))
+	draw_arc(Vector2(0.0, cy), 25.0 + 2.0 * pulse, 0.0, TAU, 28, Color(1.0, 0.84, 0.40, 0.45 + 0.25 * pulse), 1.4)
+
+	var body := Rect2(-16.0, cy - 22.0, 32.0, 44.0)
+	# 机身阴影 + 深炭黑外壳 + 浅银边框
+	draw_rect(Rect2(body.position + Vector2(2.0, 2.0), body.size), Color(0.0, 0.0, 0.0, 0.55), true)
+	draw_rect(body, Color("#1f2430"), true)
+	draw_rect(body, Color("#dce3ee"), false, 1.6)
+
+	# 顶部白字 CASIO 细条 + 右上角太阳能板
+	draw_rect(Rect2(-12.0, cy - 19.0, 11.0, 3.0), Color("#c6d0e0"), true)
+	draw_rect(Rect2(3.0, cy - 19.5, 9.0, 4.0), Color("#3b2824"), true)
+	draw_rect(Rect2(3.0, cy - 19.5, 9.0, 4.0), Color("#8c7a72"), false, 0.8)
+
+	# 经典绿灰高分辨率点阵 LCD 屏（ClassWiz）
+	var lcd := Rect2(-12.5, cy - 13.5, 25.0, 11.5)
+	draw_rect(lcd, Color("#b9d6b0"), true)
+	draw_rect(lcd, Color("#3a4840"), false, 1.0)
+	draw_string(f, Vector2(-10.5, cy - 4.5), "991", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#172219"))
+
+	# ClassWiz 标志性中央圆形方向键 + 两侧功能圆键
+	draw_circle(Vector2(0.0, cy + 3.0), 4.0, Color("#4a5368"))
+	draw_arc(Vector2(0.0, cy + 3.0), 4.0, 0.0, TAU, 16, Color("#9aa6bc"), 1.0)
+	for sx in [-10.0, -6.5, 6.5, 10.0]:
+		draw_circle(Vector2(sx, cy + 2.5), 1.5, Color("#8a95aa"))
+
+	# 下半部白色数字键阵 + 橙色 AC/DEL 键 + 蓝色 = 键
+	for row in range(3):
+		for col in range(4):
+			var kx := -11.5 + float(col) * 6.2
+			var ky := cy + 9.0 + float(row) * 4.0
+			var kcol := Color("#e8edf5")
+			if row == 0 and col == 3:
+				kcol = Color("#f08830") # 标志性橙色 AC 键
+			elif row == 2 and col == 3:
+				kcol = Color("#58b8ff") # 蓝色 = 键
+			draw_rect(Rect2(kx, ky, 4.4, 2.6), kcol, true)
+
+	# 右上角闪烁小星芒（拾取物视觉提示）
+	var sp := Vector2(18.0, cy - 22.0)
+	var sl := 3.5 + 2.0 * pulse
+	draw_line(sp + Vector2(-sl, 0.0), sp + Vector2(sl, 0.0), Color("#ffe875"), 1.4)
+	draw_line(sp + Vector2(0.0, -sl), sp + Vector2(0.0, sl), Color("#ffe875"), 1.4)

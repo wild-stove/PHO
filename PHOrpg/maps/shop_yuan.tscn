@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://overworld/shop_interior_scenery.gd" id="4_scen"]
 [ext_resource type="Script" path="res://overworld/shop_point.gd" id="5_shop"]
 [ext_resource type="Resource" path="res://data/movement/topdown_shop.tres" id="6_td"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="7_insp"]
 
 [node name="ShopYuanInterior" type="Node2D"]
 script = ExtResource("1_root")
@@ -80,3 +81,24 @@ transition = 0.35
 
 [node name="from_mid" type="Marker2D" parent="."]
 position = Vector2(640, 520)
+
+[node name="InspectBooks" type="Node2D" parent="."]
+position = Vector2(328, 412)
+script = ExtResource("7_insp")
+size = Vector2(72, 92)
+speaker = "教辅堆"
+lines = Array[String](["[占位：五年高数三年模拟调查文案]"])
+
+[node name="InspectPoster" type="Node2D" parent="."]
+position = Vector2(298, 206)
+script = ExtResource("7_insp")
+size = Vector2(140, 60)
+speaker = "喜报"
+lines = Array[String](["[占位：喜报海报调查文案]"])
+
+[node name="InspectPlant" type="Node2D" parent="."]
+position = Vector2(952, 412)
+script = ExtResource("7_insp")
+size = Vector2(72, 92)
+speaker = "盆栽"
+lines = Array[String](["[占位：机构盆栽调查文案]"])

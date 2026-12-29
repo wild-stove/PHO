@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://vyj0748p40y7" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" uid="uid://c1xqwhwgba28f" path="res://data/npc/int_face.tres" id="7_npc0"]
 [ext_resource type="Script" path="res://overworld/story_trigger.gd" id="8_story"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="9_insp"]
 
 [node name="TreeRoot" type="Node2D" unique_id=362566455]
 script = ExtResource("1_root")
@@ -49,6 +50,23 @@ story_id = "lv0_sigma"
 done_key = "lv0_sigma_done"
 visual_id = "sigma"
 visual_scale = 0.78
+
+[node name="SignInspect" type="Node2D" parent="."]
+position = Vector2(396, 706)
+script = ExtResource("9_insp")
+size = Vector2(84, 96)
+speaker = "路牌"
+lines = Array[String](["[占位：根区路牌文案]"])
+
+[node name="ConstCNpc" type="Node2D" parent="."]
+position = Vector2(540, 738)
+script = ExtResource("9_insp")
+size = Vector2(76, 84)
+speaker = "+C"
+lines = Array[String](["[占位：根区非战斗路人 +C 台词]"])
+prompt = "[E] 对话"
+art_lines = Array[String]([" +C ", "(·_·)"])
+art_color = Color(0.37, 0.95, 0.9, 1)
 
 [node name="IntFaceBattle" type="Node2D" parent="." unique_id=850574062]
 position = Vector2(1513.5, 290)
