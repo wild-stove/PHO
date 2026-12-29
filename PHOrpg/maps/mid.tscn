@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/battle/lv0_mid_teach.tres" id="10_battle_teach"]
 [ext_resource type="Script" path="res://overworld/shop_facade.gd" id="11_shop"]
 [ext_resource type="Script" path="res://overworld/story_trigger.gd" id="12_story"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="Mid" type="Node2D"]
 script = ExtResource("1_root")
@@ -144,3 +145,42 @@ transition = 0.35
 [node name="from_shop_yuan" type="Marker2D" parent="."]
 position = Vector2(246, 394)
 
+[node name="PropPapersMid" type="Node2D" parent="."]
+position = Vector2(240, 2394)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：中层草稿纸]"
+lines = PackedStringArray("[占位：中层入口散落的练习册页面。]")
+icon_id = "papers"
+
+[node name="PropFlyerMid" type="Node2D" parent="."]
+position = Vector2(468, 1512)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：辅导班广告]"
+lines = PackedStringArray("[占位：上面标着“前方高台·圆辅导旗舰店”。]")
+icon_id = "flyer"
+
+[node name="PropLanternMid" type="Node2D" parent="."]
+position = Vector2(720, 1296)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：中层路灯]"
+lines = PackedStringArray("[占位：存档点旁的路灯，灯罩上贴着公式便签。]")
+icon_id = "lantern"
+
+[node name="PropBenchMid" type="Node2D" parent="."]
+position = Vector2(168, 414)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：店外长椅]"
+lines = PackedStringArray("[占位：圆辅导店门口的等候长椅。]")
+icon_id = "bench"
+
+[node name="PropCritterMid" type="Node2D" parent="."]
+position = Vector2(220, 414)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：圆周率 π]"
+lines = PackedStringArray("[占位：一只 π 蹲在长椅旁边，不停默念着后面的小数位。]")
+icon_id = "critter_pi"

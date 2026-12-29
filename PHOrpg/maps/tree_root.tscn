@@ -91,3 +91,42 @@ position = Vector2(2448, 441)
 script = ExtResource("2_rect")
 size = Vector2(96, 342)
 
+[node name="PropLanternRoot" type="Node2D" parent="."]
+position = Vector2(210, 738)
+script = ExtResource("9_insp")
+size = Vector2(72, 76)
+title = "[占位：树根路灯]"
+lines = PackedStringArray("[占位：树根入口处亮着一盏公式路灯，灯光偏暖。]")
+icon_id = "lantern"
+
+[node name="PropPapersRoot" type="Node2D" parent="."]
+position = Vector2(960, 738)
+script = ExtResource("9_insp")
+size = Vector2(72, 76)
+title = "[占位：散落草稿纸]"
+lines = PackedStringArray("[占位：几张被风吹散的演草纸，上面写满了未完成的推导。]")
+icon_id = "papers"
+
+[node name="PropLanternUpperRoot" type="Node2D" parent="."]
+position = Vector2(1192, 540)
+script = ExtResource("9_insp")
+size = Vector2(72, 76)
+title = "[占位：高台路灯]"
+lines = PackedStringArray("[占位：存档点旁的路灯，照亮前方通往树干的台阶。]")
+icon_id = "lantern"
+
+[node name="PropBenchRoot" type="Node2D" parent="."]
+position = Vector2(1860, 540)
+script = ExtResource("9_insp")
+size = Vector2(72, 76)
+title = "[占位：树根长椅]"
+lines = PackedStringArray("[占位：一张旧木长椅，椅面上刻着几道积分符号。]")
+icon_id = "bench"
+
+[node name="PropChalkboardRoot" type="Node2D" parent="."]
+position = Vector2(1960, 306)
+script = ExtResource("9_insp")
+size = Vector2(72, 76)
+title = "[占位：树根小黑板]"
+lines = PackedStringArray("[占位：斜靠在平台上的小黑板，粉笔字已经有些模糊。]")
+icon_id = "chalkboard"

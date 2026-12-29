@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
 [ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="TwigContour" type="Node2D"]
 script = ExtResource("1_root")
@@ -55,3 +56,19 @@ tree_mode = true
 tree_map_id = "lv0_twig_contour"
 grid_cols = 224
 grid_rows = 80
+
+[node name="PropLanternTwigContour" type="Node2D" parent="."]
+position = Vector2(420, 504)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：回路枝路灯]"
+lines = PackedStringArray("[占位：微微发亮的枝道灯柱。]")
+icon_id = "lantern"
+
+[node name="PropFlyerTwigContour" type="Node2D" parent="."]
+position = Vector2(1000, 306)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：高枝传单]"
+lines = PackedStringArray("[占位：不知怎么吹到这么高处的圆辅导传单。]")
+icon_id = "flyer"

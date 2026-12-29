@@ -1,12 +1,14 @@
 class_name EndingRoad
 extends TriggerArea
-## 终局延伸之路（第 0 章击败融合体 -> 树消失后激活）：
-##   - 树未消失时隐藏且不可触发；
-##   - 树消失后从近到远延伸出一条发光字符路，走入触发第 0 章通关结语（复用 BattleLayer 剧情舞台）。
+## 终局离章之门（第 0 章击败融合体后激活）：
+##   - 未击败融合体前隐藏且不可触发；
+##   - 击败后在树顶亮起延伸光路，树体保持完整可自由返回；
+##   - 走近并按 [E] 主动触发第 0 章通关结语（不再一碰就强制离章）。
 
 const BATTLE_GROUP := "battle_layer"
 
 @export var story_id: String = "lv0_chapter_clear"
+@export var interact_hint: String = "[E] 离开第 0 章"
 
 var _extend: float = 0.0
 var _time: float = 0.0
@@ -15,7 +17,6 @@ var _triggered_once: bool = false
 func _ready() -> void:
 	super()
 	add_to_group("ending_road")
-	triggered.connect(_on_triggered)
 	if Scenery.is_gone():
 		_extend = 1.0
 		enabled = true
@@ -42,8 +43,18 @@ func _process(delta: float) -> void:
 		_extend = minf(_extend + delta * 0.65, 1.0)
 	queue_redraw()
 
-func _on_triggered(_agent: Node) -> void:
-	if not enabled or _triggered_once or _extend < 0.6:
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not enabled or _triggered_once or _extend < 0.6:
+		return
+	if inside_count() <= 0:
+		return
+	if GameState.has_mode(GameState.Mode.BATTLE) or GameState.has_mode(GameState.Mode.MENU):
+		return
+	var pressed := event.is_action_pressed("interact")
+	if not pressed and event is InputEventKey:
+		var k := event as InputEventKey
+		pressed = k.pressed and not k.echo and k.keycode == KEY_E
+	if not pressed:
 		return
 	var layer := get_tree().get_first_node_in_group(BATTLE_GROUP) as BattleLayer
 	if layer == null:
@@ -51,6 +62,7 @@ func _on_triggered(_agent: Node) -> void:
 	if layer == null:
 		return
 	_triggered_once = true
+	get_viewport().set_input_as_handled()
 	layer.start_story(story_id)
 
 func _draw() -> void:
@@ -75,3 +87,13 @@ func _draw() -> void:
 	if _extend > 0.7:
 		draw_string(f, Vector2(-10.0, 36.0 - span), "✦", HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
 			Color(1.0, 0.80, 0.34, 0.65 + 0.35 * pulse))
+	# 玩家走近时显示 [E] 提示条
+	if inside_count() > 0 and _extend >= 0.6:
+		var bw := 132.0
+		var bh := 24.0
+		var bx := -bw * 0.5
+		var by := -54.0 - 4.0 * pulse
+		draw_rect(Rect2(bx, by, bw, bh), Color(0.05, 0.08, 0.14, 0.88), true)
+		draw_rect(Rect2(bx, by, bw, bh), Color(0.37, 0.95, 0.90, 0.92), false, 1.5)
+		draw_string(f, Vector2(bx + 10.0, by + 17.0), interact_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+			Color(0.95, 0.98, 1.0, 1.0))

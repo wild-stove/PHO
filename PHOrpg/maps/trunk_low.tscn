@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://2d3gu6gn5dfe" path="res://overworld/static_rect.gd" id="2_rect"]
 [ext_resource type="Script" uid="uid://d0338xtp2171d" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" uid="uid://bke8nuerg2v45" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="TrunkLow" type="Node2D" unique_id=284042427]
 script = ExtResource("1_root")
@@ -91,3 +92,42 @@ position = Vector2(600, 1242)
 script = ExtResource("2_rect")
 size = Vector2(240, 36)
 
+[node name="PropLanternTrunkLow" type="Node2D" parent="."]
+position = Vector2(240, 1440)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：低段路灯]"
+lines = PackedStringArray("[占位：树干低段的路灯，在暗蓝树影里微微发亮。]")
+icon_id = "lantern"
+
+[node name="PropPapersTrunkLow" type="Node2D" parent="."]
+position = Vector2(480, 1440)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：低段草稿纸]"
+lines = PackedStringArray("[占位：一叠散落在此的演算纸。]")
+icon_id = "papers"
+
+[node name="PropFlyerTrunkLow" type="Node2D" parent="."]
+position = Vector2(180, 1044)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：圆辅导传单]"
+lines = PackedStringArray("[占位：贴在树干平台上的“圆辅导·保过”传单。]")
+icon_id = "flyer"
+
+[node name="PropCritterTrunkLow" type="Node2D" parent="."]
+position = Vector2(520, 828)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：常熟 +C]"
+lines = PackedStringArray("[占位：一只迷路的 +C 正坐在树干上眨眼。]")
+icon_id = "critter_c"
+
+[node name="PropChalkboardTrunkLow" type="Node2D" parent="."]
+position = Vector2(516, 450)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：低段黑板]"
+lines = PackedStringArray("[占位：立在半空的简易黑板，画着矩阵示意。]")
+icon_id = "chalkboard"

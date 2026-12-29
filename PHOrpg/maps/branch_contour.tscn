@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/contour.tres" id="7_npc0"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="BranchContour" type="Node2D"]
 script = ExtResource("1_root")
@@ -64,3 +65,18 @@ position = Vector2(942, -81)
 script = ExtResource("2_rect")
 size = Vector2(60, 954)
 
+[node name="PropLanternBranchContour" type="Node2D" parent="."]
+position = Vector2(490, 594)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：回路岔路灯]"
+lines = PackedStringArray("[占位：存档点旁的暖色路灯。]")
+icon_id = "lantern"
+
+[node name="PropBenchBranchContour" type="Node2D" parent="."]
+position = Vector2(660, 594)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：回路长椅]"
+lines = PackedStringArray("[占位：战前可以短暂休息的长椅。]")
+icon_id = "bench"

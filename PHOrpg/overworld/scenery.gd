@@ -81,10 +81,7 @@ func _ready() -> void:
 	if tree_mode and color == Color.WHITE:
 		# 近景树体基色：冷长春花蓝，与青碧远景、暖象牙平台、灰玫红结构形成冷暖平衡
 		color = Color("#6073ad")
-	if is_gone():
-		# 树消失了，近景里属于树的部分跟着消失（和远景读同一个全局事实）
-		visible = false
-		return
+	# 正常通关后树体保持可见，方便玩家自由返回探索
 	rebuild()
 
 static func is_gone() -> bool:

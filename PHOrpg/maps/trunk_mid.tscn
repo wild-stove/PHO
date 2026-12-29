@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
 [ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="TrunkMid" type="Node2D"]
 script = ExtResource("1_root")
@@ -80,3 +81,27 @@ tree_mode = true
 tree_map_id = "lv0_trunk_mid"
 grid_cols = 167
 grid_rows = 140
+
+[node name="PropLanternTrunkMid" type="Node2D" parent="."]
+position = Vector2(420, 1674)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：中段路灯]"
+lines = PackedStringArray("[占位：树干中段的一盏路灯，照出向上攀爬的路。]")
+icon_id = "lantern"
+
+[node name="PropFlyerTrunkMid" type="Node2D" parent="."]
+position = Vector2(220, 1242)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：中段传单]"
+lines = PackedStringArray("[占位：越靠近中层，圆辅导的传单越常见。]")
+icon_id = "flyer"
+
+[node name="PropPapersTrunkMid" type="Node2D" parent="."]
+position = Vector2(280, 792)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：中段草稿纸]"
+lines = PackedStringArray("[占位：风吹来的几页讲义残片。]")
+icon_id = "papers"

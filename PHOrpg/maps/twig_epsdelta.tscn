@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
 [ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://overworld/scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="TwigEpsDelta" type="Node2D"]
 script = ExtResource("1_root")
@@ -55,3 +56,19 @@ tree_mode = true
 tree_map_id = "lv0_twig_epsdelta"
 grid_cols = 224
 grid_rows = 80
+
+[node name="PropLanternTwigEps" type="Node2D" parent="."]
+position = Vector2(960, 612)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：长廊路灯]"
+lines = PackedStringArray("[占位：照亮细长枝道的一盏路灯。]")
+icon_id = "lantern"
+
+[node name="PropCritterTwigEps" type="Node2D" parent="."]
+position = Vector2(520, 612)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：路过的 o(x)]"
+lines = PackedStringArray("[占位：一只 o(x) 正慢慢穿过长廊。]")
+icon_id = "critter_ox"

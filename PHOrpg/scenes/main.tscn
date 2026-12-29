@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://ui/shop_ui.gd" id="28_shopui"]
 [ext_resource type="Script" path="res://ui/viewport_frame.gd" id="29_vpframe"]
 [ext_resource type="Script" path="res://ui/world_cmd_bar.gd" id="30_wcmd"]
+[ext_resource type="Script" path="res://overworld/player_visual.gd" id="31_pvis"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -48,9 +49,8 @@ drag_vertical_enabled = true
 drag_top_margin = 0.25
 drag_bottom_margin = 0.2
 
-[node name="Body" type="Polygon2D" parent="EntityLayer/Player" unique_id=112117134]
-color = Color(0.8862745, 0.9098039, 0.9411765, 1)
-polygon = PackedVector2Array(-7, -18, 7, -18, 7, 18, -7, 18)
+[node name="Body" type="Node2D" parent="EntityLayer/Player" unique_id=112117134]
+script = ExtResource("31_pvis")
 
 [node name="FadeLayer" type="CanvasLayer" parent="." unique_id=2095658276]
 

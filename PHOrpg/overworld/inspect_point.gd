@@ -15,7 +15,17 @@ const CELL_H := 18.0
 @export var prompt: String = "[E] 调查"
 @export var art_lines: Array[String] = []
 @export var art_color: Color = Color("#ffcb57")
-## 可选具象小图标（如 "fx991"：直接画高辨识度的 CASIO fx-991CN X 迷你计算器，不硬凑字符）
+## 可选具象小图标：
+##   fx991      : CASIO fx-991CN X 迷你计算器
+##   lantern    : 暖光公式小路灯
+##   papers     : 散落的草稿/押题纸堆
+##   chalkboard : 斜靠的小黑板
+##   flyer      : 贴在树干上的「圆辅导」小广告
+##   bench      : 木质小长椅
+##   critter_c  : 非战斗路人 +C
+##   critter_ox : 非战斗路人 o(x)
+##   critter_pi : 非战斗路人 π
+##   critter_e  : 非战斗路人 e
 @export var icon_id: String = ""
 ## 非空时表示一次性可拾取物品（拾取后入包并永久消失）
 @export var pickup_item_id: String = ""
@@ -80,25 +90,54 @@ func _draw() -> void:
 	var bob := sin(_time * 2.4) * (2.5 if pickup_item_id != "" else 1.2)
 	var pulse := 0.5 + 0.5 * sin(_time * 3.2)
 
-	# 1. 具象迷你图标（如 fx-991CN CW）或纯字符画外观
+	# 1. 具象迷你图标 / 置景道具 / 非战斗路人 / 纯字符画外观
 	var top_y := -34.0
-	if icon_id == "fx991":
-		_draw_fx991_icon(f, bob, pulse)
-		top_y = -62.0
-	elif not art_lines.is_empty():
-		var rows := art_lines.size()
-		var max_cols := 0
-		for l in art_lines:
-			max_cols = maxi(max_cols, String(l).length())
-		var x0 := -float(max_cols) * 0.5 * CELL_W
-		var y0 := -float(rows) * CELL_H + bob
-		draw_rect(Rect2(x0 - 4.0, y0 - 2.0, float(max_cols) * CELL_W + 8.0, float(rows) * CELL_H + 4.0), Color(0.04, 0.05, 0.11, 0.82), true)
-		var col := art_color if pickup_item_id == "" else art_color.lerp(Color.WHITE, 0.25 * pulse)
-		for r in range(rows):
-			var line := String(art_lines[r])
-			var py := y0 + float(r + 1) * CELL_H - 3.0
-			draw_string(f, Vector2(x0, py), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
-		top_y = -float(rows) * CELL_H - 12.0
+	match icon_id:
+		"fx991":
+			_draw_fx991_icon(f, bob, pulse)
+			top_y = -62.0
+		"lantern":
+			_draw_lantern(pulse)
+			top_y = -76.0
+		"papers":
+			_draw_papers(f, pulse)
+			top_y = -32.0
+		"chalkboard":
+			_draw_chalkboard(f)
+			top_y = -56.0
+		"flyer":
+			_draw_flyer(f, pulse)
+			top_y = -50.0
+		"bench":
+			_draw_bench()
+			top_y = -34.0
+		"critter_c":
+			_draw_critter(f, "+C", Color("#5ef2e6"), bob, pulse)
+			top_y = -52.0
+		"critter_ox":
+			_draw_critter(f, "o(x)", Color("#c792ea"), bob, pulse)
+			top_y = -52.0
+		"critter_pi":
+			_draw_critter(f, "π", Color("#ffcb57"), bob, pulse)
+			top_y = -52.0
+		"critter_e":
+			_draw_critter(f, "e", Color("#7cf0b0"), bob, pulse)
+			top_y = -52.0
+		_:
+			if not art_lines.is_empty():
+				var rows := art_lines.size()
+				var max_cols := 0
+				for l in art_lines:
+					max_cols = maxi(max_cols, String(l).length())
+				var x0 := -float(max_cols) * 0.5 * CELL_W
+				var y0 := -float(rows) * CELL_H + bob
+				draw_rect(Rect2(x0 - 4.0, y0 - 2.0, float(max_cols) * CELL_W + 8.0, float(rows) * CELL_H + 4.0), Color(0.04, 0.05, 0.11, 0.82), true)
+				var col := art_color if pickup_item_id == "" else art_color.lerp(Color.WHITE, 0.25 * pulse)
+				for r in range(rows):
+					var line := String(art_lines[r])
+					var py := y0 + float(r + 1) * CELL_H - 3.0
+					draw_string(f, Vector2(x0, py), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+				top_y = -float(rows) * CELL_H - 12.0
 
 	# 2. 玩家进入范围时显示轻量 [E] 提示
 	if inside_count() > 0 and enabled:
@@ -156,3 +195,70 @@ func _draw_fx991_icon(f: Font, bob: float, pulse: float) -> void:
 	var sl := 3.5 + 2.0 * pulse
 	draw_line(sp + Vector2(-sl, 0.0), sp + Vector2(sl, 0.0), Color("#ffe875"), 1.4)
 	draw_line(sp + Vector2(0.0, -sl), sp + Vector2(0.0, sl), Color("#ffe875"), 1.4)
+
+## 暖光公式小路灯（给暗夜高树平台增加温暖视觉锚点）
+func _draw_lantern(pulse: float) -> void:
+	var lamp := Vector2(10.0, -52.0)
+	draw_circle(lamp, 36.0 + 5.0 * pulse, Color(1.0, 0.78, 0.36, 0.10 + 0.05 * pulse))
+	draw_circle(lamp, 18.0 + 2.0 * pulse, Color(1.0, 0.84, 0.48, 0.22 + 0.08 * pulse))
+	# 底座与灯柱
+	draw_line(Vector2(-8.0, 0.0), Vector2(8.0, 0.0), Color("#8c96ad"), 3.0)
+	draw_line(Vector2(0.0, 0.0), Vector2(0.0, -60.0), Color("#7a859e"), 2.4)
+	draw_line(Vector2(0.0, -60.0), Vector2(12.0, -60.0), Color("#7a859e"), 2.2)
+	draw_line(Vector2(10.0, -60.0), Vector2(10.0, -56.0), Color("#c2c9d8"), 1.4)
+	# 灯笼主体
+	var box := Rect2(5.0, -56.0, 10.0, 12.0)
+	draw_rect(box, Color("#ffe38a"), true)
+	draw_rect(box, Color("#594622"), false, 1.4)
+	draw_circle(lamp, 3.2, Color("#fffbe6"))
+
+## 散落的草稿纸 / 演草纸堆（微风轻晃一角）
+func _draw_papers(f: Font, pulse: float) -> void:
+	var sway := sin(_time * 2.1) * 1.4
+	draw_rect(Rect2(-18.0, -6.0, 24.0, 6.0), Color("#d6d8cc"), true)
+	draw_rect(Rect2(-18.0, -6.0, 24.0, 6.0), Color("#6e7366"), false, 1.0)
+	draw_rect(Rect2(-6.0, -11.0, 22.0, 7.0), Color("#edf0e4"), true)
+	draw_rect(Rect2(-6.0, -11.0, 22.0, 7.0), Color("#7d8476"), false, 1.0)
+	# 飘起的一小页草稿
+	var p3 := Rect2(-12.0 + sway, -18.0 - pulse * 1.5, 16.0, 9.0)
+	draw_rect(p3, Color("#f7f8f0"), true)
+	draw_rect(p3, Color("#858c7e"), false, 1.0)
+	draw_string(f, p3.position + Vector2(2.0, 7.5), "dx", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#3a465c"))
+
+## 斜靠的小黑板（写着淡粉笔公式）
+func _draw_chalkboard(f: Font) -> void:
+	var frame := Rect2(-22.0, -40.0, 44.0, 32.0)
+	draw_line(Vector2(-16.0, -8.0), Vector2(-20.0, 0.0), Color("#a87d4b"), 2.4)
+	draw_line(Vector2(16.0, -8.0), Vector2(20.0, 0.0), Color("#a87d4b"), 2.4)
+	draw_rect(frame, Color("#1a2b26"), true)
+	draw_rect(frame, Color("#b58954"), false, 2.2)
+	draw_string(f, Vector2(-16.0, -27.0), "∫f(x)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d9e8e0"))
+	draw_string(f, Vector2(-14.0, -15.0), "=F+C", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffe38a"))
+
+## 贴在树干上的「圆辅导」牛皮癣小广告
+func _draw_flyer(f: Font, pulse: float) -> void:
+	var r := Rect2(-16.0, -38.0, 32.0, 28.0)
+	draw_rect(r, Color("#b82626"), true)
+	draw_rect(r, Color("#ffe352"), false, 1.5)
+	draw_string(f, Vector2(-12.0, -25.0), "圆辅导", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe866"))
+	draw_string(f, Vector2(-11.0, -14.0), "保过!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.8 + 0.2 * pulse))
+
+## 木质休息长椅
+func _draw_bench() -> void:
+	draw_rect(Rect2(-24.0, -18.0, 48.0, 5.0), Color("#b58954"), true)
+	draw_rect(Rect2(-24.0, -10.0, 48.0, 4.0), Color("#c99d66"), true)
+	draw_line(Vector2(-20.0, -18.0), Vector2(-20.0, 0.0), Color("#6e502c"), 2.4)
+	draw_line(Vector2(20.0, -18.0), Vector2(20.0, 0.0), Color("#6e502c"), 2.4)
+
+## 可爱的非战斗数学小路人（眨眼 + 微微起伏 + 符号头顶标）
+func _draw_critter(f: Font, tag: String, col: Color, bob: float, pulse: float) -> void:
+	var cy := -14.0 + bob
+	var blink := fmod(_time, 3.8) > 3.62
+	draw_circle(Vector2(0.0, 0.0), 9.0, Color(0.0, 0.0, 0.0, 0.28))
+	draw_circle(Vector2(0.0, cy), 12.0, Color(0.08, 0.11, 0.20, 0.92))
+	draw_arc(Vector2(0.0, cy), 12.0, 0.0, TAU, 24, Color(col.r, col.g, col.b, 0.78 + 0.20 * pulse), 1.8)
+	var face := "-_-" if blink else "·_·"
+	var fw := f.get_string_size(face, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	draw_string(f, Vector2(-fw * 0.5, cy + 4.0), face, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f2f4ec"))
+	var tw := f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	draw_string(f, Vector2(-tw * 0.5, cy - 16.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)

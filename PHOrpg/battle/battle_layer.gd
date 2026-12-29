@@ -1214,21 +1214,16 @@ func _on_story_stage_finished(sid: String, followup: NPCDefinition) -> void:
 		GameState.pop_mode_of(GameState.Mode.BATTLE)
 
 	if sid == "lv0_fusion_outro":
-		_apply_tree_vanished()
+		_unlock_chapter_exit()
 	elif sid == "lv0_chapter_clear":
 		_return_to_main_menu()
 
 	story_finished.emit(sid)
 
-func _apply_tree_vanished() -> void:
+func _unlock_chapter_exit() -> void:
+	# 击败融合体后树体保持完整（玩家仍可自由返回探索/商店/支线），仅解锁树顶离章之门。
 	if not Scenery.is_gone():
 		Progress.bump(Scenery.GONE_COUNTER)
-	for node in get_tree().get_nodes_in_group("scenery"):
-		if node is CanvasItem:
-			(node as CanvasItem).visible = false
-	for node in get_tree().get_nodes_in_group("world_tree"):
-		if node is CanvasItem:
-			(node as CanvasItem).visible = false
 	for road in get_tree().get_nodes_in_group("ending_road"):
 		if road.has_method("activate_road"):
 			road.call("activate_road")

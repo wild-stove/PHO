@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/epsdelta.tres" id="7_npc0"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="BranchEpsDelta" type="Node2D"]
 script = ExtResource("1_root")
@@ -64,3 +65,18 @@ position = Vector2(-36, -162)
 script = ExtResource("2_rect")
 size = Vector2(72, 864)
 
+[node name="PropLanternBranchEps" type="Node2D" parent="."]
+position = Vector2(350, 414)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：极限岔路灯]"
+lines = PackedStringArray("[占位：存档点旁的路灯，光圈边缘十分清晰。]")
+icon_id = "lantern"
+
+[node name="PropPapersBranchEps" type="Node2D" parent="."]
+position = Vector2(740, 522)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：极限草稿]"
+lines = PackedStringArray("[占位：写着“对任意 ε>0，存在 δ>0……”的草稿纸。]")
+icon_id = "papers"

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/grad.tres" id="7_npc0"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="BranchGrad" type="Node2D"]
 script = ExtResource("1_root")
@@ -64,3 +65,18 @@ position = Vector2(450, 468)
 script = ExtResource("2_rect")
 size = Vector2(564, 36)
 
+[node name="PropLanternBranchGrad" type="Node2D" parent="."]
+position = Vector2(460, 450)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：梯度岔路灯]"
+lines = PackedStringArray("[占位：存档点旁的路灯。]")
+icon_id = "lantern"
+
+[node name="PropChalkboardBranchGrad" type="Node2D" parent="."]
+position = Vector2(540, 666)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：梯度小黑板]"
+lines = PackedStringArray("[占位：画着等高线与法向量的小黑板。]")
+icon_id = "chalkboard"

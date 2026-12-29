@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/npc/i.tres" id="7_npc_i"]
 [ext_resource type="Script" path="res://overworld/story_trigger.gd" id="8_story"]
 [ext_resource type="Script" path="res://overworld/ending_road.gd" id="9_road"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="Upper" type="Node2D"]
 script = ExtResource("1_root")
@@ -100,3 +101,42 @@ position = Vector2(798, -63)
 script = ExtResource("2_rect")
 size = Vector2(1596, 126)
 
+[node name="PropLanternUpper" type="Node2D" parent="."]
+position = Vector2(830, 882)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：上层路灯]"
+lines = PackedStringArray("[占位：树冠下方最后几盏亮着的路灯之一。]")
+icon_id = "lantern"
+
+[node name="PropCritterUpper" type="Node2D" parent="."]
+position = Vector2(1080, 882)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：自然常数 e]"
+lines = PackedStringArray("[占位：一只淡绿色的 e 正望着树顶发呆。]")
+icon_id = "critter_e"
+
+[node name="PropBenchUpper" type="Node2D" parent="."]
+position = Vector2(320, 432)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：高空长椅]"
+lines = PackedStringArray("[占位：面向远处树影的长椅，坐在这里格外安静。]")
+icon_id = "bench"
+
+[node name="PropChalkboardUpper" type="Node2D" parent="."]
+position = Vector2(620, 432)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：树冠黑板]"
+lines = PackedStringArray("[占位：黑板角落写着一行未擦干净的欧拉公式。]")
+icon_id = "chalkboard"
+
+[node name="PropPapersUpper" type="Node2D" parent="."]
+position = Vector2(980, 216)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：树顶笔记]"
+lines = PackedStringArray("[占位：果实附近散落的几页手写笔记。]")
+icon_id = "papers"

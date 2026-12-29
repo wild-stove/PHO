@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="5_battle"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="6_save"]
 [ext_resource type="Resource" path="res://data/npc/matrix.tres" id="7_npc0"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="99_insp"]
 
 [node name="BranchMatrix" type="Node2D"]
 script = ExtResource("1_root")
@@ -59,3 +60,19 @@ tree_mode = true
 tree_map_id = "lv0_branch_matrix"
 grid_cols = 182
 grid_rows = 80
+
+[node name="PropLanternBranchMatrix" type="Node2D" parent="."]
+position = Vector2(630, 432)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：矩阵岔路灯]"
+lines = PackedStringArray("[占位：存档点旁的暖光路灯。]")
+icon_id = "lantern"
+
+[node name="PropPapersBranchMatrix" type="Node2D" parent="."]
+position = Vector2(340, 594)
+script = ExtResource("99_insp")
+size = Vector2(72, 76)
+title = "[占位：矩阵草稿]"
+lines = PackedStringArray("[占位：满是方括号与数字的演草纸。]")
+icon_id = "papers"

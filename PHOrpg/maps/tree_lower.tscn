@@ -132,3 +132,42 @@ position = Vector2(822, 1116)
 script = ExtResource("2_rect")
 size = Vector2(156, 36)
 
+[node name="PropCritterLower" type="Node2D" parent="."]
+position = Vector2(440, 2034)
+script = ExtResource("8_insp")
+size = Vector2(72, 76)
+title = "[占位：高阶无穷小 o(x)]"
+lines = PackedStringArray("[占位：一只小小的 o(x) 在平台边安静晃悠，仿佛随时会被忽略。]")
+icon_id = "critter_ox"
+
+[node name="PropLanternLower" type="Node2D" parent="."]
+position = Vector2(176, 1152)
+script = ExtResource("8_insp")
+size = Vector2(72, 76)
+title = "[占位：下层路灯]"
+lines = PackedStringArray("[占位：存档点旁的路灯，灯光柔和。]")
+icon_id = "lantern"
+
+[node name="PropBenchLower" type="Node2D" parent="."]
+position = Vector2(380, 1152)
+script = ExtResource("8_insp")
+size = Vector2(72, 76)
+title = "[占位：下层长椅]"
+lines = PackedStringArray("[占位：可以在爬树间隙歇脚的木长椅。]")
+icon_id = "bench"
+
+[node name="PropFlyerLower" type="Node2D" parent="."]
+position = Vector2(460, 720)
+script = ExtResource("8_insp")
+size = Vector2(72, 76)
+title = "[占位：下层传单]"
+lines = PackedStringArray("[占位：一张边角卷起的圆辅导宣传单。]")
+icon_id = "flyer"
+
+[node name="PropPapersLower" type="Node2D" parent="."]
+position = Vector2(340, 288)
+script = ExtResource("8_insp")
+size = Vector2(72, 76)
+title = "[占位：下层习题纸]"
+lines = PackedStringArray("[占位：写满红笔批注的旧习题纸。]")
+icon_id = "papers"
