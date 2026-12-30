@@ -14,12 +14,20 @@ static func ensure_loaded() -> void:
 		return
 	_loaded = true
 	_cache.clear()
-	var dir := DirAccess.open(DIR)
-	if dir == null:
-		return
-	for f in dir.get_files():
-		if not f.ends_with(".tres"):
+	var seen: Dictionary = {}
+	# 1) Godot 4.4+ 导出安全 API：自动识别 .pck 里的 .remap 与二进制资源
+	var entries: PackedStringArray = ResourceLoader.list_directory(DIR)
+	if entries.is_empty():
+		var dir := DirAccess.open(DIR)
+		if dir != null:
+			entries = dir.get_files()
+	for raw in entries:
+		var f := String(raw).trim_suffix(".remap")
+		if not (f.ends_with(".tres") or f.ends_with(".res")):
 			continue
+		if seen.has(f):
+			continue
+		seen[f] = true
 		var res = load(DIR + "/" + f)
 		if res is ItemDefinition and String(res.id) != "":
 			_cache[String(res.id)] = res

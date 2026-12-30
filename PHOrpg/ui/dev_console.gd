@@ -10,10 +10,22 @@ extends Win95ListWindow
 
 signal closed()
 
-const LINE_H := 15.0
-const CPAD := 8.0
+const LINE_H := 20.0
+const FONT_SIZE := 14
+const CPAD := 10.0
+const STATUS_H := 22.0
 const MAX_LINES := 500
-const PROMPT := "> "
+const PROMPT := "C:\\PHO> "
+const GAME_SIZE := Vector2(1280.0, 720.0)
+
+const CLI_BG := Color("#0c0c0c")
+const CLI_STATUS_BG := Color("#181b22")
+const CLI_TEXT := Color("#d4d4d4")
+const CLI_PROMPT := Color("#5ef2e6")
+const CLI_CMD := Color("#ffffff")
+const CLI_GHOST := Color("#667085")
+const CLI_ERR := Color("#f27c7c")
+const CLI_STATUS_TEXT := Color("#8a95ad")
 
 ## 进度数据来源。默认 Progress 全局；测试可以注入。
 var state_source: Object = null
@@ -28,19 +40,26 @@ var lines: Array = []
 var input_text: String = ""
 
 var _font: Font = null
+var _history: Array[String] = []
+var _hist_idx: int = -1
+var _blink_t: float = 0.0
 
 func _ps() -> Object:
 	return state_source if state_source != null else Progress
 
 func _ready() -> void:
 	super()
-	title = "控制台"
+	title = "C:\\WINDOWS\\system32\\cmd.exe — PHOrpg"
 	_font = _make_font()
 	_register_default_commands()
 
 func _make_font() -> Font:
 	var f := SystemFont.new()
 	f.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
+	if ResourceLoader.exists("res://fonts/NotoSansSC-VF.ttf"):
+		var cjk := load("res://fonts/NotoSansSC-VF.ttf") as Font
+		if cjk != null:
+			f.fallbacks = [cjk]
 	return f
 
 # ---------------------------------------------------------------- 命令注册（扩展点）
@@ -89,7 +108,11 @@ func submit(text: String) -> Array:
 	input_text = ""
 	var line := text.strip_edges()
 	if line == "":
+		queue_redraw()
 		return []
+	if _history.is_empty() or _history[_history.size() - 1] != line:
+		_history.append(line)
+	_hist_idx = -1
 	echo(PROMPT + line)
 	var parts := line.split(" ", false)
 	var name := String(parts[0]).to_lower()
@@ -124,34 +147,67 @@ func gate_actions() -> Array:
 	return a
 
 func relayout() -> void:
-	if not is_inside_tree():
-		size = Vector2(width, 220.0)
-		return
-	var vp := get_viewport_rect().size
-	size = Vector2(vp.x, maxf(vp.y * 0.45, 200.0))
+	# 始终基于 1280×720 游戏逻辑画布布局，避免在 16:10 / 21:9 等比例下被 ViewportFrame 装饰框遮挡
+	size = Vector2(GAME_SIZE.x - 24.0, 320.0)
 	queue_redraw()
 
 func place() -> void:
-	if not is_inside_tree():
-		return
-	position = Vector2(0.0, get_viewport_rect().size.y - size.y)
-	_clamp()
+	position = Vector2(12.0, GAME_SIZE.y - size.y - 12.0)
 
 func open() -> void:
 	relayout()
 	super()
+	_blink_t = 0.0
 	if lines.is_empty():
-		echo("PHOrpg 调试控制台 —— 输入 help 看命令；~ 或 Esc 关闭")
+		echo("PHOrpg 调试终端 [版本 0.1.0]")
+		echo("输入 help 查看命令；Tab 自动补全，↑/↓ 翻阅历史，~ 或 Esc 关闭。")
+		echo("")
 
 func close() -> void:
 	super()
 	closed.emit()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not visible:
 		return
+	_blink_t += delta
+	queue_redraw()
 	if _pressed_edge("toggle_console") or _pressed_edge("cancel"):
 		close()
+
+func _autocomplete_candidates(prefix: String) -> Array[String]:
+	var p := prefix.strip_edges().to_lower()
+	if p == "" or p.contains(" "):
+		return []
+	var out: Array[String] = []
+	for c in commands:
+		var n := String(c["name"])
+		if n.begins_with(p):
+			out.append(n)
+	return out
+
+func _apply_tab_complete() -> void:
+	var cands := _autocomplete_candidates(input_text)
+	if cands.is_empty():
+		return
+	if cands.size() == 1:
+		input_text = cands[0] + " "
+		queue_redraw()
+		return
+	# 计算最长公共前缀
+	var lcp := cands[0]
+	for i in range(1, cands.size()):
+		var cur := cands[i]
+		var j := 0
+		var lim := mini(lcp.length(), cur.length())
+		while j < lim and lcp[j] == cur[j]:
+			j += 1
+		lcp = lcp.substr(0, j)
+	if lcp.length() > input_text.strip_edges().length():
+		input_text = lcp
+	else:
+		echo("  " + "   ".join(cands))
+	queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -159,16 +215,39 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var k := event as InputEventKey
-	if not k.pressed or k.echo:
+	if not k.pressed:
 		return
+	_blink_t = 0.0
 	match k.keycode:
 		KEY_ENTER, KEY_KP_ENTER:
-			submit(input_text)
+			if not k.echo:
+				submit(input_text)
 		KEY_BACKSPACE:
 			input_text = input_text.substr(0, maxi(input_text.length() - 1, 0))
 			queue_redraw()
+		KEY_TAB:
+			if not k.echo:
+				_apply_tab_complete()
+		KEY_UP:
+			if not _history.is_empty():
+				if _hist_idx < 0:
+					_hist_idx = _history.size() - 1
+				else:
+					_hist_idx = maxi(_hist_idx - 1, 0)
+				input_text = _history[_hist_idx]
+				queue_redraw()
+		KEY_DOWN:
+			if _hist_idx >= 0:
+				_hist_idx += 1
+				if _hist_idx >= _history.size():
+					_hist_idx = -1
+					input_text = ""
+				else:
+					input_text = _history[_hist_idx]
+				queue_redraw()
 		KEY_ESCAPE:
-			close()
+			if not k.echo:
+				close()
 		KEY_QUOTELEFT:
 			pass                      # ~ 由闸门负责关闭，不写进输入框
 		KEY_SPACE:
@@ -192,28 +271,70 @@ func _input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- 绘制
 
 func visible_line_count() -> int:
-	return maxi(int((size.y - TITLE_H - CPAD * 2.0 - LINE_H) / LINE_H), 1)
+	# 预留最后 1 行给当前内嵌命令行（C:\PHO> ...）
+	var body_h := size.y - TITLE_H - STATUS_H - CPAD * 2.0
+	return maxi(int(floor(body_h / LINE_H)) - 1, 1)
 
 func _draw() -> void:
+	# 1. 外框（经典 Windows cmd.exe 窗体壳）
 	Win95.raised(self, Rect2(Vector2.ZERO, size))
 	Win95.title_bar(self, title_rect(), title)
 	var font := _font if _font != null else ThemeDB.fallback_font
 
-	var area := visible_line_count()
-	var first := maxi(lines.size() - area, 0)
-	var y := TITLE_H + CPAD
+	# 2. 内部纯黑 CLI 终端视口（先画凹陷边框，再在内部铺纯黑底以免被 Win95 灰底覆盖）
+	var term_rect := Rect2(4.0, TITLE_H + 4.0, size.x - 8.0, size.y - TITLE_H - STATUS_H - 6.0)
+	Win95.sunken(self, term_rect)
+	draw_rect(term_rect.grow(-2.0), CLI_BG, true)
+
+	# 3. 历史输出行（从上到下，超过可视行数时自动滚动到末尾）
+	var max_hist := visible_line_count()
+	var first := maxi(lines.size() - max_hist, 0)
+	var y := term_rect.position.y + CPAD
+	var max_w := term_rect.size.x - CPAD * 2.0
 	for i in range(first, lines.size()):
-		draw_string(font, Vector2(CPAD, y + 11.0), String(lines[i]),
-			HORIZONTAL_ALIGNMENT_LEFT, size.x - CPAD * 2.0, 11, Win95.TEXT)
+		var txt := String(lines[i])
+		var col := CLI_TEXT
+		if txt.begins_with(PROMPT):
+			var pw := font.get_string_size(PROMPT, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+			draw_string(font, Vector2(term_rect.position.x + CPAD, y + 15.0), PROMPT,
+				HORIZONTAL_ALIGNMENT_LEFT, max_w, FONT_SIZE, CLI_PROMPT)
+			draw_string(font, Vector2(term_rect.position.x + CPAD + pw, y + 15.0), txt.substr(PROMPT.length()),
+				HORIZONTAL_ALIGNMENT_LEFT, maxf(max_w - pw, 0.0), FONT_SIZE, CLI_CMD)
+		else:
+			if txt.begins_with("未知命令") or txt.begins_with("找不到") or txt.begins_with("用法："):
+				col = CLI_ERR
+			draw_string(font, Vector2(term_rect.position.x + CPAD, y + 15.0), txt,
+				HORIZONTAL_ALIGNMENT_LEFT, max_w, FONT_SIZE, col)
 		y += LINE_H
 
-	# 输入行
-	var iy := size.y - CPAD - LINE_H
-	draw_line(Vector2(CPAD, iy), Vector2(size.x - CPAD, iy), Win95.SHADOW, 1.0)
-	draw_string(font, Vector2(CPAD, iy + 12.0), PROMPT + input_text,
-		HORIZONTAL_ALIGNMENT_LEFT, size.x - CPAD * 2.0, 11, Win95.TEXT)
-	var caret_x := CPAD + font.get_string_size(PROMPT + input_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	draw_line(Vector2(caret_x + 1.0, iy + 3.0), Vector2(caret_x + 1.0, iy + 13.0), Win95.TEXT, 1.0)
+	# 4. 内嵌实时命令行（紧跟在历史输出下方，永远不会被底边裁切）
+	var px := term_rect.position.x + CPAD
+	var py := y + 15.0
+	var prompt_w := font.get_string_size(PROMPT, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	draw_string(font, Vector2(px, py), PROMPT, HORIZONTAL_ALIGNMENT_LEFT, max_w, FONT_SIZE, CLI_PROMPT)
+	draw_string(font, Vector2(px + prompt_w, py), input_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(max_w - prompt_w, 0.0), FONT_SIZE, CLI_CMD)
+
+	var typed_w := font.get_string_size(input_text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	var caret_x := px + prompt_w + typed_w
+
+	# 4.5 行内自动补全灰字预览（输入命令前缀时实时提示）
+	var cands := _autocomplete_candidates(input_text)
+	if not cands.is_empty():
+		var best := cands[0]
+		var rem := best.substr(input_text.strip_edges().length())
+		if rem != "":
+			draw_string(font, Vector2(caret_x, py), rem, HORIZONTAL_ALIGNMENT_LEFT, maxf(max_w - prompt_w - typed_w, 0.0), FONT_SIZE, CLI_GHOST)
+
+	# 4.6 经典 cmd.exe 闪烁下划线光标（不遮挡右侧行内自动补全预览）
+	if fmod(_blink_t, 1.0) < 0.58:
+		draw_rect(Rect2(caret_x + 1.0, y + LINE_H - 4.0, 9.0, 2.5), CLI_CMD, true)
+
+	# 5. 底部轻量快捷键状态条
+	var st_rect := Rect2(4.0, size.y - STATUS_H - 2.0, size.x - 8.0, STATUS_H)
+	draw_rect(st_rect, CLI_STATUS_BG, true)
+	draw_string(font, Vector2(st_rect.position.x + CPAD, st_rect.position.y + 15.0),
+		"Tab 补全   |   ↑/↓ 历史命令   |   Enter 执行   |   ~ / Esc 关闭",
+		HORIZONTAL_ALIGNMENT_LEFT, st_rect.size.x - CPAD * 2.0, 12, CLI_STATUS_TEXT)
 
 # ---------------------------------------------------------------- 取场景里的东西
 

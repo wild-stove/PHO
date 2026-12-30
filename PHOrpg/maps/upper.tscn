@@ -89,6 +89,13 @@ position = Vector2(900, 846)
 script = ExtResource("6_save")
 size = Vector2(36, 108)
 
+[node name="SaveUpperEntry" type="Node2D" parent="."]
+position = Vector2(1540, 1260)
+script = ExtResource("6_save")
+size = Vector2(44, 108)
+draw_marker = true
+flavor_override = "* 头顶那块板子挺硬的。小心碰头。"
+
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")
 recipe = 4

@@ -12,12 +12,18 @@ signal save_requested()
 const INTERACT := "interact"
 const UI_GROUP := "save_ui"
 
+## 设为 true 时自绘发光青色存档菱形立碑（用于未在近景 JSON 预画图标的新增存档点）
+@export var draw_marker: bool = false
+## 可选自定义存档文案（非空时覆盖默认地图吐槽）
+@export var flavor_override: String = ""
+
 var _ui: Node = null
 var _gate := InputGate.new()
 var _t: float = 0.0
 
 func _ready() -> void:
 	super()
+	z_index = 4
 	# 站在区域里时如果 E 一直按着，不该算数 —— 必须先松开再按
 	_gate.reset([INTERACT])
 
@@ -27,13 +33,34 @@ func _process(delta: float) -> void:
 	if inside_count() <= 0:
 		# 离开区域就复位：回来必须重新按一次
 		_gate.tick(INTERACT, false)
-		queue_redraw()
+		if draw_marker:
+			queue_redraw()
 		return
 	queue_redraw()
 	if _gate.pressed_edge(INTERACT):
 		request_save()
 
 func _draw() -> void:
+	if draw_marker:
+		# 与近景 styles.json 的 save_point 完全同款字符画（12×18 格，暖金色与青色门区分）
+		var f_art := NpcVisual._font()
+		var col := NearOverlay.kind_color("save_point")
+		var pulse := 0.86 + 0.14 * sin(_t * 3.0)
+		var c_draw := Color(col.r, col.g, col.b, pulse)
+		const ROWS := [" ╔═╗ ", " ║◆║ ", " ╚═╝ ", "  │  "]
+		const CW := 12.0
+		const CH := 18.0
+		var base_y := size.y * 0.5
+		var top_y := base_y - float(ROWS.size()) * CH
+		var x0 := -2.5 * CW
+		for r in range(ROWS.size()):
+			var line_s: String = ROWS[r]
+			for ci in range(line_s.length()):
+				var ch := line_s.substr(ci, 1)
+				if ch == " ":
+					continue
+				draw_string(f_art, Vector2(x0 + float(ci) * CW, top_y + float(r + 1) * CH - 3.0),
+					ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c_draw)
 	if inside_count() <= 0:
 		return
 	var f := NpcVisual._font()
@@ -45,7 +72,7 @@ func _draw() -> void:
 	var bx := -bw * 0.5
 	var by := -size.y * 0.5 - 26.0 + bob
 	draw_rect(Rect2(bx, by, bw, bh), Color(0.05, 0.08, 0.14, 0.88), true)
-	draw_rect(Rect2(bx, by, bw, bh), Color(0.37, 0.95, 0.90, 0.92), false, 1.5)
+	draw_rect(Rect2(bx, by, bw, bh), Color(0.96, 0.82, 0.44, 0.92), false, 1.5)
 	draw_string(f, Vector2(bx + 10.0, by + 17.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.98, 1.0, 1.0))
 
 func is_player_inside() -> bool:
@@ -70,10 +97,13 @@ func request_save() -> bool:
 		return false
 	var mm := get_tree().get_first_node_in_group("map_manager")
 	var mid := String(mm.current_map_id) if mm != null else ""
-	if SAVE_FLAVORS.has(mid):
+	var flavor := flavor_override
+	if flavor == "" and SAVE_FLAVORS.has(mid):
+		flavor = String(SAVE_FLAVORS[mid])
+	if flavor != "":
 		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
 		if bar != null and bar.has_method("show_toast"):
-			bar.call("show_toast", String(SAVE_FLAVORS[mid]), Color("#5ef2e6"), 3.2)
+			bar.call("show_toast", flavor, Color("#f5d06f"), 3.2)
 	save_requested.emit()
 	_ui.call("begin_save")
 	return true

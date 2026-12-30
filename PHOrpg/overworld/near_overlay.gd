@@ -149,12 +149,16 @@ static func kind_color(kind: String) -> Color:
 static func parse_color(hex: String) -> Color:
 	return Color(hex) if hex.is_valid_html_color() else Color(DEFAULT_COLOR)
 
-## 一个 op 的颜色：显式 color 优先，否则按它引用的样式种类
+## 一个 op 的颜色：显式 color 优先，其次 colors.json 按 style_id 指定色，最后按样式种类
 func color_for(op: Dictionary) -> Color:
 	var explicit := String(op.get("color", ""))
 	if explicit != "" and explicit.is_valid_html_color():
 		return Color(explicit)
-	var st: Dictionary = styles.get(String(op.get("style", "")), {})
+	var sid := String(op.get("style", ""))
+	var m := load_colors()
+	if sid != "" and m.has(sid):
+		return Color(String(m[sid]))
+	var st: Dictionary = styles.get(sid, {})
 	return kind_color(String(st.get("kind", "other")))
 
 ## 改 lines 并返回需要**重画上色**的格子（同坐标仅保留最上层字符，绝不重叠双渲染）
