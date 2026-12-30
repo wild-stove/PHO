@@ -6,9 +6,13 @@ extends TriggerArea
 ##   - 走近并按 [E] 主动触发第 0 章通关结语（不再一碰就强制离章）。
 
 const BATTLE_GROUP := "battle_layer"
+const CLEAR_DONE_KEY := "lv0_chapter_clear_done"
 
 @export var story_id: String = "lv0_chapter_clear"
+@export var target_map: String = "lv1_entry"
+@export var target_spawn: String = "start"
 @export var interact_hint: String = "[E] 离开第 0 章"
+@export var repeat_hint: String = "[E] 前往下一章"
 
 var _extend: float = 0.0
 var _time: float = 0.0
@@ -56,13 +60,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		pressed = k.pressed and not k.echo and k.keycode == KEY_E
 	if not pressed:
 		return
+	_triggered_once = true
+	get_viewport().set_input_as_handled()
+	# 离开剧情只触发一次；之后再次按 [E] 直接传送到下一章入口
+	if Progress.count(CLEAR_DONE_KEY) > 0:
+		var mm := get_tree().get_first_node_in_group("map_manager")
+		if mm != null and mm.has_method("goto"):
+			mm.call("goto", target_map, target_spawn, null, 0.55)
+			return
 	var layer := get_tree().get_first_node_in_group(BATTLE_GROUP) as BattleLayer
 	if layer == null:
 		layer = get_tree().root.find_child("BattleLayer", true, false) as BattleLayer
 	if layer == null:
 		return
-	_triggered_once = true
-	get_viewport().set_input_as_handled()
+	Progress.bump(CLEAR_DONE_KEY)
 	layer.start_story(story_id)
 
 func _draw() -> void:
@@ -95,5 +106,6 @@ func _draw() -> void:
 		var by := -54.0 - 4.0 * pulse
 		draw_rect(Rect2(bx, by, bw, bh), Color(0.05, 0.08, 0.14, 0.88), true)
 		draw_rect(Rect2(bx, by, bw, bh), Color(0.37, 0.95, 0.90, 0.92), false, 1.5)
-		draw_string(f, Vector2(bx + 10.0, by + 17.0), interact_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+		var hint_txt := repeat_hint if Progress.count(CLEAR_DONE_KEY) > 0 else interact_hint
+		draw_string(f, Vector2(bx + 10.0, by + 17.0), hint_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
 			Color(0.95, 0.98, 1.0, 1.0))

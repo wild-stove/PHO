@@ -760,7 +760,7 @@ func _draw() -> void:
 				# 活体 i 站在旋转动点上！
 				_draw_str_c(pt + Vector2(0.0, 4.0), "i", 68, _a(COL_VIO, 1.0))
 				_draw_str_c(pt + Vector2(1.0, -28.0), "◆", 16, _a(COL_CYAN, 1.0))
-				_draw_sup(pt + Vector2(36.0, -24.0), "e", "iθ", 15, _a(COL_GOLD, 0.95), _a(COL_GOLD, 0.95))
+				_draw_sup(pt + Vector2(36.0, -24.0), "e", "-iθ", 15, _a(COL_GOLD, 0.95), _a(COL_GOLD, 0.95))
 			else:
 				# 大世界紧凑螺旋旋绕动画：在原位半径 ~24px 内沿呼吸螺旋旋转并留 4 枚残影
 				var ang := _time * 1.45
@@ -768,7 +768,7 @@ func _draw() -> void:
 				var rad_y := 16.0 + cos(_time * 0.9) * 4.0
 				draw_arc(Vector2.ZERO, 24.0 * scale_factor, 0.0, TAU, 32, _a(COL_VIO, 0.24), 1.4)
 				_draw_ring(76.0, 58.0, ["1", "i", "-1", "-i"], 15, _a(COL_CYAN, 0.70), _time * 0.65)
-				_draw_sup(_p(60.0, 40.0 + bob * 0.5), "e", "iθ", 16, _a(COL_GOLD, 0.90), _a(COL_GOLD, 0.90))
+				_draw_sup(_p(60.0, 40.0 + bob * 0.5), "e", "-iθ", 16, _a(COL_GOLD, 0.90), _a(COL_GOLD, 0.90))
 				for gi in range(4):
 					var ga := ang - float(4 - gi) * 0.42
 					var gx := cos(ga) * rad_x

@@ -350,10 +350,10 @@ func _enter_beat(b: int) -> void:
 			match b:
 				0:
 					_set_cmd("旁白", "* 你站在高树的最高处。")
-					_set_pickup(c + Vector2(-90.0, 56.0), "▸", NpcVisual.COL_CYAN)
+					_set_pickup(c + Vector2(-120.0, 74.0), "▸", NpcVisual.COL_CYAN)
 				1:
 					_set_cmd("旁白", "* 往下看，是你爬过的每一层。")
-					_set_pickup(c + Vector2(90.0, 56.0), "▸", NpcVisual.COL_CYAN)
+					_set_pickup(c + Vector2(120.0, 74.0), "▸", NpcVisual.COL_CYAN)
 				2:
 					var u_n := Progress.resolution_events_of(Progress.Resolution.UNDERSTOOD).size()
 					var d_n := Progress.resolution_events_of(Progress.Resolution.DEFEATED).size()
@@ -363,16 +363,16 @@ func _enter_beat(b: int) -> void:
 					elif d_n > u_n + 1:
 						route_line = "* 你把一路上的题目都算穿了。"
 					_set_cmd("旁白", route_line)
-					_set_pickup(c + Vector2(0.0, 56.0), "▸", NpcVisual.COL_GOLD)
+					_set_pickup(c + Vector2(-105.0, 22.0), "▸", NpcVisual.COL_GOLD)
 				3:
 					_set_cmd("旁白", "* 很远的地方，有什么在一项一项地累加。")
-					_set_pickup(c + Vector2(0.0, 36.0), "Σ", NpcVisual.COL_GOLD)
+					_set_pickup(c + Vector2(105.0, 22.0), "Σ", NpcVisual.COL_GOLD)
 				4:
 					_set_cmd("观测终端", "[ 第 0 章　高树　完 ]")
-					_set_pickup(Vector2(c.x, ARENA.position.y + 130.0), "▸", NpcVisual.COL_GOLD)
+					_set_pickup(Vector2(c.x - 95.0, ARENA.position.y + 132.0), "▸", NpcVisual.COL_GOLD)
 				5:
 					_set_cmd("观测终端", "前方：一个总想保持原状的地方。")
-					_set_pickup(Vector2(c.x, ARENA.position.y + 100.0), "✦", NpcVisual.COL_GOLD)
+					_set_pickup(Vector2(c.x + 95.0, ARENA.position.y + 104.0), "✦", NpcVisual.COL_GOLD)
 				_:
 					_finish_now()
 

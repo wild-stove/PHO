@@ -27,16 +27,16 @@ script = ExtResource("2_rect")
 size = Vector2(84, 774)
 
 [node name="Back" type="Node2D" parent="."]
-position = Vector2(1356.75, 114.625)
+position = Vector2(1356.75, 129)
 script = ExtResource("3_portal")
-size = Vector2(90.5, 944.75)
+size = Vector2(90.5, 974)
 target_map = "lv0_mid"
 target_spawn = "from_twig_epsdelta"
 
 [node name="End" type="Node2D" parent="."]
-position = Vector2(59.75, 116.875)
+position = Vector2(59.75, 131)
 script = ExtResource("3_portal")
-size = Vector2(103.5, 940.25)
+size = Vector2(103.5, 970)
 target_map = "lv0_branch_epsdelta"
 target_spawn = "from_twig_epsdelta"
 
