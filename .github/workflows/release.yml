@@ -1,0 +1,131 @@
+name: Build & Release Windows Demo
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag name (e.g. v0.1.0-demo)'
+        required: true
+        default: 'v0.1.0-demo'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      GODOT_VERSION: '4.7.2'
+      GODOT_FLAVOR: 'stable'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot binary and Windows export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}\godot-bin
+            ~\AppData\Roaming\Godot\export_templates\4.7.2.stable
+          key: godot-win-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-v1
+
+      - name: Download Godot 4.7.2 and Windows export templates (if not cached)
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $binDir = Join-Path $env:RUNNER_TEMP "godot-bin"
+          $tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+          New-Item -ItemType Directory -Force -Path $binDir, $tplDir | Out-Null
+
+          # 1) Download Godot 4.7.2 Win64 binary
+          $godotZip = Join-Path $env:RUNNER_TEMP "godot.zip"
+          curl.exe -fL -o $godotZip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip"
+          Expand-Archive -Path $godotZip -DestinationPath $binDir -Force
+          Remove-Item $godotZip -Force
+
+          # 2) Range-fetch only Windows templates (~70 MB instead of 1.28 GB full .tpz)
+          python -c @"
+          import os, struct, urllib.request, zlib
+          url = 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz'
+          targets = {'templates/windows_release_x86_64.exe', 'templates/windows_debug_x86_64.exe', 'templates/version.txt'}
+          out_dir = r'$tplDir'
+          def rng(u, a, b):
+              req = urllib.request.Request(u, headers={'Range': f'bytes={a}-{b}', 'User-Agent': 'Mozilla/5.0'})
+              with urllib.request.urlopen(req, timeout=120) as r:
+                  return r.read()
+          head = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'Mozilla/5.0'})
+          with urllib.request.urlopen(head, timeout=30) as r:
+              final_url = r.geturl()
+              size = int(r.headers['Content-Length'])
+          tail = rng(final_url, size - min(65557, size), size - 1)
+          eocd = tail.rfind(b'PK\x05\x06')
+          cd_size, cd_off = struct.unpack_from('<II', tail, eocd + 12)
+          if cd_off == 0xFFFFFFFF or cd_size == 0xFFFFFFFF:
+              z64loc = tail.rfind(b'PK\x06\x07', 0, eocd)
+              z64off = struct.unpack_from('<Q', tail, z64loc + 8)[0]
+              z64 = rng(final_url, z64off, z64off + 55)
+              cd_size, cd_off = struct.unpack_from('<QQ', z64, 40)
+          cd = rng(final_url, cd_off, cd_off + cd_size - 1)
+          p = 0
+          while p < len(cd) and cd[p:p+4] == b'PK\x01\x02':
+              cm = struct.unpack_from('<H', cd, p + 10)[0]
+              cs, us = struct.unpack_from('<II', cd, p + 20)
+              nl, el, cl = struct.unpack_from('<HHH', cd, p + 28)
+              lo = struct.unpack_from('<I', cd, p + 42)[0]
+              name = cd[p+46:p+46+nl].decode('utf-8', errors='replace')
+              extra = cd[p+46+nl:p+46+nl+el]
+              p += 46 + nl + el + cl
+              if name not in targets:
+                  continue
+              if cs == 0xFFFFFFFF or us == 0xFFFFFFFF or lo == 0xFFFFFFFF:
+                  ep = 0
+                  while ep + 4 <= len(extra):
+                      hid, hsz = struct.unpack_from('<HH', extra, ep); ep += 4
+                      if hid == 0x0001:
+                          fp = ep
+                          if us == 0xFFFFFFFF: us = struct.unpack_from('<Q', extra, fp)[0]; fp += 8
+                          if cs == 0xFFFFFFFF: cs = struct.unpack_from('<Q', extra, fp)[0]; fp += 8
+                          if lo == 0xFFFFFFFF: lo = struct.unpack_from('<Q', extra, fp)[0]; fp += 8
+                          break
+                      ep += hsz
+              lh = rng(final_url, lo, lo + 29)
+              lnl, lel = struct.unpack_from('<HH', lh, 26)
+              raw = rng(final_url, lo + 30 + lnl + lel, lo + 30 + lnl + lel + cs - 1)
+              data = raw if cm == 0 else zlib.decompress(raw, -zlib.MAX_WBITS)
+              with open(os.path.join(out_dir, os.path.basename(name)), 'wb') as f:
+                  f.write(data)
+              print('Extracted', name, len(data))
+          "@
+
+      - name: Import project & export Windows release
+        shell: pwsh
+        run: |
+          $godot = Join-Path $env:RUNNER_TEMP "godot-bin\Godot_v4.7.2-stable_win64_console.exe"
+          $outDir = Join-Path $PWD "build\PHO_Lv0_Demo"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          & $godot --headless --path "$PWD\PHOrpg" --import --quit
+          & $godot --headless --path "$PWD\PHOrpg" --export-release "Windows Desktop" "$outDir\PHO.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Copy-Item "$PWD\LICENSE", "$PWD\THIRD_PARTY_LICENSES.txt" -Destination $outDir -Force
+          Compress-Archive -Path "$outDir\*" -DestinationPath "$PWD\build\PHO_Lv0_Demo_Win64.zip" -CompressionLevel Optimal -Force
+          Get-ChildItem "$outDir", "$PWD\build\PHO_Lv0_Demo_Win64.zip" | Select-Object Name, Length
+
+      - name: Create or update GitHub Release with asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "push") { "${{ github.ref_name }}" } else { "${{ inputs.tag_name }}" }
+          $zip = "$PWD\build\PHO_Lv0_Demo_Win64.zip"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --title "PHO 第 0 章《高树（数）》Demo $tag" --generate-notes
+          }
