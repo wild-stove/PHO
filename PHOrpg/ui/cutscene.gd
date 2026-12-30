@@ -59,12 +59,12 @@ var _intro_tex_symbols: Texture2D = null
 var _intro_tex_tree: Texture2D = null
 
 func _ensure_intro_textures() -> void:
-	if _intro_tex_desk == null and ResourceLoader.exists("res://art/intro/intro_desk.jpg"):
-		_intro_tex_desk = load("res://art/intro/intro_desk.jpg") as Texture2D
-	if _intro_tex_symbols == null and ResourceLoader.exists("res://art/intro/intro_symbols.jpg"):
-		_intro_tex_symbols = load("res://art/intro/intro_symbols.jpg") as Texture2D
-	if _intro_tex_tree == null and ResourceLoader.exists("res://art/intro/intro_tree.jpg"):
-		_intro_tex_tree = load("res://art/intro/intro_tree.jpg") as Texture2D
+	if _intro_tex_desk == null and ResourceLoader.exists("res://art/intro/intro_desk.png"):
+		_intro_tex_desk = load("res://art/intro/intro_desk.png") as Texture2D
+	if _intro_tex_symbols == null and ResourceLoader.exists("res://art/intro/intro_symbols.png"):
+		_intro_tex_symbols = load("res://art/intro/intro_symbols.png") as Texture2D
+	if _intro_tex_tree == null and ResourceLoader.exists("res://art/intro/intro_tree.png"):
+		_intro_tex_tree = load("res://art/intro/intro_tree.png") as Texture2D
 
 func _ready() -> void:
 	layer = LAYER_INDEX
