@@ -9,5 +9,6 @@ display_name = "微分碎片"
 kind = 1
 effect = 8
 amount = 0.5
-duration = 8.0
-description = "一段时间内移动速度提升。微分是“微小变化”——让每一小步都更快。"
+duration = 18.0
+description = "一段时间内移动更快。
+让每一小步，都快一点。"

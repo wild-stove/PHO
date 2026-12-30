@@ -77,15 +77,18 @@ func on_row(index: int) -> void:
 	var price := int(entry["price"])
 	var nm := ItemLibrary.display_name_of(id)
 	if not Progress.spend_coupons(price):
-		status_msg = "机构卷不够，多去理解几个对手再来。"
+		status_msg = "卷不够啊。……要不考虑一下分期？"
 		relayout()
 		queue_redraw()
 		return
 	Progress.inventory.add(id, 1)
-	status_msg = "购入 %s ×1（当前持有 %d）" % [nm, Progress.inventory.count_of(id)]
+	status_msg = "购入 %s ×1。明智的选择。" % nm
 	relayout()
 	queue_redraw()
 
 func on_cancel() -> void:
 	visible = false
+	var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+	if bar != null and bar.has_method("show_toast"):
+		bar.call("show_toast", "常来。下次带同学一起，返你两张卷。", Color("#ffcb57"), 2.4)
 	closed.emit()

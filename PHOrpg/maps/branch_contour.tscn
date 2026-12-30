@@ -69,14 +69,14 @@ size = Vector2(60, 954)
 position = Vector2(490, 594)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：回路岔路灯]"
-lines = PackedStringArray("[占位：存档点旁的暖色路灯。]")
+speaker = "路灯"
+lines = PackedStringArray("存档点旁的暖色路灯。", "灯柱绕着一个看不见的点，弯成了一个圈。")
 icon_id = "lantern"
 
 [node name="PropBenchBranchContour" type="Node2D" parent="."]
 position = Vector2(660, 594)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：回路长椅]"
-lines = PackedStringArray("[占位：战前可以短暂休息的长椅。]")
+speaker = "回路长椅"
+lines = PackedStringArray("一张弧形的长椅。", "坐在哪一头，都能看见另一头。")
 icon_id = "bench"

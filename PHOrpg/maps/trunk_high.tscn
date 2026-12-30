@@ -101,22 +101,22 @@ grid_rows = 160
 position = Vector2(420, 2034)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：高段路灯]"
-lines = PackedStringArray("[占位：高处的风更大了，路灯微微摇晃。]")
+speaker = "路灯"
+lines = PackedStringArray("高处风大，路灯一直在晃。", "可它没有灭过。")
 icon_id = "lantern"
 
 [node name="PropChalkboardTrunkHigh" type="Node2D" parent="."]
 position = Vector2(300, 936)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：岔口小黑板]"
-lines = PackedStringArray("[占位：画着复平面回路草图的小黑板。]")
+speaker = "岔口小黑板"
+lines = PackedStringArray("黑板上画着一个闭合的圈，圈里点了几个点。", "旁边写着：「绕一圈就知道了。」箭头指向侧枝。")
 icon_id = "chalkboard"
 
 [node name="PropPapersTrunkHigh" type="Node2D" parent="."]
 position = Vector2(200, 720)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：高段草稿纸]"
-lines = PackedStringArray("[占位：几张几乎被风吹走的演算纸。]")
+speaker = "草稿纸"
+lines = PackedStringArray("「第十九天。i 转得我头晕。」", "「但我好像看懂 e^{iπ} 了。五个最重要的数，在同一行里。」")
 icon_id = "papers"

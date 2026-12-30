@@ -149,38 +149,38 @@ position = Vector2(246, 394)
 position = Vector2(240, 2394)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：中层草稿纸]"
-lines = PackedStringArray("[占位：中层入口散落的练习册页面。]")
+speaker = "草稿纸"
+lines = PackedStringArray("「第十二天。∫ 和 ∂ 好像是一对。」", "「一个拆开，一个拼回去。拼回去的时候，总差一个 C。」")
 icon_id = "papers"
 
 [node name="PropFlyerMid" type="Node2D" parent="."]
 position = Vector2(468, 1512)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：辅导班广告]"
-lines = PackedStringArray("[占位：上面标着“前方高台·圆辅导旗舰店”。]")
+speaker = "辅导班广告"
+lines = PackedStringArray("「前方高台 · 圆辅导旗舰店」", "「保过班 · 冲刺班 · 押题班 · 押押题班」")
 icon_id = "flyer"
 
 [node name="PropLanternMid" type="Node2D" parent="."]
 position = Vector2(720, 1296)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：中层路灯]"
-lines = PackedStringArray("[占位：存档点旁的路灯，灯罩上贴着公式便签。]")
+speaker = "路灯"
+lines = PackedStringArray("存档点旁的路灯，灯罩上贴满了便签。", "其中一张写着：「休息，也是累积的一部分。」")
 icon_id = "lantern"
 
 [node name="PropBenchMid" type="Node2D" parent="."]
 position = Vector2(168, 414)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：店外长椅]"
-lines = PackedStringArray("[占位：圆辅导店门口的等候长椅。]")
+speaker = "店外长椅"
+lines = PackedStringArray("圆辅导门口的等候长椅。", "坐垫磨得很旧。很多人在这儿犹豫过要不要进去。")
 icon_id = "bench"
 
 [node name="PropCritterMid" type="Node2D" parent="."]
 position = Vector2(220, 414)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：圆周率 π]"
-lines = PackedStringArray("[占位：一只 π 蹲在长椅旁边，不停默念着后面的小数位。]")
+speaker = "π"
+lines = PackedStringArray("3.14159265358979……", "……3238462643……", "别打断我。一打断就得从头背。")
 icon_id = "critter_pi"

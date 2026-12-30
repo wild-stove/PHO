@@ -65,14 +65,14 @@ grid_rows = 80
 position = Vector2(630, 432)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：矩阵岔路灯]"
-lines = PackedStringArray("[占位：存档点旁的暖光路灯。]")
+speaker = "路灯"
+lines = PackedStringArray("存档点旁的路灯。", "灯光被排成了整齐的格子。")
 icon_id = "lantern"
 
 [node name="PropPapersBranchMatrix" type="Node2D" parent="."]
 position = Vector2(340, 594)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：矩阵草稿]"
-lines = PackedStringArray("[占位：满是方括号与数字的演草纸。]")
+speaker = "草稿纸"
+lines = PackedStringArray("满是方括号和数字的演草纸。", "「先求特征值。」这一行写了三遍。")
 icon_id = "papers"

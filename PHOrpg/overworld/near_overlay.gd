@@ -157,7 +157,7 @@ func color_for(op: Dictionary) -> Color:
 	var st: Dictionary = styles.get(String(op.get("style", "")), {})
 	return kind_color(String(st.get("kind", "other")))
 
-## 改 lines 并返回需要**重画上色**的格子
+## 改 lines 并返回需要**重画上色**的格子（同坐标仅保留最上层字符，绝不重叠双渲染）
 func apply(lines: Array) -> Array:
 	var colored: Array = []
 	if is_empty() or lines.is_empty():
@@ -165,6 +165,7 @@ func apply(lines: Array) -> Array:
 	var rows: Array = []
 	for l in lines:
 		rows.append(chars_of(String(l)))
+	var top_map: Dictionary = {} # Vector2i(x, y) -> [x, y, ch, Color]
 	for op in ops:
 		var id := String(op.get("style", ""))
 		var sz := style_size(id)
@@ -188,7 +189,11 @@ func apply(lines: Array) -> Array:
 				var src := String(scells[posmod(y - ry, sz.y)])
 				var ch := src.substr(sx, 1) if sx < src.length() else " "
 				row[x] = ch
-				colored.append([x, y, ch, op_color])
+				var key := Vector2i(x, y)
+				if ch == " ":
+					top_map.erase(key)
+				else:
+					top_map[key] = [x, y, ch, op_color]
 	for c in cells:
 		if not (c is Array) or c.size() < 3:
 			continue
@@ -199,11 +204,18 @@ func apply(lines: Array) -> Array:
 		var row: Array = rows[y]
 		if x < 0 or x >= row.size():
 			continue
-		row[x] = String(c[2])
-		colored.append([x, y, String(c[2]), parse_color(String(c[3]) if c.size() > 3 else String(load_colors().get("other", DEFAULT_COLOR)))])
+		var ch := String(c[2])
+		row[x] = ch
+		var key := Vector2i(x, y)
+		if ch == " ":
+			top_map.erase(key)
+		else:
+			top_map[key] = [x, y, ch, parse_color(String(c[3]) if c.size() > 3 else String(load_colors().get("other", DEFAULT_COLOR)))]
 	var out: Array = []
 	for row in rows:
 		out.append("".join(row))
 	for i in range(lines.size()):
 		lines[i] = out[i]
+	for v in top_map.values():
+		colored.append(v)
 	return colored

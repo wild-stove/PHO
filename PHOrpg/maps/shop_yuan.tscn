@@ -86,19 +86,19 @@ position = Vector2(640, 520)
 position = Vector2(328, 412)
 script = ExtResource("7_insp")
 size = Vector2(72, 92)
-speaker = "教辅堆"
-lines = Array[String](["[占位：五年高数三年模拟调查文案]"])
+speaker = "书架"
+lines = PackedStringArray("一摞《五年高考三年模拟》。", "再往下是《五年竞赛三年模拟》。", "压在最底下的，是一本还没拆封的《高等数学（上册）》。")
 
 [node name="InspectPoster" type="Node2D" parent="."]
 position = Vector2(298, 206)
 script = ExtResource("7_insp")
 size = Vector2(140, 60)
-speaker = "喜报"
-lines = Array[String](["[占位：喜报海报调查文案]"])
+speaker = "海报"
+lines = PackedStringArray("「金牌讲师　三天带你吃透微积分」", "下面一行小字：「效果因人而异，最终解释权归本机构所有。」")
 
 [node name="InspectPlant" type="Node2D" parent="."]
 position = Vector2(952, 412)
 script = ExtResource("7_insp")
 size = Vector2(72, 92)
-speaker = "盆栽"
-lines = Array[String](["[占位：机构盆栽调查文案]"])
+speaker = "绿萝"
+lines = PackedStringArray("一盆绿萝。叶子上贴着便利贴：「每天浇水 ∫ dt」。", "它长得很好。比来补课的人精神多了。")

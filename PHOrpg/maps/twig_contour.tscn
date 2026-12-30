@@ -61,14 +61,14 @@ grid_rows = 80
 position = Vector2(420, 504)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：回路枝路灯]"
-lines = PackedStringArray("[占位：微微发亮的枝道灯柱。]")
+speaker = "路灯"
+lines = PackedStringArray("一根微微发亮的灯柱。", "底座是一个圆环。")
 icon_id = "lantern"
 
 [node name="PropFlyerTwigContour" type="Node2D" parent="."]
 position = Vector2(1000, 306)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：高枝传单]"
-lines = PackedStringArray("[占位：不知怎么吹到这么高处的圆辅导传单。]")
+speaker = "传单"
+lines = PackedStringArray("一张不知怎么吹上来的圆辅导传单。", "「复变函数 · 留数定理速成　绕一圈，答案就出来了！」")
 icon_id = "flyer"

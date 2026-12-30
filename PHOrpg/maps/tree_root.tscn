@@ -56,17 +56,16 @@ position = Vector2(396, 706)
 script = ExtResource("9_insp")
 size = Vector2(84, 96)
 speaker = "路牌"
-lines = Array[String](["[占位：根区路牌文案]"])
+lines = PackedStringArray("路牌上只有一个箭头，指向上方。", "下面有人用粉笔补了一行：「往上就对了。」")
 
 [node name="ConstCNpc" type="Node2D" parent="."]
 position = Vector2(540, 738)
 script = ExtResource("9_insp")
 size = Vector2(76, 84)
 speaker = "+C"
-lines = Array[String](["[占位：根区非战斗路人 +C 台词]"])
 prompt = "[E] 对话"
-art_lines = Array[String]([" +C ", "(·_·)"])
-art_color = Color(0.37, 0.95, 0.9, 1)
+icon_id = "critter_c"
+lines = PackedStringArray("你好。……你看得见我？", "我本来跟着一个函数。它被求了一次导，我就掉下来了。", "∂ 看不见我们。所以树根这儿，到处都是我们这样的常数。")
 
 [node name="IntFaceBattle" type="Node2D" parent="." unique_id=850574062]
 position = Vector2(1513.5, 290)
@@ -95,38 +94,38 @@ size = Vector2(96, 342)
 position = Vector2(210, 738)
 script = ExtResource("9_insp")
 size = Vector2(72, 76)
-title = "[占位：树根路灯]"
-lines = PackedStringArray("[占位：树根入口处亮着一盏公式路灯，灯光偏暖。]")
+speaker = "路灯"
+lines = PackedStringArray("一盏路灯。灯罩是一个倒扣的 ∫。", "灯亮着。不知道是谁点的。")
 icon_id = "lantern"
 
 [node name="PropPapersRoot" type="Node2D" parent="."]
 position = Vector2(960, 738)
 script = ExtResource("9_insp")
 size = Vector2(72, 76)
-title = "[占位：散落草稿纸]"
-lines = PackedStringArray("[占位：几张被风吹散的演草纸，上面写满了未完成的推导。]")
+speaker = "草稿纸"
+lines = PackedStringArray("几张草稿纸，被风吹到了树根。", "最上面一张写着：「第一天。完全看不懂。」")
 icon_id = "papers"
 
 [node name="PropLanternUpperRoot" type="Node2D" parent="."]
 position = Vector2(1192, 540)
 script = ExtResource("9_insp")
 size = Vector2(72, 76)
-title = "[占位：高台路灯]"
-lines = PackedStringArray("[占位：存档点旁的路灯，照亮前方通往树干的台阶。]")
+speaker = "路灯"
+lines = PackedStringArray("存档点旁的路灯，照着往上的台阶。", "灯柱上刻着一行小字：「到这里，就不算从零开始了。」")
 icon_id = "lantern"
 
 [node name="PropBenchRoot" type="Node2D" parent="."]
 position = Vector2(1860, 540)
 script = ExtResource("9_insp")
 size = Vector2(72, 76)
-title = "[占位：树根长椅]"
-lines = PackedStringArray("[占位：一张旧木长椅，椅面上刻着几道积分符号。]")
+speaker = "长椅"
+lines = PackedStringArray("一张木长椅。坐在这里，正好能看见整棵树的轮廓。", "椅背上刻着「∫ 到此一游」。后面被人补了个 dx。")
 icon_id = "bench"
 
 [node name="PropChalkboardRoot" type="Node2D" parent="."]
 position = Vector2(1960, 306)
 script = ExtResource("9_insp")
 size = Vector2(72, 76)
-title = "[占位：树根小黑板]"
-lines = PackedStringArray("[占位：斜靠在平台上的小黑板，粉笔字已经有些模糊。]")
+speaker = "小黑板"
+lines = PackedStringArray("一块斜靠着的小黑板。", "上面写着 ∫ₐᵇ f(x)dx = F(b) − F(a)，等号后面被擦掉了一半。")
 icon_id = "chalkboard"

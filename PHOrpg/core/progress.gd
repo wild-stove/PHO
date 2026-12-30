@@ -57,6 +57,12 @@ var player_max_hp: float = 20.0
 var player_hp: float = 20.0
 var player_lv: int = 1
 var player_exp: int = 0
+## 玩家起名（入档持久化，默认 "x"）
+var player_name: String = "x"
+## 跨档累加的死亡次数（Σ 累加 Meta 计数）
+var death_count: int = 0
+## 本次死亡的对手 id（不入档，用于死亡台词特判）
+var last_death_enemy_id: String = ""
 ## 货币「机构卷」（PHO/物品/0.md 第六节）：战斗掉落、理解额外 +1，在商店购买碎片
 var coupons: int = 0
 ## 各章节/区域的随机小怪暴算击杀计数（zone_key -> int），入档持久化
@@ -85,6 +91,8 @@ func reset_run() -> void:
 	player_hp = player_max_hp
 	player_lv = 1
 	player_exp = 0
+	player_name = "x"
+	last_death_enemy_id = ""
 	coupons = 0
 	zone_kills.clear()
 	effects.clear()
@@ -229,6 +237,8 @@ func to_dict() -> Dictionary:
 		"player_max_hp": player_max_hp,
 		"player_lv": player_lv,
 		"player_exp": player_exp,
+		"player_name": player_name,
+		"death_count": death_count,
 		"coupons": coupons,
 		"zone_kills": zone_kills.duplicate(true),
 	}
@@ -251,8 +261,42 @@ func apply_dict(d: Dictionary) -> void:
 	player_hp = float(d.get("player_hp", player_max_hp))
 	player_lv = maxi(int(d.get("player_lv", 1)), 1)
 	player_exp = maxi(int(d.get("player_exp", 0)), 0)
+	player_name = String(d.get("player_name", "x"))
+	if player_name.strip_edges() == "":
+		player_name = "x"
+	death_count = maxi(death_count, int(d.get("death_count", 0)))
 	coupons = int(d.get("coupons", 0))
 	zone_kills = (d.get("zone_kills", {}) as Dictionary).duplicate(true)
+
+func format_text(s: String) -> String:
+	var nm := player_name if player_name.strip_edges() != "" else "x"
+	return s.replace("{name}", nm)
+
+func record_death(enemy_id: String = "") -> int:
+	death_count += 1
+	last_death_enemy_id = enemy_id
+	_save_meta_deaths()
+	return death_count
+
+func _ready() -> void:
+	_load_meta_deaths()
+
+func _meta_path() -> String:
+	return "%s/meta.cfg" % SAVE_DIR
+
+func _load_meta_deaths() -> void:
+	var path := _meta_path()
+	if not FileAccess.file_exists(path):
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(path) == OK:
+		death_count = maxi(death_count, int(cfg.get_value("meta", "death_count", 0)))
+
+func _save_meta_deaths() -> void:
+	ensure_dir()
+	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "death_count", death_count)
+	cfg.save(_meta_path())
 
 # ------------------------------------------------ 玩家状态
 

@@ -86,22 +86,22 @@ grid_rows = 140
 position = Vector2(420, 1674)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：中段路灯]"
-lines = PackedStringArray("[占位：树干中段的一盏路灯，照出向上攀爬的路。]")
+speaker = "路灯"
+lines = PackedStringArray("灯柱上缠着一圈又一圈的胶带。", "胶带上写满了公式。远远看去，像一个螺旋。")
 icon_id = "lantern"
 
 [node name="PropFlyerTrunkMid" type="Node2D" parent="."]
 position = Vector2(220, 1242)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：中段传单]"
-lines = PackedStringArray("[占位：越靠近中层，圆辅导的传单越常见。]")
+speaker = "传单"
+lines = PackedStringArray("「圆辅导 · 中层树冠旗舰店，即将到达！」", "「凭本传单进店，赠送机构卷 0 张。」")
 icon_id = "flyer"
 
 [node name="PropPapersTrunkMid" type="Node2D" parent="."]
 position = Vector2(280, 792)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：中段草稿纸]"
-lines = PackedStringArray("[占位：风吹来的几页讲义残片。]")
+speaker = "讲义残片"
+lines = PackedStringArray("几页被风吹来的讲义。", "「第十天。我开始觉得，这些符号都有自己的脾气。」")
 icon_id = "papers"

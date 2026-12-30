@@ -5,7 +5,7 @@ extends Node
 ## 它不认识地图、不认识战斗规则，只认识「现在该显示哪个界面」和「Progress 里有什么」。
 ## 这样流程改动不会渗进战斗层或地图层。
 
-enum Phase { MENU, INTRO, PLAYING, DEATH, SAVE_SELECT }
+enum Phase { MENU, NAMING, INTRO, PLAYING, DEATH, SAVE_SELECT }
 
 ## 进游戏时要显示 / 隐藏的层
 const GAME_LAYERS := ["MapLayer", "EntityLayer", "DebugOverlay"]
@@ -13,6 +13,7 @@ const GAME_LAYERS := ["MapLayer", "EntityLayer", "DebugOverlay"]
 @export var main_menu: MainMenu
 @export var save_select: SaveSelect
 @export var settings_window: SettingsWindow
+@export var naming_screen: NamingScreen
 @export var cutscene: Cutscene
 @export var battle_layer: BattleLayer
 @export var confirm_dialog: ConfirmDialog
@@ -56,6 +57,8 @@ func _resolve() -> void:
 		save_select = host.get_node_or_null("UILayer/SaveSelect") as SaveSelect
 	if settings_window == null:
 		settings_window = host.get_node_or_null("UILayer/SettingsWindow") as SettingsWindow
+	if naming_screen == null:
+		naming_screen = host.get_node_or_null("NamingScreen") as NamingScreen
 	if cutscene == null:
 		cutscene = host.get_node_or_null("Cutscene") as Cutscene
 	if battle_layer == null:
@@ -84,8 +87,13 @@ func _connect_all() -> void:
 		save_select.cancelled.connect(show_main_menu)
 	if settings_window != null:
 		settings_window.closed.connect(show_main_menu)
+	if naming_screen != null:
+		naming_screen.name_confirmed.connect(_on_name_confirmed)
+		naming_screen.cancelled.connect(show_main_menu)
 	if cutscene != null:
 		cutscene.finished.connect(_on_cutscene_finished)
+		cutscene.death_continue_requested.connect(_on_death_continue)
+		cutscene.death_menu_requested.connect(show_main_menu)
 	if battle_layer != null:
 		battle_layer.battle_finished.connect(_on_battle_finished)
 	if confirm_dialog != null:
@@ -269,7 +277,25 @@ func _on_new_game() -> void:
 	Progress.reset_run()
 	# 开局自带 1 个级数碎片，保证到达中层商店「圆辅导」之前有基础续航容错
 	Progress.inventory.add("frag_series", 1)
+	if naming_screen != null:
+		phase = Phase.NAMING
+		if main_menu != null:
+			main_menu.visible = false
+		set_game_visible(false)
+		naming_screen.open()
+	else:
+		_play_intro()
+
+func _on_name_confirmed(chosen_name: String) -> void:
+	Progress.player_name = chosen_name
 	_play_intro()
+
+func _on_death_continue() -> void:
+	var slot := newest_slot()
+	if slot >= 0 and Progress.load_game(slot):
+		start_game()
+	else:
+		show_save_select()
 
 func _on_continue() -> void:
 	var slot := newest_slot()
@@ -312,14 +338,14 @@ func _play_intro() -> void:
 	if cutscene == null:
 		start_game()
 		return
-	cutscene.play(CutsceneLibrary.intro_frames(), CutsceneLibrary.SECONDS_PER_FRAME)
+	cutscene.play_lv0_intro(Progress.player_name)
 
 func play_death() -> void:
 	phase = Phase.DEATH
 	if cutscene == null:
 		show_save_select()
 		return
-	cutscene.play(CutsceneLibrary.death_frames(), CutsceneLibrary.SECONDS_PER_FRAME)
+	cutscene.play_death_screen(Progress.player_name, Progress.death_count, Progress.last_death_enemy_id)
 
 func _on_cutscene_finished() -> void:
 	match phase:
@@ -350,5 +376,11 @@ func start_game() -> void:
 func _on_battle_finished(reason: int) -> void:
 	if reason != BattleSession.Reason.PLAYER_DEFEATED:
 		return
+	var enemy_id := ""
+	if battle_layer != null and battle_layer.session != null:
+		var bdef: NPCDefinition = battle_layer.session.definition()
+		if bdef != null:
+			enemy_id = bdef.id
+	Progress.record_death(enemy_id)
 	set_game_visible(false)
 	play_death()

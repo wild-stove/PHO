@@ -12,4 +12,5 @@ effect = 6
 amount = 0.0
 duration = 0.0
 radius = 160.0
-description = "击败敌人时清除该敌人周围一定范围内的弹幕。留数定理——闭合路径走完，内部结算。"
+description = "击败敌人时，清掉它周围的弹幕。
+走完一圈，里面的事就结清了。"

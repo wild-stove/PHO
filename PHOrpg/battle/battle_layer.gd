@@ -216,7 +216,8 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	session = BattleSession.new(valid_defs if valid_defs.size() > 1 else primary_def, spots)
 	session.managed_fragments = use_managed
 	# 完成文案结构前，所有战斗统一显示「还要 N 次寻思」台词与「第 n 次寻思正确/错误选项」
-	session.structured_ponder_ui = true
+	session.structured_ponder_ui = false
+	session.use_dialogue_bank = true
 	# 玩家血量的真源在 Progress —— 于是血量全局化、入档、跨战斗延续
 	session.player_state = Progress
 	Progress.effects.in_battle = true
@@ -791,23 +792,52 @@ func _tick_afterimages(delta: float) -> void:
 	var life := maxf(_equipped_duration(ItemDefinition.Effect.I_AFTERIMAGE), 0.05)
 	var radius := _equipped_radius(ItemDefinition.Effect.I_AFTERIMAGE)
 	# 只有**真的在动**才留影（站着不动留一串残影很怪）
-	var moved := avatar.global_position.distance_to(_last_avatar_pos) > 1.0
+	var moved := avatar.global_position.distance_to(_last_avatar_pos) > 1.5
 	_last_avatar_pos = avatar.global_position
 	_afterimage_timer -= delta
 	if moved and _afterimage_timer <= 0.0:
-		_afterimage_timer = maxf(interval, 0.05)
-		_afterimages.append({"pos": avatar.global_position, "life": life, "max_life": life})
+		_afterimage_timer = maxf(interval, 0.25)
+		# arm = 0.18s 延迟生效（只保护身后留影，不在玩家贴脸处无敌消弹）；每个残影最多吸收 2 颗弹幕后消散
+		_afterimages.append({
+			"pos": avatar.global_position,
+			"life": life,
+			"max_life": life,
+			"arm": 0.18,
+			"absorbs": 2,
+		})
 	for i in range(_afterimages.size() - 1, -1, -1):
 		var a: Dictionary = _afterimages[i]
 		a["life"] = float(a["life"]) - delta
+		a["arm"] = maxf(float(a.get("arm", 0.0)) - delta, 0.0)
 		if float(a["life"]) <= 0.0:
 			_afterimages.remove_at(i)
 			continue
-		if radius > 0.0:
-			_clear_bullets_near(a["pos"], radius)
-	while _afterimages.size() > 12:
+		if radius > 0.0 and float(a["arm"]) <= 0.0:
+			var left := int(a.get("absorbs", 1))
+			var cleared := _clear_bullets_near_limited(a["pos"], radius, left)
+			if cleared > 0:
+				left -= cleared
+				a["absorbs"] = left
+				if left <= 0:
+					_afterimages.remove_at(i)
+	while _afterimages.size() > 2:
 		_afterimages.pop_front()
 	_push_afterimages()
+
+func _clear_bullets_near_limited(center: Vector2, radius: float, max_n: int) -> int:
+	if radius <= 0.0 or max_n <= 0:
+		return 0
+	var n := 0
+	for f in _fields:
+		if not is_instance_valid(f):
+			continue
+		for p in f.particles():
+			if p.is_bullet and p.alive and p.is_born() and center.distance_to(p.pos) <= radius:
+				p.alive = false
+				n += 1
+				if n >= max_n:
+					return n
+	return n
 
 func _push_afterimages() -> void:
 	if afterimage_view != null:

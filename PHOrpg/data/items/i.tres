@@ -9,7 +9,8 @@ display_name = "i"
 kind = 0
 capacity_cost = 1
 effect = 2
-amount = 0.25
-duration = 1.2
-radius = 60.0
-description = "移动时身后留下短暂残影，残影可吸走 / 迷惑经过的弹幕。复平面的旋转——多了一个维度，多了一个自己。"
+amount = 0.55
+duration = 0.9
+radius = 26.0
+description = "移动时留下残影，残影会引走经过的弹幕。
+多了一个维度，也多了一个你。"

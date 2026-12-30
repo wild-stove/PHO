@@ -61,14 +61,14 @@ grid_rows = 80
 position = Vector2(960, 612)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：长廊路灯]"
-lines = PackedStringArray("[占位：照亮细长枝道的一盏路灯。]")
+speaker = "长廊路灯"
+lines = PackedStringArray("一条很长的枝道。", "路灯之间的距离，一段比一段近。")
 icon_id = "lantern"
 
 [node name="PropCritterTwigEps" type="Node2D" parent="."]
 position = Vector2(520, 612)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：路过的 o(x)]"
-lines = PackedStringArray("[占位：一只 o(x) 正慢慢穿过长廊。]")
+speaker = "o(x)"
+lines = PackedStringArray("啊，你又看见我了。", "这条路很长。不过对我来说，走到哪儿都一样小。")
 icon_id = "critter_ox"

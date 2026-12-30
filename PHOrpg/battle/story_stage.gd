@@ -171,9 +171,24 @@ func _enter_beat(b: int) -> void:
 			match b:
 				0:
 					_spawn_actor("sigma", "sigma", c + Vector2(0.0, -56.0), 1.30)
-					_set_cmd("Σ", "我在终点等你。")
-					_set_pickup(c + Vector2(0.0, 62.0), "Σ", NpcVisual.COL_GOLD)
+					_set_cmd("Σ", Progress.format_text("……{name}。你醒了。"))
+					_set_pickup(c + Vector2(-110.0, 68.0), "▸", NpcVisual.COL_GOLD)
 				1:
+					_set_cmd("Σ", "这棵树上的每一个符号，都会告诉你它是做什么的。")
+					_set_pickup(c + Vector2(110.0, 68.0), "▸", NpcVisual.COL_GOLD)
+				2:
+					_set_cmd("Σ", "上面有一个 ∫。它和我一样，做的是累积。")
+					_set_pickup(c + Vector2(-110.0, 68.0), "∫", NpcVisual.COL_CYAN)
+				3:
+					_set_cmd("Σ", "它一点一点地加。我一项一项地加。")
+					_set_pickup(c + Vector2(110.0, 68.0), "Σ", NpcVisual.COL_GOLD)
+				4:
+					_set_cmd("Σ", "到最后，谁更接近真实——我不保证。")
+					_set_pickup(c + Vector2(0.0, 74.0), "▸", NpcVisual.COL_GOLD)
+				5:
+					_set_cmd("Σ", "我在终点等你。")
+					_set_pickup(c + Vector2(0.0, 56.0), "Σ", NpcVisual.COL_GOLD)
+				6:
 					if _actors.has("sigma"):
 						(_actors["sigma"] as CanvasItem).visible = false
 					_burst(c + Vector2(0.0, -56.0), ["Σ", "n", "∞", "+", "a"], 56, NpcVisual.COL_GOLD, 64.0, 175.0)
@@ -191,27 +206,40 @@ func _enter_beat(b: int) -> void:
 					_set_cmd("∫", "累积。")
 					_set_pickup(c + Vector2(-210.0, 88.0), "∫", NpcVisual.COL_CYAN)
 				1:
+					_set_cmd("∫", "我把很多很小的东西，加成一个整体。")
+					_set_pickup(c + Vector2(-120.0, 88.0), "▸", NpcVisual.COL_CYAN)
+				2:
 					if _actors.has("part"):
 						(_actors["part"] as NpcVisual).trigger_ponder()
 					_set_cmd("∂", "变化。")
 					_set_pickup(c + Vector2(210.0, 88.0), "∂", NpcVisual.COL_ROSE)
-				2:
+				3:
+					_set_cmd("∂", "我把一个整体，拆成很多很小的变化。")
+					_set_pickup(c + Vector2(120.0, 88.0), "▸", NpcVisual.COL_ROSE)
+				4:
 					if _actors.has("int"):
 						(_actors["int"] as NpcVisual).trigger_ponder()
+					_set_cmd("∫", "它拆开的，我能拼回去。")
+					_set_pickup(c + Vector2(-60.0, 68.0), "↔", NpcVisual.COL_GOLD)
+				5:
 					if _actors.has("part"):
 						(_actors["part"] as NpcVisual).trigger_ponder()
-					_set_cmd_multi([
-						{"index": 0, "name": "∫", "text": "累积。", "ready": true, "active": true},
-						{"index": 1, "name": "∂", "text": "变化。", "ready": true, "active": true},
-					])
-					_set_pickup(c + Vector2(0.0, 56.0), "↔", NpcVisual.COL_GOLD)
-				3:
+					_set_cmd("∂", "它拼起来的，我能拆开。")
+					_set_pickup(c + Vector2(60.0, 68.0), "↔", NpcVisual.COL_GOLD)
+				6:
+					_set_cmd("∫", "……只是每次拼回去，都差一个常数。")
+					_set_pickup(c + Vector2(-90.0, 72.0), "C", NpcVisual.COL_CYAN)
+				7:
+					_set_cmd("∂", "常数，我看不见。")
+					_set_pickup(c + Vector2(90.0, 72.0), "▸", NpcVisual.COL_ROSE)
+				8:
 					for k in ["int", "part"]:
 						if _actors.has(k):
 							(_actors[k] as CanvasItem).visible = false
 					_burst(c + Vector2(-210.0, -30.0), ["∫", "f", "d", "x", "F"], 34, NpcVisual.COL_CYAN, 50.0, 150.0)
 					_burst(c + Vector2(210.0, -30.0), ["∂", "x", "y", "f", "/"], 34, NpcVisual.COL_ROSE, 50.0, 150.0)
-					_clear_pickup(1.25)
+					_set_cmd("旁白", "* 两个符号一起散开，飘向更高的地方。")
+					_clear_pickup(1.55)
 				_:
 					_finish_now()
 
@@ -220,56 +248,95 @@ func _enter_beat(b: int) -> void:
 				0:
 					var fpos := c + Vector2(0.0, -48.0)
 					_spawn_actor("fruit", "fruit", fpos, 1.25)
-					_set_cmd("果实", "树冠顶端的符号果实微微脉动。")
+					_set_cmd("旁白", "* 树冠顶端，结着一颗果实。")
+					_set_pickup(c + Vector2(0.0, 74.0), "▸", NpcVisual.COL_GOLD)
+				1:
+					var fpos := c + Vector2(0.0, -48.0)
+					_set_cmd("旁白", "* 形状像一颗苹果。表面刻着 F(b) − F(a)。")
 					# 玩家直接操控奇点去吃掉果实本身！
 					_set_pickup(fpos, "✦", NpcVisual.COL_GOLD)
-				1:
+				2:
 					if _actors.has("fruit"):
 						(_actors["fruit"] as CanvasItem).visible = false
 					_burst(c + Vector2(0.0, -48.0), ["✦", "∫", "∂", "∮", "d", "x"], 48, NpcVisual.COL_GOLD, 42.0, 185.0)
 					_spawn_actor("int", "int_face", c + Vector2(-300.0, 110.0), 1.05)
 					_spawn_actor("part", "partial", c + Vector2(300.0, 110.0), 1.05)
-					_set_cmd("∫∂", "……")
-					_clear_pickup(1.30)
-				2:
+					_set_cmd("∫", "那是我们一起结出来的。")
+					_clear_pickup(1.35)
+				3:
 					for k in ["int", "part"]:
 						if _actors.has(k):
 							(_actors[k] as CanvasItem).visible = false
 					var vf := _spawn_actor("fusion", "fusion", c + Vector2(0.0, -48.0), 1.15)
 					vf.trigger_ponder()
 					_burst(c + Vector2(0.0, -48.0), ["∫", "∂", "d", "x", "ω"], 32, NpcVisual.COL_CYAN, 36.0, 130.0)
-					_set_cmd("∫∂融合体", "你摘下了它。")
+					_set_cmd("∂", "从变化，到累积。从 a，到 b。")
 					_set_pickup(c + Vector2(-130.0, 86.0), "▸", NpcVisual.COL_GOLD)
-				3:
+				4:
+					_set_cmd("∫∂融合体", "你摘下了它。")
+					_set_pickup(c + Vector2(0.0, 86.0), "▸", NpcVisual.COL_GOLD)
+				5:
 					_set_cmd("∫∂融合体", "现在，你面对完整的我们。")
 					_set_pickup(c + Vector2(130.0, 86.0), "#", NpcVisual.COL_GOLD)
 				_:
 					_finish_now()
 
 		"lv0_fusion_outro":
+			var understood_win := Progress.resolution_of("fusion") == Progress.Resolution.UNDERSTOOD
 			match b:
 				0:
 					var vf := _spawn_actor("fusion", "fusion", c + Vector2(0.0, -48.0), 1.15)
 					vf.trigger_ponder()
-					_set_cmd("∫∂融合体", "你懂了。")
-					_set_pickup(c + Vector2(0.0, 74.0), "✦", NpcVisual.COL_GOLD)
+					_set_cmd("∫∂融合体", "你懂了。" if understood_win else "……你算出来了。")
+					_set_pickup(c + Vector2(-110.0, 74.0), "▸", NpcVisual.COL_GOLD)
 				1:
+					_set_cmd("∫", "不是会算。是懂了。" if understood_win else "答案是对的。")
+					_set_pickup(c + Vector2(110.0, 74.0), "▸", NpcVisual.COL_CYAN)
+				2:
+					_set_cmd("∂", "这棵树，就是我们的定义域。你随时可以回来。" if understood_win else "可你没有问过我们为什么。")
+					_set_pickup(c + Vector2(-110.0, 74.0), "▸", NpcVisual.COL_ROSE)
+				3:
+					_set_cmd("∫∂融合体", "顶上有一条路。去吧。" if understood_win else "没关系。大多数人都不问。")
+					_set_pickup(c + Vector2(0.0, 74.0), "✦", NpcVisual.COL_GOLD)
+				4:
 					if _actors.has("fusion"):
 						(_actors["fusion"] as CanvasItem).visible = false
 					_burst(c + Vector2(0.0, -48.0), ["∫", "∂", "f", "ω", "e", "d", "x", "∞"], 76, NpcVisual.COL_GOLD, 72.0, 210.0)
 					_burst(c + Vector2(0.0, -48.0), ["∫", "∂", "i", "π"], 40, NpcVisual.COL_CYAN, 64.0, 180.0)
-					_clear_pickup(1.55)
+					_set_cmd("旁白",
+						"* 融合体分成 ∫ 和 ∂，慢慢沉进树里。树冠顶端，有什么亮了起来。" if understood_win else
+						"* 融合体碎成很多个 dx，落进树叶里。树冠顶端，有什么亮了起来。")
+					_clear_pickup(1.85)
 				_:
 					_finish_now()
 
 		"lv0_chapter_clear":
 			match b:
 				0:
-					_set_cmd("观测终端", "整棵高树已化作散落的符号，前方延伸出一条新的路。")
-					_set_pickup(c + Vector2(0.0, 42.0), "▸", NpcVisual.COL_CYAN)
+					_set_cmd("旁白", "* 你站在高树的最高处。")
+					_set_pickup(c + Vector2(-90.0, 56.0), "▸", NpcVisual.COL_CYAN)
 				1:
-					_set_cmd("观测终端", "[第 0 章「高树」完]  沿路抵达 ✦ 返回主界面。")
-					_set_pickup(Vector2(c.x, ARENA.position.y + 110.0), "✦", NpcVisual.COL_GOLD)
+					_set_cmd("旁白", "* 往下看，是你爬过的每一层。")
+					_set_pickup(c + Vector2(90.0, 56.0), "▸", NpcVisual.COL_CYAN)
+				2:
+					var u_n := Progress.resolution_events_of(Progress.Resolution.UNDERSTOOD).size()
+					var d_n := Progress.resolution_events_of(Progress.Resolution.DEFEATED).size()
+					var route_line := "* 有些符号，你问过它们为什么。有些，你只要了答案。"
+					if u_n > d_n + 1:
+						route_line = "* 你记住了每一个符号的名字。"
+					elif d_n > u_n + 1:
+						route_line = "* 你记住了每一个符号的答案。"
+					_set_cmd("旁白", route_line)
+					_set_pickup(c + Vector2(0.0, 56.0), "▸", NpcVisual.COL_GOLD)
+				3:
+					_set_cmd("旁白", "* 很远的地方，有什么在一项一项地累加。")
+					_set_pickup(c + Vector2(0.0, 36.0), "Σ", NpcVisual.COL_GOLD)
+				4:
+					_set_cmd("观测终端", "[ 第 0 章　高树　完 ]")
+					_set_pickup(Vector2(c.x, ARENA.position.y + 130.0), "▸", NpcVisual.COL_GOLD)
+				5:
+					_set_cmd("观测终端", "前方：一个总想保持原状的地方。")
+					_set_pickup(Vector2(c.x, ARENA.position.y + 100.0), "✦", NpcVisual.COL_GOLD)
 				_:
 					_finish_now()
 
@@ -278,8 +345,8 @@ func _enter_beat(b: int) -> void:
 
 func _step_beat_anim(_delta: float) -> void:
 	var c := ARENA.get_center()
-	if story_id == "lv0_fruit_fusion" and _beat == 1:
-		var t := clampf(_beat_t / 1.15, 0.0, 1.0)
+	if story_id == "lv0_fruit_fusion" and _beat == 2:
+		var t := clampf(_beat_t / 1.25, 0.0, 1.0)
 		var ease_t := t * t * (3.0 - 2.0 * t)
 		if _actors.has("int"):
 			(_actors["int"] as Node2D).position = (c + Vector2(-300.0, 110.0)).lerp(c + Vector2(-36.0, -48.0), ease_t)
@@ -294,19 +361,19 @@ func _draw() -> void:
 
 	# 中层教学：绘制「累积 / 变化 / 互逆」符号演出线
 	if story_id == "lv0_mid_teach":
-		if _beat == 0:
+		if _beat <= 1:
 			for k in range(6):
 				var p := fmod(_beat_t * 0.7 + float(k) * 0.167, 1.0)
 				var ang := float(k) * TAU / 6.0 + _beat_t * 0.4
 				var pos := (c + Vector2(-210.0, -30.0)) + Vector2(cos(ang), sin(ang)) * (130.0 * (1.0 - p))
 				draw_string(f, pos, "dx", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.37, 0.95, 0.90, p * 0.85))
-		elif _beat == 1:
+		elif _beat == 2 or _beat == 3:
 			for k in range(6):
 				var p := fmod(_beat_t * 0.8 + float(k) * 0.167, 1.0)
 				var ang := float(k) * TAU / 6.0 - _beat_t * 0.5
 				var pos := (c + Vector2(210.0, -30.0)) + Vector2(cos(ang), sin(ang)) * (24.0 + 115.0 * p)
 				draw_string(f, pos, "∂", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.83, 0.52, 0.65, (1.0 - p) * 0.9))
-		elif _beat == 2:
+		elif _beat >= 4 and _beat <= 7:
 			var left := c + Vector2(-135.0, -30.0)
 			var right := c + Vector2(135.0, -30.0)
 			var prev := left
@@ -340,7 +407,7 @@ func _draw() -> void:
 		var ripple := fmod(_beat_t * 1.1, 1.0)
 		var col := _pickup_color
 		draw_arc(_pickup_pos, 22.0 + ripple * 22.0, 0.0, TAU, 32, Color(col.r, col.g, col.b, (1.0 - ripple) * 0.55), 1.6)
-		if not (story_id == "lv0_fruit_fusion" and _beat == 0):
+		if not (story_id == "lv0_fruit_fusion" and _beat == 1):
 			draw_circle(_pickup_pos, 18.0 + pulse * 2.0, Color(col.r, col.g, col.b, 0.16))
 			draw_circle(_pickup_pos, 15.0, Color(0.05, 0.06, 0.12, 0.92))
 			draw_arc(_pickup_pos, 15.0, 0.0, TAU, 28, col, 2.0)

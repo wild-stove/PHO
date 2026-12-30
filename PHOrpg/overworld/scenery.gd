@@ -162,7 +162,22 @@ func rebuild() -> void:
 			_warned_missing[tree_map_id] = true
 			push_warning("近景：地图 %s 引用了找不到定义的样式 %s —— 这些改动不会显示（请在近景编辑器里点一次「保存全部」或「下载样式 JSON」再导入）" % [tree_map_id, str(miss)])
 		_tinted = ov.apply(lines)
-	set_text(lines)
+	# 若启用了分色前景，将已被 _tinted 覆盖的坐标从基础单色层挖空，避免同一格先画单色底再叠画彩色字符造成重影
+	var base_lines := lines.duplicate()
+	if tree_mode and not _tinted.is_empty() and NearOverlay.tint_enabled:
+		var row_chars: Array = []
+		for l in base_lines:
+			row_chars.append(NearOverlay.chars_of(String(l)))
+		for cell in _tinted:
+			var cx := int(cell[0])
+			var cy := int(cell[1])
+			if cy >= 0 and cy < row_chars.size():
+				var rc: Array = row_chars[cy]
+				if cx >= 0 and cx < rc.size():
+					rc[cx] = " "
+		for ri in range(row_chars.size()):
+			base_lines[ri] = "".join(row_chars[ri])
+	set_text(base_lines)
 	# Godot 的 draw_char 以文字基线 (baseline) 为 y=0 向上绘制，导致树窗口整体相对工程碰撞箱偏高 1 个字符格；
 	# tree_mode 下整体下移 1 格 (+cell_size.y) 使字符格与碰撞箱严格对齐。
 	var y_shift := cell_size.y if tree_mode else 0.0

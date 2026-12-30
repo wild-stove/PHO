@@ -11,7 +11,7 @@ const CELL_W := 12.0
 const CELL_H := 18.0
 
 @export var speaker: String = "观测"
-@export var lines: Array[String] = ["[占位：调查文本]"]
+@export var lines: Array[String] = ["……"]
 @export var prompt: String = "[E] 调查"
 @export var art_lines: Array[String] = []
 @export var art_color: Color = Color("#ffcb57")

@@ -41,7 +41,7 @@ func speed_multiplier() -> float:
 ## 施加一个效果。返回一句给人看的说明。
 ## **连乘在这里生效**：它把「这一次」的效果翻倍，然后自己清掉。
 func apply(effect: int, amount: float, duration: float, target: Object) -> String:
-	var mul := 2.0 if next_recall_double else 1.0
+	var mul := 2.5 if next_recall_double else 1.0
 	next_recall_double = false
 	match effect:
 		ItemDefinition.Effect.HEAL_OVER_TIME:
@@ -60,7 +60,7 @@ func apply(effect: int, amount: float, duration: float, target: Object) -> Strin
 			return "下一次暴算 +%d" % int(round(amount * mul))
 		ItemDefinition.Effect.NEXT_RECALL_DOUBLE:
 			next_recall_double = true
-			return "下一次回忆里用的碎片效果翻倍"
+			return "下一次回忆里用的碎片效果提升至 2.5 倍"
 		_:
 			return "这件物品的效果还没实现"
 

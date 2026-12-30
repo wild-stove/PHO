@@ -12,4 +12,5 @@ effect = 3
 amount = 0.25
 duration = 0.0
 radius = 0.0
-description = "玩家受到的弹幕伤害降低。线性变换——把混乱变成有序。"
+description = "受到的弹幕伤害降低。
+把混乱，变成有序。"

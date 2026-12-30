@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://ui/world_cmd_bar.gd" id="30_wcmd"]
 [ext_resource type="Script" path="res://overworld/player_visual.gd" id="31_pvis"]
 [ext_resource type="Script" path="res://ui/settings_window.gd" id="32_setwin"]
+[ext_resource type="Script" path="res://ui/naming_screen.gd" id="33_naming"]
 
 [node name="Main" type="Node2D" unique_id=1309171857]
 script = ExtResource("1_o5qli")
@@ -161,6 +162,9 @@ script = ExtResource("19_yc10j")
 
 [node name="Cutscene" type="CanvasLayer" parent="." unique_id=1054502517]
 script = ExtResource("16_0ld40")
+
+[node name="NamingScreen" type="CanvasLayer" parent="."]
+script = ExtResource("33_naming")
 
 [node name="FlowDirector" type="Node" parent="." unique_id=548857879]
 script = ExtResource("17_gqmmt")

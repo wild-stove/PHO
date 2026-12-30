@@ -15,6 +15,7 @@ var ponder_count: int = 0
 var attack_count: int = 0
 var phase_index: int = 0
 var spared: bool = false
+var last_reply: String = ""
 
 func _init(def: NPCDefinition = null) -> void:
 	definition = def

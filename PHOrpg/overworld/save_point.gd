@@ -51,12 +51,29 @@ func _draw() -> void:
 func is_player_inside() -> bool:
 	return inside_count() > 0
 
+const SAVE_FLAVORS := {
+	"lv0_root": "* 树根很安静。你觉得自己还能再寻思一会儿。",
+	"lv0_lower": "* lim 的气息还留在附近。你决定先把进度记下来。",
+	"lv0_mid": "* 圆辅导的招牌在头顶闪。你觉得自己不需要报班。",
+	"lv0_upper": "* 果实的光从上面照下来。离顶端，只剩最后一段了。",
+	"lv0_branch_matrix": "* 灯光被排成了整齐的格子。你的思绪，也整齐了一点。",
+	"lv0_branch_grad": "* 每个方向都在变化。你找到了一块平地。",
+	"lv0_branch_epsdelta": "* 不管误差多小，你都能把它控制住。至少现在可以。",
+	"lv0_branch_contour": "* 绕了一圈，你又回到了这里。这一次，不太一样。",
+}
+
 func request_save() -> bool:
 	if _ui == null or not is_instance_valid(_ui):
 		_ui = get_tree().get_first_node_in_group(UI_GROUP)
 	if _ui == null:
 		push_warning("SavePoint: 场景里没有 " + UI_GROUP + "（存档界面）")
 		return false
+	var mm := get_tree().get_first_node_in_group("map_manager")
+	var mid := String(mm.current_map_id) if mm != null else ""
+	if SAVE_FLAVORS.has(mid):
+		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+		if bar != null and bar.has_method("show_toast"):
+			bar.call("show_toast", String(SAVE_FLAVORS[mid]), Color("#5ef2e6"), 3.2)
 	save_requested.emit()
 	_ui.call("begin_save")
 	return true

@@ -12,9 +12,11 @@ const UI_GROUP := "shop_ui"
 @export var interior_counter_mode: bool = false
 
 const TAGLINE_POOL := [
-	"同学，这水平得报个冲刺班。",
-	"办卡吗？充三千送五张卷。",
-	"我们这儿保过。",
+	"同学，你这水平得报个冲刺班。",
+	"办卡吗？充三千，送五张卷。",
+	"我们这儿保过。没过的话，明年免费再学一遍。",
+	"隔壁那家？他们的老师都是从我们这儿出去的。",
+	"碎片要几块？现在下单，送一套押题卷。",
 ]
 
 var _ui: Node = null
@@ -43,9 +45,12 @@ func open_shop() -> bool:
 		push_warning("ShopPoint: 场景里没有 " + UI_GROUP)
 		return false
 	var line := tagline
-	if interior_counter_mode and not TAGLINE_POOL.is_empty():
-		line = String(TAGLINE_POOL[_tagline_idx % TAGLINE_POOL.size()])
-		_tagline_idx += 1
+	if interior_counter_mode:
+		if Progress.coupons <= 0:
+			line = "没卷了？多去理解几个，卷自然就有了。"
+		elif not TAGLINE_POOL.is_empty():
+			line = String(TAGLINE_POOL[_tagline_idx % TAGLINE_POOL.size()])
+			_tagline_idx += 1
 	_ui.call("begin_shop", shop_name, line)
 	return true
 

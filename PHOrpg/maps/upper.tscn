@@ -105,38 +105,38 @@ size = Vector2(1596, 126)
 position = Vector2(830, 882)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：上层路灯]"
-lines = PackedStringArray("[占位：树冠下方最后几盏亮着的路灯之一。]")
+speaker = "路灯"
+lines = PackedStringArray("树冠下面最后几盏亮着的路灯之一。", "再往上，就只剩果实的光了。")
 icon_id = "lantern"
 
 [node name="PropCritterUpper" type="Node2D" parent="."]
 position = Vector2(1080, 882)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：自然常数 e]"
-lines = PackedStringArray("[占位：一只淡绿色的 e 正望着树顶发呆。]")
+speaker = "e"
+lines = PackedStringArray("你好呀。", "我在这儿长大。每时每刻，都按自己的样子生长。", "求导也好，积分也好，我都还是我。")
 icon_id = "critter_e"
 
 [node name="PropBenchUpper" type="Node2D" parent="."]
 position = Vector2(320, 432)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：高空长椅]"
-lines = PackedStringArray("[占位：面向远处树影的长椅，坐在这里格外安静。]")
+speaker = "高空长椅"
+lines = PackedStringArray("一张朝着树外的长椅。", "从这里能看见，远处还有别的树。它们都比这棵高。")
 icon_id = "bench"
 
 [node name="PropChalkboardUpper" type="Node2D" parent="."]
 position = Vector2(620, 432)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：树冠黑板]"
-lines = PackedStringArray("[占位：黑板角落写着一行未擦干净的欧拉公式。]")
+speaker = "树冠黑板"
+lines = PackedStringArray("黑板角落有一行没擦干净的字：e^{iπ} + 1 = 0。", "下面有人补了一句：「这是我见过最美的等号。」")
 icon_id = "chalkboard"
 
 [node name="PropPapersUpper" type="Node2D" parent="."]
 position = Vector2(980, 216)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：树顶笔记]"
-lines = PackedStringArray("[占位：果实附近散落的几页手写笔记。]")
+speaker = "树顶笔记"
+lines = PackedStringArray("果实旁边散落着最后几页手写笔记。", "「最后一天。」", "「原来不是要把它们都算出来。」")
 icon_id = "papers"

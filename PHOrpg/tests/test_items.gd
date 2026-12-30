@@ -247,7 +247,7 @@ func test_next_recall_double_doubles_exactly_once() -> void:
 	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, t)
 	assert_true(fx.next_recall_double)
 	var msg := fx.apply(ItemDefinition.Effect.HEAL_OVER_TIME, 1.0, 2.0, t)
-	assert_true(msg.contains("4"), "翻倍：1 × 2 × 2 次 = 4，实得 " + msg)
+	assert_true(msg.contains("5"), "连乘 2.5 倍：1 × 2.5 × 2 次 = 5，实得 " + msg)
 	assert_false(fx.next_recall_double, "连乘自己会被用掉")
 	var msg2 := fx.apply(ItemDefinition.Effect.HEAL_OVER_TIME, 1.0, 2.0, t)
 	assert_true(msg2.contains("2"), "第二次不翻倍，实得 " + msg2)

@@ -69,14 +69,14 @@ size = Vector2(72, 864)
 position = Vector2(350, 414)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：极限岔路灯]"
-lines = PackedStringArray("[占位：存档点旁的路灯，光圈边缘十分清晰。]")
+speaker = "路灯"
+lines = PackedStringArray("存档点旁的路灯。", "光圈的边缘清楚得不像话。")
 icon_id = "lantern"
 
 [node name="PropPapersBranchEps" type="Node2D" parent="."]
 position = Vector2(740, 522)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：极限草稿]"
-lines = PackedStringArray("[占位：写着“对任意 ε>0，存在 δ>0……”的草稿纸。]")
+speaker = "草稿纸"
+lines = PackedStringArray("一张草稿纸，只写了一行：", "「对任意 ε>0，存在 δ>0，使得……」", "后面空着。写的人好像在这里想了很久。")
 icon_id = "papers"

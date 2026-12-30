@@ -61,14 +61,14 @@ grid_rows = 80
 position = Vector2(534, 234)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：梯度草稿纸]"
-lines = PackedStringArray("[占位：纸上的箭头全部指向斜上方。]")
+speaker = "草稿纸"
+lines = PackedStringArray("纸上画满了箭头，全都指向斜上方。", "角落写着：「沿最陡的方向走最快。但不一定最好走。」")
 icon_id = "papers"
 
 [node name="PropLanternTwigGrad" type="Node2D" parent="."]
 position = Vector2(1060, 378)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：梯度枝路灯]"
-lines = PackedStringArray("[占位：通往斜坡尽头的路灯。]")
+speaker = "路灯"
+lines = PackedStringArray("斜坡尽头的路灯。", "连灯光都是斜着照的。")
 icon_id = "lantern"

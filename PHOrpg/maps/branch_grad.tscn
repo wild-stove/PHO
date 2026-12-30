@@ -69,14 +69,14 @@ size = Vector2(564, 36)
 position = Vector2(460, 450)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：梯度岔路灯]"
-lines = PackedStringArray("[占位：存档点旁的路灯。]")
+speaker = "路灯"
+lines = PackedStringArray("存档点旁的路灯。", "光从中心往外，一圈比一圈淡，像等高线。")
 icon_id = "lantern"
 
 [node name="PropChalkboardBranchGrad" type="Node2D" parent="."]
 position = Vector2(540, 666)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：梯度小黑板]"
-lines = PackedStringArray("[占位：画着等高线与法向量的小黑板。]")
+speaker = "小黑板"
+lines = PackedStringArray("黑板上画着等高线，几根箭头垂直地穿过它们。", "「梯度永远垂直于等高线。」")
 icon_id = "chalkboard"

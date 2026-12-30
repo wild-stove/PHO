@@ -61,14 +61,14 @@ grid_rows = 80
 position = Vector2(980, 342)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：矩阵枝路灯]"
-lines = PackedStringArray("[占位：细枝上挂着一盏整齐方正的路灯。]")
+speaker = "路灯"
+lines = PackedStringArray("一盏方方正正的路灯。", "灯罩的四条边，一样长。")
 icon_id = "lantern"
 
 [node name="PropChalkboardTwigMatrix" type="Node2D" parent="."]
 position = Vector2(570, 486)
 script = ExtResource("99_insp")
 size = Vector2(72, 76)
-title = "[占位：矩阵小黑板]"
-lines = PackedStringArray("[占位：上面画着行列式展开的步骤。]")
+speaker = "小黑板"
+lines = PackedStringArray("黑板上写着行列式的展开。", "最后一行被圈了起来：「等于 0 的话，就回不去了。」")
 icon_id = "chalkboard"

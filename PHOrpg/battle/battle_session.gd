@@ -163,6 +163,8 @@ var _rng := RandomNumberGenerator.new()
 var managed_fragments: bool = false
 ## true 时启用结构化占位台词与选项（完成结构前统一显示「还要 N 次寻思」与「第 n 次寻思正确/错误选项」）
 var structured_ponder_ui: bool = false
+## true 时启用第 0 章正式按轮寻思剧本库（Lv0DialogueBank）；单元测试默认 false 以免覆盖 mock 选项
+var use_dialogue_bank: bool = false
 
 func add_fragment(f: ActionFragment) -> void:
 	if f != null:
@@ -319,6 +321,15 @@ func ponder_options() -> Array:
 		if ci == 0:
 			return ["第%d次寻思正确选项" % n, "第%d次寻思错误选项" % n]
 		return ["第%d次寻思错误选项" % n, "第%d次寻思正确选项" % n]
+	if use_dialogue_bank and Lv0DialogueBank.has_entry(d.id):
+		var t := target_actor()
+		var r_idx := t.ponder_count if t != null else 0
+		var opts := Lv0DialogueBank.filtered_options(d.id, r_idx, inventory)
+		if not opts.is_empty():
+			var texts: Array = []
+			for o in opts:
+				texts.append(String(o.get("text", "")))
+			return texts
 	return d.ponder_options
 
 func ponder_correct() -> int:
@@ -327,6 +338,13 @@ func ponder_correct() -> int:
 		return -1
 	if structured_ponder_ui:
 		return 0 if d.ponder_correct == 0 else 1
+	if use_dialogue_bank and Lv0DialogueBank.has_entry(d.id):
+		var t := target_actor()
+		var r_idx := t.ponder_count if t != null else 0
+		var opts := Lv0DialogueBank.filtered_options(d.id, r_idx, inventory)
+		for i in range(opts.size()):
+			if bool(opts[i].get("correct", false)):
+				return i
 	return d.ponder_correct
 
 func can_understand_target(idx: int) -> bool:
@@ -386,15 +404,28 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 			out["bonus"] = bonus
 			out["damage"] = act.attack(acc, bonus)
 			if act.is_defeated():
-				out["line"] = act.outro_line()
+				var bank := Lv0DialogueBank.entry_of(act.definition.id) if act.definition != null else {}
+				out["line"] = String(bank.get("defeat_outro", act.outro_line()))
 		Action.PONDER:
 			var choice := int(payload.get("choice", -1))
-			var correct := choice == ponder_correct()
+			var correct := false
+			var reply := ""
+			if use_dialogue_bank and not structured_ponder_ui and act.definition != null and Lv0DialogueBank.has_entry(act.definition.id):
+				var opts := Lv0DialogueBank.filtered_options(act.definition.id, act.ponder_count, inventory)
+				if choice >= 0 and choice < opts.size():
+					correct = bool(opts[choice].get("correct", false))
+					reply = String(opts[choice].get("reply", ""))
+			else:
+				correct = (choice == ponder_correct())
 			out["choice"] = choice
 			out["correct"] = correct
 			if correct:
 				act.ponder()
-			out["line"] = enemy_line() if structured_ponder_ui else act.ponder_line()
+			if reply != "":
+				act.last_reply = reply
+				out["line"] = reply
+			else:
+				out["line"] = enemy_line() if structured_ponder_ui else act.ponder_line()
 		Action.RECALL:
 			var item_id := String(payload.get("item", ""))
 			out["item"] = item_id
@@ -410,7 +441,8 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 				if uact != null:
 					uact.spared = true
 					spared_list.append(ui)
-					out["line"] = uact.outro_line()
+					var ubank := Lv0DialogueBank.entry_of(uact.definition.id) if uact.definition != null else {}
+					out["line"] = String(ubank.get("understand_outro", uact.outro_line()))
 			out["spared_indices"] = spared_list
 		_:
 			pass
@@ -535,6 +567,27 @@ func enemy_line_for(idx: int) -> String:
 		return ""
 	if structured_ponder_ui:
 		return _structured_enemy_line_for(idx)
+	if use_dialogue_bank and t.definition != null and Lv0DialogueBank.has_entry(t.definition.id):
+		var bank := Lv0DialogueBank.entry_of(t.definition.id)
+		if t.is_defeated():
+			return String(bank.get("defeat_outro", t.outro_line()))
+		if t.spared:
+			return String(bank.get("understand_outro", t.outro_line()))
+		if can_understand_target(idx):
+			return String(bank.get("ready", t.ponder_line()))
+		if t.last_reply != "":
+			return t.last_reply
+		# 缺前置时优先展示缺前置台词
+		if t.definition.understand_rule != null:
+			for req in t.definition.understand_rule.required_understood:
+				if not understood.has(req):
+					var mr := String(bank.get("missing_req", ""))
+					if mr != "":
+						return mr
+		var r := Lv0DialogueBank.round_of(t.definition.id, t.ponder_count)
+		if t.ponder_count == 0:
+			return String(bank.get("intro", String(r.get("prompt", t.intro_line()))))
+		return String(r.get("prompt", t.ponder_line()))
 	if t.is_defeated():
 		return t.outro_line()
 	if t.ponder_count > 0:
