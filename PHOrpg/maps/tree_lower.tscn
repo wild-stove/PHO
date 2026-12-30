@@ -75,9 +75,9 @@ target_map = "lv0_trunk_mid"
 target_spawn = "from_lower"
 
 [node name="Branch" type="Node2D" parent="."]
-position = Vector2(861, 1061.5)
+position = Vector2(861, 1053)
 script = ExtResource("3_portal")
-size = Vector2(80, 80)
+size = Vector2(80, 162)
 target_map = "lv0_twig_grad"
 target_spawn = "from_lower"
 
@@ -88,7 +88,7 @@ position = Vector2(176, 1990.5)
 position = Vector2(160, 181)
 
 [node name="from_twig_grad" type="Marker2D" parent="."]
-position = Vector2(760, 1047.5)
+position = Vector2(760, 1083.5)
 
 [node name="BattleA" type="Node2D" parent="."]
 position = Vector2(545.5, 855)
@@ -128,9 +128,24 @@ tree_map_id = "lv0_lower"
 grid_cols = 182
 grid_rows = 160
 [node name="P10" type="Node2D" parent="."]
-position = Vector2(822, 1116)
+position = Vector2(822, 1152)
 script = ExtResource("2_rect")
 size = Vector2(156, 36)
+
+[node name="WallP6Right" type="Node2D" parent="."]
+position = Vector2(908, 846)
+script = ExtResource("2_rect")
+size = Vector2(24, 216)
+
+[node name="SignP6Blocked" type="Node2D" parent="."]
+position = Vector2(870, 954)
+script = ExtResource("8_insp")
+size = Vector2(64, 76)
+speaker = "告示牌"
+prompt = "[E] 此路不通"
+art_lines = Array[String](["┌─┐", "│×│", "└┬┘"])
+art_color = Color(1, 0.42, 0.48, 1)
+lines = PackedStringArray("「此路不通。」", "「下面看着像能跳过去，其实去支线的入口在下一层平台右边。」")
 
 [node name="PropCritterLower" type="Node2D" parent="."]
 position = Vector2(440, 2034)
