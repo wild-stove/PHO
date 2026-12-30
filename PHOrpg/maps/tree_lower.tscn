@@ -107,15 +107,15 @@ position = Vector2(108, 1116)
 script = ExtResource("6_save")
 size = Vector2(36, 108)
 
-[node name="PickupFx991" type="Node2D" parent="."]
+[node name="PickupFx82ex" type="Node2D" parent="."]
 position = Vector2(836, 1386)
 script = ExtResource("8_insp")
 size = Vector2(72, 76)
-speaker = "CASIO fx-991CN X"
+speaker = "CASIO fx-82EX"
 prompt = "[E] 拾取"
-icon_id = "fx991"
-pickup_item_id = "fx991"
-lines = PackedStringArray("高台的角落里，躺着一台计算器。", "CASIO fx-991CN X。曾经的 CPhO 指定机型。", "机身漆面几乎磨光了，背面电池仓的那颗螺丝也拧得严重磨损。你把它揣进了口袋。")
+icon_id = "fx82ex"
+pickup_item_id = "fx82ex"
+lines = PackedStringArray("高台的角落里，躺着一台樱桃粉色的计算器。", "CASIO fx-82EX。两颗亮黄色的 DEL 和 AC 键格外显眼。", "没有太阳能板，也没有积分和矩阵键，只有老老实实一步步算下去的本事。你把它揣进了口袋。")
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("4_scen")

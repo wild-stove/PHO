@@ -1,7 +1,7 @@
 class_name Lv0DialogueBank
 extends RefCounted
 ## 第 0 章《高树（数）》全部 13 个战斗单位的正式台词与按轮寻思剧本库（严格按 PHO/Lv0/Lv0_文案定稿.md 落盘）。
-## 支持每轮 2~4 个选项、多个正确项、按选项独立回应、以及持有物品条件选项（如 fx991）。
+## 支持每轮 2~4 个选项、多个正确项、按选项独立回应、以及持有物品条件选项（如 fx82ex）。
 
 const DATA := {
 	"int_face": {
@@ -234,7 +234,7 @@ const DATA := {
 				"prompt": "……",
 				"options": [
 					{"text": "（站到它们中间）", "correct": true, "reply": "你懂了。"},
-					{"text": "（掏出计算器）", "correct": false, "reply": "……那东西，算不出这个。", "requires_item": "fx991"},
+					{"text": "（掏出计算器）", "correct": false, "reply": "……那东西，算不出这个。", "requires_item": "fx82ex"},
 					{"text": "（后退一步）", "correct": false, "reply": "* 上半和下半，又分开了一点。"},
 				],
 			},

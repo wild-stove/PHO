@@ -16,6 +16,7 @@ const CELL_H := 18.0
 @export var art_lines: Array[String] = []
 @export var art_color: Color = Color("#ffcb57")
 ## 可选具象小图标：
+##   fx82ex     : CASIO fx-82EX（樱桃粉 ClassWiz）迷你计算器
 ##   fx991      : CASIO fx-991CN X 迷你计算器
 ##   lantern    : 暖光公式小路灯
 ##   papers     : 散落的草稿/押题纸堆
@@ -109,6 +110,9 @@ func _draw() -> void:
 	# 1. 具象迷你图标 / 置景道具 / 非战斗路人 / 纯字符画外观
 	var top_y := -34.0
 	match icon_id:
+		"fx82ex":
+			_draw_fx82ex_icon(f, bob, pulse)
+			top_y = -62.0
 		"fx991":
 			_draw_fx991_icon(f, bob, pulse)
 			top_y = -62.0
@@ -163,6 +167,63 @@ func _draw() -> void:
 		draw_rect(box, Color(0.04, 0.06, 0.14, 0.90), true)
 		draw_rect(box, Color("#5ef2e6"), false, 1.2)
 		draw_string(f, Vector2(-pw * 0.5, py_hint), prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f2f4ec"))
+
+## 高辨识度迷你 CASIO fx-82EX（樱桃粉 ClassWiz 机身 + 无太阳能板 + 亮黄 DEL/AC 键 + 菱形方向键）
+func _draw_fx82ex_icon(f: Font, bob: float, pulse: float) -> void:
+	var cy := -26.0 + bob
+	# 樱桃粉拾取微光环，在深蓝树干前一眼跳出
+	draw_circle(Vector2(0.0, cy), 26.0 + 3.0 * pulse, Color(1.0, 0.44, 0.72, 0.16 + 0.08 * pulse))
+	draw_arc(Vector2(0.0, cy), 25.0 + 2.0 * pulse, 0.0, TAU, 28, Color(1.0, 0.62, 0.82, 0.55 + 0.25 * pulse), 1.4)
+
+	var body := Rect2(-16.0, cy - 22.0, 32.0, 44.0)
+	# 机身阴影 + 樱桃粉外壳 + 浅粉高光描边
+	draw_rect(Rect2(body.position + Vector2(2.0, 2.0), body.size), Color(0.0, 0.0, 0.0, 0.55), true)
+	draw_rect(body, Color("#df3a7c"), true)
+	draw_rect(body, Color("#ffa6cb"), false, 1.6)
+
+	# 顶部左白字 CASIO 细条 + 右上 fx-82EX 细条（无太阳能板！）
+	draw_rect(Rect2(-12.5, cy - 19.2, 10.5, 2.6), Color("#ffffff"), true)
+	draw_rect(Rect2(5.5, cy - 19.0, 7.0, 2.0), Color("#ffd6e7"), true)
+	# 屏幕上方浅粉 CLASSWIZ 细标
+	draw_rect(Rect2(-6.0, cy - 15.6, 12.0, 1.3), Color("#ffb8d6"), true)
+
+	# 高分辨率自然书写点阵 LCD 屏（浅薄荷灰白底）
+	var lcd := Rect2(-12.5, cy - 13.0, 25.0, 11.0)
+	draw_rect(lcd, Color("#d4e7d6"), true)
+	draw_rect(lcd, Color("#7d1f47"), false, 1.0)
+	draw_string(f, Vector2(-11.5, cy - 4.4), "82EX", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#18241c"))
+
+	# 顶部 4 颗深玫红圆键 + ClassWiz 标志性中央菱形四向方向键
+	var dpad := PackedVector2Array([
+		Vector2(0.0, cy - 0.6),
+		Vector2(4.6, cy + 3.0),
+		Vector2(0.0, cy + 6.6),
+		Vector2(-4.6, cy + 3.0),
+	])
+	draw_colored_polygon(dpad, Color("#a31f55"))
+	for i in range(4):
+		draw_line(dpad[i], dpad[(i + 1) % 4], Color("#ff9cc4"), 1.0)
+	draw_circle(Vector2(0.0, cy + 3.0), 1.3, Color("#6b1136"))
+	for sx in [-11.0, -7.2, 7.2, 11.0]:
+		draw_circle(Vector2(sx, cy + 2.4), 1.5, Color("#8c1948"))
+
+	# 下半部同色粉键阵 + 右上角两颗极其显眼的亮黄色 DEL / AC 键
+	for row in range(3):
+		for col in range(5):
+			var kx := -12.2 + float(col) * 5.0
+			var ky := cy + 8.6 + float(row) * 4.0
+			var kcol := Color("#f472a7")
+			if row == 0 and (col == 3 or col == 4):
+				kcol = Color("#f7df4a") # 标志性亮黄色 DEL 与 AC 键
+			elif row == 2 and col == 4:
+				kcol = Color("#ff99c2")
+			draw_rect(Rect2(kx, ky, 3.8, 2.7), kcol, true)
+
+	# 右上角闪烁小星芒（拾取物视觉提示）
+	var sp := Vector2(18.0, cy - 22.0)
+	var sl := 3.5 + 2.0 * pulse
+	draw_line(sp + Vector2(-sl, 0.0), sp + Vector2(sl, 0.0), Color("#fff08a"), 1.4)
+	draw_line(sp + Vector2(0.0, -sl), sp + Vector2(0.0, sl), Color("#fff08a"), 1.4)
 
 ## 高辨识度迷你 CASIO fx-991CN X 计算器（深炭黑机身 + 银边 + 绿灰液晶屏 + 太阳能条 + 圆盘方向键 + 经典按键阵）
 func _draw_fx991_icon(f: Font, bob: float, pulse: float) -> void:

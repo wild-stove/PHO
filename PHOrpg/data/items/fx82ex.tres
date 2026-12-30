@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_item")
-id = "fx991"
-display_name = "CASIO fx-991CN X"
+id = "fx82ex"
+display_name = "CASIO fx-82EX"
 kind = 0
 capacity_cost = 1
 effect = 11
@@ -13,4 +13,4 @@ amount = 0.25
 duration = 0.0
 radius = 0.0
 description = "暴算伤害永久提升。
-曾经的 CPhO 指定机型。漆面几乎磨光，电池仓螺丝严重磨损。"
+樱桃粉外壳，两颗亮黄色的 DEL 和 AC 键。没有太阳能板，也没有积分和矩阵键——只能一步步硬算。"
