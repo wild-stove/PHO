@@ -41,7 +41,7 @@ func _rows_of(p: PlayerStatusPanel, id: String) -> Array:
 
 func test_default_sections() -> void:
 	var p := _panel()
-	assert_eq(p.section_ids(), ["status", "bag", "progress"])
+	assert_eq(p.section_ids(), ["status", "bag", "progress", "controls"])
 	assert_true(p.has_section("bag"))
 
 func test_status_shows_hp_and_ratio() -> void:
@@ -94,10 +94,10 @@ func test_register_section_grows_the_window() -> void:
 	var p := _panel()
 	var before := p.size.y
 	p.register_section("equip", "装备", func(): return [{"label": "空", "value": "", "ratio": -1.0}])
-	assert_eq(p.section_ids().size(), 4)
+	assert_eq(p.section_ids().size(), 5)
 	assert_true(p.size.y > before, "加一节应把窗口撑高")
 	p.unregister_section("equip")
-	assert_eq(p.section_ids().size(), 3)
+	assert_eq(p.section_ids().size(), 4)
 	assert_true(absf(p.size.y - before) < 0.001, "移除后高度应还原")
 
 func test_register_at_position() -> void:
@@ -110,7 +110,7 @@ func test_register_at_position() -> void:
 func test_same_id_replaces_instead_of_stacking() -> void:
 	var p := _panel()
 	p.register_section("status", "状态改", func(): return [{"label": "X", "value": "1", "ratio": -1.0}])
-	assert_eq(p.section_ids().size(), 3, "同 id 应替换")
+	assert_eq(p.section_ids().size(), 4, "同 id 应替换")
 	assert_eq(String(_rows_of(p, "status")[0]["label"]), "X")
 
 func test_provider_returning_non_array_is_empty() -> void:

@@ -380,6 +380,11 @@ func start_game() -> void:
 		GameState.pop_mode_of(GameState.Mode.MENU)
 	if game_root != null and game_root.has_method("start_game"):
 		game_root.call("start_game")
+	if Progress.count("key_hint_shown") <= 0:
+		Progress.bump("key_hint_shown")
+		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+		if bar != null and bar.has_method("show_toast"):
+			bar.call("show_toast", "WASD/方向键 移动跳跃 · E 交互/存档 · Q 状态与键位表 · Esc 菜单", Color("#5ef2e6"), 5.5)
 
 # ---------------------------------------------------------------- 战斗结果
 

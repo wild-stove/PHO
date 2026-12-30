@@ -450,3 +450,27 @@ func _draw() -> void:
 			var gw := f.get_string_size(_pickup_glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			draw_string(f, Vector2(_pickup_pos.x - gw * 0.5, _pickup_pos.y + 6.5),
 				_pickup_glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
+		# 全游戏第一次剧情演出（lv0_sigma 第 0 拍）：直观引导玩家移动奇点触碰节点继续
+		if story_id == "lv0_sigma" and _beat == 0:
+			if _avatar != null:
+				var from_p := _avatar.global_position
+				var to_p := _pickup_pos
+				var seg := to_p - from_p
+				var dist := seg.length()
+				if dist > 36.0:
+					var dir := seg / dist
+					var d := 20.0
+					while d < dist - 22.0:
+						var p0 := from_p + dir * d
+						var p1 := from_p + dir * minf(d + 8.0, dist - 22.0)
+						draw_line(p0, p1, Color(0.37, 0.95, 0.90, 0.55), 1.6)
+						d += 15.0
+			var tip := "WASD / 方向键 移动触碰 ▸ 继续"
+			var tw2 := f.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			var bw := tw2 + 18.0
+			var bh := 24.0
+			var bx := clampf(_pickup_pos.x - bw * 0.5, ARENA.position.x + 8.0, ARENA.end.x - bw - 8.0)
+			var by := _pickup_pos.y - 48.0 - 3.0 * pulse
+			draw_rect(Rect2(bx, by, bw, bh), Color(0.05, 0.08, 0.14, 0.90), true)
+			draw_rect(Rect2(bx, by, bw, bh), Color(0.37, 0.95, 0.90, 0.90), false, 1.5)
+			draw_string(f, Vector2(bx + 9.0, by + 17.0), tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.98, 1.0, 1.0))

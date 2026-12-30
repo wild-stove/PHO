@@ -29,6 +29,7 @@ const FLASH_DURATION := 0.26
 
 @export var title: String = "C:\\PHOrpg\\cmd.exe"
 @export var prompt_root: String = "C:\\LV0"
+@export var continue_hint: String = ""
 
 var speaker: String = ""
 var text: String = ""
@@ -190,6 +191,10 @@ func _draw_single_cmd(fnt: Font, body: Rect2, e: Dictionary, cursor_on: bool) ->
 	if cursor_on or shown_n < full.length():
 		var tw := fnt.get_string_size(line_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_string(fnt, Vector2(body.position.x + 12.0 + tw, y), "_", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CMD_BRIGHT)
+	if continue_hint != "":
+		var hw := fnt.get_string_size(continue_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(fnt, Vector2(body.end.x - hw - 10.0, body.end.y - 6.0), continue_hint,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.58, 0.78, 0.84, 0.88))
 
 func _draw_multi_cmd(fnt: Font, body: Rect2, cursor_on: bool) -> void:
 	var count := mini(_entries.size(), 3)

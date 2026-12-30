@@ -32,10 +32,12 @@ const CELL_H := 18.0
 
 var _gate := InputGate.new()
 var _time: float = 0.0
+var _was_inside: bool = false
 
 func _ready() -> void:
 	super()
 	z_index = 4
+	exited.connect(func(_a: Node) -> void: queue_redraw())
 	_gate.reset([INTERACT])
 	_sync_pickup_state()
 	queue_redraw()
@@ -61,9 +63,11 @@ func _process(delta: float) -> void:
 	if not visible or not enabled:
 		return
 	_time += delta
-	if not art_lines.is_empty() or icon_id != "" or inside_count() > 0:
+	var now_in := inside_count() > 0
+	if not art_lines.is_empty() or icon_id != "" or now_in or _was_inside:
 		queue_redraw()
-	if inside_count() <= 0:
+	_was_inside = now_in
+	if not now_in:
 		_gate.tick(INTERACT, false)
 		return
 	if GameState.top() != GameState.Mode.OVERWORLD:

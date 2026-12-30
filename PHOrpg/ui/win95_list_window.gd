@@ -210,7 +210,7 @@ func _draw() -> void:
 	var head := header_lines()
 	for i in range(head.size()):
 		draw_string(ThemeDB.fallback_font, Vector2(PAD + 4.0, TITLE_H + PAD + float(i) * HEADER_H + 14.0),
-			String(head[i]), HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0 - 8.0, 12, Win95.TEXT_DISABLED)
+			String(head[i]), HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2.0 - 8.0, 12, Win95.TEXT)
 
 	for i in range(row_count()):
 		var r := row_rect(i)

@@ -231,6 +231,15 @@ func _register_default_sections() -> void:
 	register_section("status", "状态", _section_status)
 	register_section("bag", "背包", _section_bag)
 	register_section("progress", "进度", _section_progress)
+	register_section("controls", "键位", _section_controls)
+
+func _section_controls() -> Array:
+	return [
+		{"label": "移动 / 跳跃", "value": "WASD / 方向键", "ratio": -1.0},
+		{"label": "交互 / 存档", "value": "E", "ratio": -1.0},
+		{"label": "确认 / 取消", "value": "Enter·Space·J / Esc·K", "ratio": -1.0},
+		{"label": "状态 / 调试终端", "value": "Q / ~", "ratio": -1.0},
+	]
 
 func _section_status() -> Array:
 	var ps := _ps()

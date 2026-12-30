@@ -117,16 +117,16 @@ func test_root_attack_resolves_directly_without_sequence() -> void:
 func test_attack_timing_scores() -> void:
 	var m := _menu(_session())
 	m.set_page(WindowsMenu.Page.ATTACK)
-	# 第 1 根标尺在 LEAD_IN 时到达靶线 L
+	# 第 1 根标尺在 LEAD_IN 时到达靶线 L（命中极窄中心超高伤害区 1.65×）
 	m.advance_beat(WindowsMenu.LEAD_IN)
 	var s1 := m.feed_attack_key("confirm")
-	assert_true(absf(s1 - 1.0) < 0.001, "靶线 L 精确命中应得满分 1.0")
+	assert_true(absf(s1 - 1.65) < 0.001, "靶线 L 极窄中心精确命中应得超高伤害 1.65")
 	# 第 2 根标尺在 LEAD_IN + beat 时到达靶线 L
 	m.advance_beat(0.75)
 	var s2 := m.feed_attack_key("confirm")
-	assert_true(s2 > 0.95, "第二根标尺精准命中应接近满分")
+	assert_true(s2 > 1.5, "第二根标尺精准命中应触发超高伤害区")
 	assert_true(m.is_attack_done())
-	assert_true(m.attack_accuracy() > 0.95)
+	assert_true(m.attack_accuracy() > 1.5)
 
 func test_attack_non_confirm_or_too_early_ignored() -> void:
 	var m := _menu(_session())

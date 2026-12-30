@@ -24,6 +24,9 @@ var _resume_focus: Vector2 = Vector2.ZERO
 var _exit_orb_active: bool = false
 var _exit_orb_pos: Vector2 = Vector2.ZERO
 var _exit_orb_col: Color = Color("ffcb57")
+## 首个教学怪（int_face）尚未吃过 # 前的直观引导
+var guide_fragment_enabled: bool = false
+var guide_player_pos: Vector2 = Vector2.ZERO
 ## 独立的顶层绘制子节点 (z_index=12)，确保 # 行动碎片与聚焦环永远画在 NpcVisual(2) 与 Bullets(5) 之上、Menu(50) 之下
 var _overlay: Node2D = null
 
@@ -210,6 +213,39 @@ func _draw_overlay() -> void:
 			var off := Vector2(-glyph_size.x * 0.5, glyph_size.y * 0.34)
 			_overlay.draw_char_outline(fnt, f.pos + off, f.ch, fs, 3, Color(c.r, c.g, c.b, 0.92))
 			_overlay.draw_char(fnt, f.pos + off, f.ch, fs, c.lerp(Color.WHITE, 0.7))
+
+		# 首个怪第一回合尚未拾取任何 # 前，给最近碎片画淡金色引导虚线与提示框
+		if guide_fragment_enabled and not session.frozen:
+			var best_f = null
+			var best_d := INF
+			for f in session.fragments:
+				if f.taken or f.is_expired():
+					continue
+				var dd := guide_player_pos.distance_to(f.pos)
+				if dd < best_d:
+					best_d = dd
+					best_f = f
+			if best_f != null:
+				var seg: Vector2 = best_f.pos - guide_player_pos
+				var dist := seg.length()
+				if dist > 36.0:
+					var dir := seg / dist
+					var d := 20.0
+					while d < dist - 22.0:
+						var p0 := guide_player_pos + dir * d
+						var p1 := guide_player_pos + dir * minf(d + 8.0, dist - 22.0)
+						_overlay.draw_line(p0, p1, Color(1.0, 0.85, 0.32, 0.58), 1.6)
+						d += 15.0
+				var pulse_g := 0.5 + 0.5 * sin(_atmo_t * 5.0)
+				var gtip := "移动触碰 # 行动"
+				var gw2 := fnt.get_string_size(gtip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				var bw := gw2 + 18.0
+				var bh := 24.0
+				var bx := clampf(best_f.pos.x - bw * 0.5, arena.position.x + 8.0, arena.end.x - bw - 8.0)
+				var by := clampf(best_f.pos.y - 44.0 - 3.0 * pulse_g, arena.position.y + 8.0, arena.end.y - bh - 8.0)
+				_overlay.draw_rect(Rect2(bx, by, bw, bh), Color(0.05, 0.08, 0.14, 0.90), true)
+				_overlay.draw_rect(Rect2(bx, by, bw, bh), Color(1.0, 0.85, 0.32, 0.92), false, 1.5)
+				_overlay.draw_string(fnt, Vector2(bx + 9.0, by + 17.0), gtip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.96, 0.82, 1.0))
 
 	# 4) 菜单关闭后的恢复缓冲环（参考《三角符文》行动结算 -> 聚焦恢复预告）
 	if _resume_ratio > 0.001:

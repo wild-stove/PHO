@@ -26,6 +26,35 @@ const ZONE_RATES := {
 }
 
 const SAFE_TRIGGER_DIST := 88.0
+## UT 风格暗雷前兆：停步 + 头顶 [ ! ] 气泡时长（秒），彻底告别猝不及防进战
+const ALERT_DURATION := 0.58
+
+class _AlertBubble extends Node2D:
+	var glyph: String = "!"
+	var accent: Color = Color("#ff5c6c")
+	var age: float = 0.0
+
+	func _process(delta: float) -> void:
+		age += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var f := NpcVisual._font()
+		var pop := clampf(age / 0.10, 0.0, 1.0)
+		var sc := lerpf(0.6, 1.08, pop) if pop < 1.0 else (1.0 + 0.04 * sin(age * 18.0))
+		var bw := 32.0 * sc
+		var bh := 26.0 * sc
+		var r := Rect2(-bw * 0.5, -bh - 6.0, bw, bh)
+		# 气泡底与锐利边框 + 底部小尖角
+		draw_rect(r, Color(0.98, 0.98, 1.0, 0.96), true)
+		draw_rect(r, Color(0.06, 0.08, 0.14, 1.0), false, 2.2)
+		var tail := PackedVector2Array([
+			Vector2(-4.0, -6.0), Vector2(4.0, -6.0), Vector2(0.0, 0.0)
+		])
+		draw_colored_polygon(tail, Color(0.98, 0.98, 1.0, 0.96))
+		var gw := f.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(f, Vector2(-gw * 0.5, r.position.y + bh * 0.76), glyph,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, accent)
 
 @export var enabled: bool = true
 
@@ -42,6 +71,11 @@ var _dist_acc: float = 0.0
 var _threshold: float = 900.0
 var _cooldown: float = 4.0
 var _last_map_id: String = ""
+var _alert_active: bool = false
+var _alert_timer: float = 0.0
+var _alert_bubble: _AlertBubble = null
+var _pending_group: Array[NPCDefinition] = []
+var _pending_exhausted_zkey: String = ""
 
 func _ready() -> void:
 	_rng.randomize()
@@ -96,6 +130,12 @@ func _process(delta: float) -> void:
 		_resolve_refs()
 		if map_manager == null or battle_layer == null or player == null:
 			return
+	# 正在播放 UT 风格 [!] 遇敌前兆停顿
+	if _alert_active:
+		_alert_timer -= delta
+		if _alert_timer <= 0.0:
+			_finish_alert()
+		return
 	if GameState.top() != GameState.Mode.OVERWORLD or battle_layer.is_active():
 		_has_last_pos = false
 		return
@@ -117,10 +157,8 @@ func _process(delta: float) -> void:
 	var cfg := _zone_cfg(map_id)
 	if cfg.is_empty():
 		return
-	# 参考 Undertale「但谁也没有来」：该章节随机小怪击杀数达上限后停止遇敌，杜绝无限刷级
 	var zkey := Progress.zone_key_for_map(map_id)
-	if Progress.is_zone_exhausted(zkey):
-		return
+	var exhausted := Progress.is_zone_exhausted(zkey)
 
 	if _cooldown > 0.0:
 		_cooldown = maxf(_cooldown - delta, 0.0)
@@ -140,12 +178,16 @@ func _process(delta: float) -> void:
 		return
 
 	_dist_acc += step
-	if _dist_acc < _threshold:
+	var req := _threshold * (1.5 if exhausted else 1.0)
+	if _dist_acc < req:
 		return
 	if _is_near_safe_node(ppos):
 		return
 
-	_trigger_random_mob(cfg)
+	if exhausted:
+		_trigger_exhausted_feedback(zkey, cfg)
+	else:
+		_trigger_random_mob(cfg)
 
 func _is_near_safe_node(ppos: Vector2) -> bool:
 	var cur_map: Node = map_manager.get("current_map")
@@ -187,7 +229,62 @@ func _trigger_random_mob(cfg: Dictionary) -> void:
 	_dist_acc = 0.0
 	_cooldown = float(cfg.get("cooldown", 12.0))
 	_roll_threshold(cfg)
-	if battle_layer.has_method("start_group_battle"):
-		battle_layer.start_group_battle(group)
+	_begin_alert(group, "", "!", Color("#e63946"), ALERT_DURATION)
+
+## 参考 Undertale「但谁也没有来」：题都做完后，首次弹出 cmd 对话明确告知，后续轻量 toast 提醒不打断走路
+func _trigger_exhausted_feedback(zkey: String, cfg: Dictionary) -> void:
+	_dist_acc = 0.0
+	_cooldown = float(cfg.get("cooldown", 10.0)) * 1.4
+	_roll_threshold(cfg)
+	var notice_key := "exhaust_notice_" + zkey
+	if Progress.count(notice_key) <= 0:
+		Progress.bump(notice_key)
+		_begin_alert([], zkey, "…", Color("#5c6882"), 0.42)
 	else:
-		battle_layer.start_battle(group[0])
+		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+		if bar != null and bar.has_method("show_toast"):
+			bar.call("show_toast", "……这片区域已经没有未解的题了。", Color("#8a95b4"), 2.4)
+
+func _begin_alert(group: Array[NPCDefinition], exhausted_zkey: String, glyph: String, col: Color, dur: float) -> void:
+	_pending_group = group
+	_pending_exhausted_zkey = exhausted_zkey
+	_alert_active = true
+	_alert_timer = dur
+	# 冻结玩家移动，让玩家看清头顶 [!] 气泡
+	if player != null:
+		player.set_process(false)
+		if player.get("velocity") != null:
+			player.set("velocity", Vector2.ZERO)
+		_alert_bubble = _AlertBubble.new()
+		_alert_bubble.glyph = glyph
+		_alert_bubble.accent = col
+		_alert_bubble.position = Vector2(0.0, -34.0)
+		_alert_bubble.z_index = 40
+		player.add_child(_alert_bubble)
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		if not group.is_empty():
+			am.call("play_sfx", "catch_hash", -4.0, 1.38)
+		else:
+			am.call("play_sfx", "voice_blip", -10.0, 0.72)
+
+func _finish_alert() -> void:
+	_alert_active = false
+	if _alert_bubble != null and is_instance_valid(_alert_bubble):
+		_alert_bubble.queue_free()
+	_alert_bubble = null
+	if player != null:
+		player.set_process(true)
+	if not _pending_group.is_empty():
+		var g := _pending_group
+		_pending_group = []
+		if battle_layer != null:
+			if battle_layer.has_method("start_group_battle"):
+				battle_layer.start_group_battle(g)
+			else:
+				battle_layer.start_battle(g[0])
+	elif _pending_exhausted_zkey != "":
+		_pending_exhausted_zkey = ""
+		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+		if bar != null and bar.has_method("show_lines"):
+			bar.call("show_lines", "观测", PackedStringArray(["* ……但是，这片区域已经没有未解的题了。"]))

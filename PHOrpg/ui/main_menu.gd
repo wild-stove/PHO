@@ -14,7 +14,14 @@ signal quit_requested()
 func _ready() -> void:
 	super()
 	title = String(ProjectSettings.get_setting("application/config/name", "PHO"))
+	width = 460.0
 	relayout()
+
+func header_lines() -> Array:
+	return [
+		"移动/跳跃：WASD / 方向键   确认：Enter / Space / J",
+		"交互：E   状态/键位：Q   取消/菜单：Esc / K",
+	]
 
 func rows() -> Array:
 	var has := Progress.has_save()

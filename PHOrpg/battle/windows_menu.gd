@@ -62,6 +62,8 @@ const BACK_LABEL := "← 返回"
 const EMPTY_LABEL := "（背包是空的）"
 
 @export var title: String = "行动"
+## true 时参考《三角符文》：打开菜单或返回根页时，按方向键前光标不选中任何选项（防止误按确认秒选第一项）
+@export var start_unselected: bool = false
 
 var session: BattleSession
 var page: int = Page.ROOT
@@ -96,11 +98,12 @@ func bag_rows() -> Array:
 var attack_theme: Dictionary = {
 	"target_mark": "L",
 	"zone_mark": "±ε",
+	"grade_super": "极限!!",
 	"grade_perfect": "精确",
 	"grade_good": "收敛",
 	"grade_graze": "近似",
 	"grade_miss": "发散",
-	"hint": "标尺经过 [L] 时按确认键 / 左键",
+	"hint": "标尺经过 [L] 时按确认键 / 左键（压中白金细线 1.65×）",
 }
 
 var _attack_time: float = 0.0
@@ -121,14 +124,14 @@ func _ready() -> void:
 
 func set_page(p: int) -> void:
 	page = p
-	cursor = 0
+	cursor = -1 if (start_unselected and p != Page.ATTACK) else 0
 	if p == Page.ATTACK:
 		_start_attack()
 	relayout()
 
 func back_to_root() -> void:
 	page = Page.ROOT
-	cursor = first_enabled()
+	cursor = -1 if start_unselected else first_enabled()
 	relayout()
 
 func header_lines() -> Array:
@@ -148,7 +151,14 @@ func header_lines() -> Array:
 func list_items() -> Array:
 	match page:
 		Page.ROOT:
-			return ["暴算", "寻思", "回忆", "理解"]
+			var ponder_lbl := "寻思"
+			var understand_lbl := "理解"
+			if session != null:
+				if session.can_understand():
+					understand_lbl = "理解  ✦ 可收束"
+				elif session.primary_definition() != null and session.primary_definition().id == "int_face":
+					ponder_lbl = "寻思  ← 可对话了解"
+			return ["暴算", ponder_lbl, "回忆", understand_lbl]
 		Page.TARGET:
 			var out: Array = []
 			if session != null:
@@ -274,6 +284,16 @@ func move_cursor(step: int) -> void:
 	var n := row_count()
 	if n <= 0:
 		return
+	if cursor < 0:
+		var start_i := 0 if step > 0 else n - 1
+		var s := 1 if step > 0 else -1
+		for k in range(n):
+			var idx := wrapi(start_i + k * s, 0, n)
+			if row_enabled(idx):
+				cursor = idx
+				queue_redraw()
+				return
+		return
 	var i := cursor
 	for _k in range(n):
 		i = wrapi(i + step, 0, n)
@@ -288,7 +308,7 @@ func open(s: BattleSession) -> void:
 	session = s
 	page = Page.ROOT
 	bag_page = 0
-	cursor = first_enabled()
+	cursor = -1 if start_unselected else first_enabled()
 	scale = Vector2(OPEN_SCALE, OPEN_SCALE)
 	visible = true
 	gate.reset(gate_actions())
@@ -378,7 +398,12 @@ func feed_attack_key(action: String = "confirm") -> float:
 	var score := 0.0
 	var grade := String(attack_theme.get("grade_miss", "发散"))
 	var col := MISS_COL
-	if err <= win * 0.30:
+	if err <= win * 0.11:
+		# 极窄超高伤害暴击心（保留正常伤害区间不变，精准压中心线获得 1.65× 超高伤害）
+		score = 1.65
+		grade = String(attack_theme.get("grade_super", "极限!!"))
+		col = Color("ffffff")
+	elif err <= win * 0.30:
 		score = 1.0
 		grade = String(attack_theme.get("grade_perfect", "精确"))
 		col = CRIT_ZONE
@@ -488,6 +513,29 @@ func _process(delta: float) -> void:
 	if _pressed_edge("confirm"):
 		confirm_current()
 
+## 支持数字键 1-9 直接点击对应菜单项（无需先移动光标）
+func _input(event: InputEvent) -> void:
+	if not visible or session == null or page == Page.ATTACK:
+		return
+	if not (event is InputEventKey):
+		return
+	var k := event as InputEventKey
+	if not k.pressed or k.echo:
+		return
+	var num_idx := -1
+	if k.keycode >= KEY_1 and k.keycode <= KEY_9:
+		num_idx = k.keycode - KEY_1
+	elif k.keycode >= KEY_KP_1 and k.keycode <= KEY_KP_9:
+		num_idx = k.keycode - KEY_KP_1
+	if num_idx < 0 or num_idx >= row_count():
+		return
+	if is_back_row(num_idx) or not row_enabled(num_idx):
+		return
+	cursor = num_idx
+	queue_redraw()
+	confirm_current()
+	get_viewport().set_input_as_handled()
+
 ## 左右键翻背包页。光标夹到新页里。
 func turn_bag_page(step: int) -> void:
 	if page != Page.RECALL or bag_page_count() <= 1:
@@ -500,6 +548,19 @@ func turn_bag_page(step: int) -> void:
 	cursor = mini(cursor, maxi(bag_rows().size() - 1, 0))
 	relayout()
 	queue_redraw()
+
+func _is_int_face_tutorial() -> bool:
+	return session != null and session.primary_definition() != null and session.primary_definition().id == "int_face"
+
+func _in_tutorial_slow_zone() -> bool:
+	if not _is_int_face_tutorial() or _attack_done:
+		return false
+	var idx := _next_unjudged_index()
+	if idx < 0:
+		return false
+	var win := session.attack_window()
+	var remain := float(_attack_bars[idx]["target_time"]) - _attack_time
+	return remain <= win * 1.10 and remain >= -win * 0.55
 
 func _attack_tick(delta: float) -> void:
 	if _pressed_edge("cancel"):
@@ -514,9 +575,12 @@ func _attack_tick(delta: float) -> void:
 		return
 	if _pressed_edge("confirm"):
 		feed_attack_key("confirm")
-	advance_beat(delta)
+	var eff_delta := delta * 0.16 if _in_tutorial_slow_zone() else delta
+	advance_beat(eff_delta)
 
 func confirm_current() -> void:
+	if cursor < 0:
+		return
 	if page == Page.ROOT:
 		_enter_page(cursor)
 		return
@@ -711,6 +775,8 @@ func _draw_row(i: int) -> void:
 	if is_back_row(i):
 		col = TEXT
 		size_px = 16
+	elif page != Page.ATTACK and i < 9 and label != "" and label != EMPTY_LABEL:
+		label = "[%d] %s" % [i + 1, label]
 	draw_string(ThemeDB.fallback_font, r.position + Vector2(dx, r.size.y * 0.5 + 6.0), label,
 		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 32.0, size_px, col)
 	if i == cursor and enabled and page != Page.ATTACK:
@@ -763,15 +829,17 @@ func _draw_attack_rows() -> void:
 		var tx := inner.position.x + inner.size.x * (float(k) * 0.1)
 		draw_line(Vector2(tx, inner.end.y - 8.0), Vector2(tx, inner.end.y), Color(1, 1, 1, 0.16), 1.0)
 
-	# 判定区带（外围近似 -> 绿区收敛 ±ε -> 金色精确靶心 L）
+	# 判定区带（外围近似 -> 绿区收敛 ±ε -> 金色精确 -> 极窄白金超高伤害核心）
 	var spd := _bar_speed()
 	var win := session.attack_window()
 	var graze_w := win * 1.45 * spd
 	var good_w := win * 0.85 * spd
 	var crit_w := win * 0.30 * spd
+	var super_w := win * 0.11 * spd
 	_draw_zone_band(inner, IDEAL, graze_w, Color(GRAZE_ZONE.r, GRAZE_ZONE.g, GRAZE_ZONE.b, 0.22))
 	_draw_zone_band(inner, IDEAL, good_w, Color(GOOD_ZONE.r, GOOD_ZONE.g, GOOD_ZONE.b, 0.36))
-	_draw_zone_band(inner, IDEAL, crit_w, Color(CRIT_ZONE.r, CRIT_ZONE.g, CRIT_ZONE.b, 0.55))
+	_draw_zone_band(inner, IDEAL, crit_w, Color(CRIT_ZONE.r, CRIT_ZONE.g, CRIT_ZONE.b, 0.52))
+	_draw_zone_band(inner, IDEAL, super_w, Color(1.0, 0.98, 0.88, 0.88))
 
 	# 靶线 L 与主题标号（带深色描边，避免融进金色靶带）
 	var lx := inner.position.x + inner.size.x * IDEAL
@@ -825,9 +893,24 @@ func _draw_attack_rows() -> void:
 		draw_string(font, pop_pos, String(f["label"]),
 			HORIZONTAL_ALIGNMENT_CENTER, 80.0, 18, Color(col.r, col.g, col.b, alpha))
 
+	# 第一个怪（int_face）暴算教学：接近黄区自动极慢放，并在轨道内明确高亮按键提示
+	if _is_int_face_tutorial() and not _attack_done and _in_tutorial_slow_zone():
+		var pulse_t := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.012)
+		var callout := "现在按 [空格 / 回车 / J / 左键]!"
+		var cw := font.get_string_size(callout, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
+		var ch := 26.0
+		var cx := inner.end.x - cw - 10.0
+		var cy := mid_y - ch * 0.5
+		draw_rect(Rect2(cx, cy, cw, ch), Color(0.06, 0.08, 0.15, 0.94), true)
+		draw_rect(Rect2(cx, cy, cw, ch), Color(1.0, 0.88, 0.36, 0.72 + 0.28 * pulse_t), false, 2.0)
+		draw_string(font, Vector2(cx + 9.0, cy + 18.0), callout,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.96, 0.76, 1.0))
+
 	# Row 3: 操作提示
 	var rh := item_rect(3)
 	var hint := String(attack_theme.get("hint", "标尺经过 [L] 时按确认键 / 左键"))
+	if _is_int_face_tutorial() and not _attack_done:
+		hint = "按 [空格 / 回车 / J / 左键] 击打（接近黄区自动慢放）"
 	if _attack_done:
 		hint = "结算完成 · 准确度 %d%%" % int(round(attack_accuracy() * 100.0))
 	draw_string(font, rh.position + Vector2(4.0, rh.size.y * 0.5 + 6.0), hint,

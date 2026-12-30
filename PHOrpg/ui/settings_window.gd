@@ -13,8 +13,8 @@ static var _loaded: bool = false
 
 func _ready() -> void:
 	super()
-	title = "设置"
-	width = 380.0
+	title = "设置 / 键位说明"
+	width = 480.0
 	_load_config()
 	relayout()
 
@@ -56,8 +56,10 @@ static func _apply_audio_buses() -> void:
 
 func header_lines() -> Array:
 	return [
-		"移动/跳跃：WASD 或 方向键",
-		"交互：E    状态面板：Tab    菜单：Esc",
+		"移动 / 跳跃：WASD 或 方向键",
+		"交互 / 存档：E        状态 / 背包：Q",
+		"确认：Enter / Space / J   取消 / 菜单：Esc / K",
+		"调试终端：~（Esc 关闭）",
 	]
 
 func rows() -> Array:

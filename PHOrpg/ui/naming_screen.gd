@@ -21,6 +21,7 @@ var _blocked: bool = false
 var _confirm_idx: int = 0 # 0 = 是, 1 = 不是
 var _shrink_t: float = 0.0
 var _time: float = 0.0
+var _opened_frame: int = -1
 
 var _root_ctrl: Control
 var _input_box: LineEdit
@@ -177,6 +178,7 @@ func open() -> void:
 	_confirm_panel.visible = false
 	_input_box.get_parent().visible = true
 	_input_box.text = ""
+	_opened_frame = Engine.get_process_frames()
 	_input_box.grab_focus()
 	set_process(true)
 	_canvas.queue_redraw()
@@ -257,6 +259,8 @@ static func evaluate_name(raw: String) -> Dictionary:
 
 func _on_text_submitted(raw: String) -> void:
 	if _step != Step.INPUT:
+		return
+	if Engine.get_process_frames() <= _opened_frame + 1:
 		return
 	var res := evaluate_name(raw)
 	if bool(res["gaster"]):

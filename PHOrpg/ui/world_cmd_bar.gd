@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_to_group("world_cmd_bar")
 	_dlg = BattleDialogueWindow.new()
 	_dlg.name = "WorldDialogue"
+	_dlg.continue_hint = "[Enter / E] 继续"
 	_dlg.size = Vector2(900.0, 96.0)
 	_dlg.position = Vector2(190.0, 612.0)
 	_dlg.visible = false

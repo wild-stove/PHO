@@ -20,22 +20,27 @@ const UI_GROUP := "save_ui"
 var _ui: Node = null
 var _gate := InputGate.new()
 var _t: float = 0.0
+var _was_inside: bool = false
 
 func _ready() -> void:
 	super()
 	z_index = 4
+	exited.connect(func(_a: Node) -> void: queue_redraw())
 	# 站在区域里时如果 E 一直按着，不该算数 —— 必须先松开再按
 	_gate.reset([INTERACT])
 
 func _process(delta: float) -> void:
 	super(delta)
 	_t += delta
-	if inside_count() <= 0:
-		# 离开区域就复位：回来必须重新按一次
+	var now_in := inside_count() > 0
+	if not now_in:
+		# 离开区域就复位，并强制重绘清除残留的 [E] 提示框
 		_gate.tick(INTERACT, false)
-		if draw_marker:
+		if _was_inside or draw_marker:
 			queue_redraw()
+		_was_inside = false
 		return
+	_was_inside = true
 	queue_redraw()
 	if _gate.pressed_edge(INTERACT):
 		request_save()

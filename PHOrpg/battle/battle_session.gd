@@ -394,7 +394,7 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 
 	match action:
 		Action.ATTACK:
-			var acc: float = clampf(float(payload.get("accuracy", 1.0)), 0.0, 1.0)
+			var acc: float = clampf(float(payload.get("accuracy", 1.0)), 0.0, 2.0)
 			var fx := _effects()
 			var item_bonus: float = float(fx.call("take_attack_bonus")) if fx != null and fx.has_method("take_attack_bonus") else 0.0
 			var lv_bonus: float = float(player_state.call("lv_attack_bonus")) if player_state != null and player_state.has_method("lv_attack_bonus") else 0.0

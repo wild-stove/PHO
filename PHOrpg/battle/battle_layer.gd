@@ -27,9 +27,9 @@ const DIM_TINT := Color(0.022, 0.024, 0.062, 1.0)
 ## 菜单选完行动后，恢复弹幕前的缓冲预告时长（秒）：让玩家看清受击/台词与场上弹幕再开动
 const RESUME_GRACE := 0.85
 ## 每次「寻思」选对后对弹幕发射间隔的放宽幅度（无上限：1.0 + 0.30 * ponder_count）
-const PONDER_INTERVAL_STEP := 0.30
-## 每次「寻思」选对后对 # 碎片拾取半径的放大比例（无上限）
-const PONDER_FRAG_RADIUS_STEP := 0.12
+const PONDER_INTERVAL_STEP := 0.10
+## 每次「寻思」选对后对 # 碎片拾取半径的放大比例
+const PONDER_FRAG_RADIUS_STEP := 0.04
 ## 行动结算清空残留 # 后的硬底线波次冷却（秒）：杜绝亚秒级连弹菜单
 const MIN_WAVE_COOLDOWN := 2.0
 
@@ -62,6 +62,7 @@ var _victory_outro_active: bool = false
 var _victory_outro_elapsed: float = 0.0
 var _victory_orb_pos: Vector2 = Vector2.ZERO
 var _outro_gate := InputGate.new()
+var _picked_any_fragment: bool = false
 
 ## 本场战斗实际在跑的场与发射器（按 patterns 建，或退回场景里那一个）
 var _fields: Array = []
@@ -262,6 +263,7 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	# ∂面 / i / lim 先出标志性散弹/螺旋，再按回合与规整墙/线/环交替；其余主战先出规整墙/线/环再按回合交替
 	_formation_phase = not (primary_def.id in ["partial", "i", "lim"])
 	_turn_index = 0
+	_picked_any_fragment = false
 	_apply_cadence_active(true)
 
 	if avatar != null:
@@ -274,8 +276,10 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 		arena_view.set_arena(ARENA)
 		arena_view.set_resume_cue(0.0, Vector2.ZERO)
 		arena_view.set_exit_orb(false)
+		arena_view.guide_fragment_enabled = (primary_def.id == "int_face")
 	_sync_emitters_to_npc()
 	if menu != null:
+		menu.start_unselected = true
 		menu.close()
 	if health_panel != null:
 		health_panel.set_session(session)
@@ -346,6 +350,9 @@ func _group_slot_pos(idx: int, total: int) -> Vector2:
 func _build_group_visuals(defs: Array[NPCDefinition]) -> void:
 	_clear_extra_visuals()
 	var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
+	if arena_view != null:
+		arena_view.guide_player_pos = av_pos
+		arena_view.guide_fragment_enabled = (not _picked_any_fragment and session.primary_definition() != null and session.primary_definition().id == "int_face")
 	if npc_visual != null:
 		npc_visual.enter_battle(defs[0].id, ARENA, av_pos)
 		npc_visual.modulate = Color(1.0, 1.0, 1.0, 0.92)
@@ -583,6 +590,9 @@ func _process(delta: float) -> void:
 	_turn_dodge_time += delta
 
 	var av_pos := avatar.global_position if avatar != null else ARENA.position + ARENA.size * AVATAR_SPAWN
+	if arena_view != null:
+		arena_view.guide_player_pos = av_pos
+		arena_view.guide_fragment_enabled = (not _picked_any_fragment and session.primary_definition() != null and session.primary_definition().id == "int_face")
 	for ei in range(session.enemies.size()):
 		var v := _visual_for(ei)
 		var act: BattleActor = session.enemies[ei]
@@ -858,6 +868,9 @@ func afterimage_count() -> int:
 func open_menu() -> void:
 	if menu == null or session == null:
 		return
+	_picked_any_fragment = true
+	if arena_view != null:
+		arena_view.guide_fragment_enabled = false
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null:
 		am.call("play_sfx", "catch_hash", -5.0)
@@ -1338,15 +1351,13 @@ func _apply_battle_result(reason: int) -> void:
 		for item_id in d.drop_table:
 			if _rolls_drop(d.drop_chance):
 				Progress.inventory.add(String(item_id))
-		# 货币「机构卷」（PHO/物品/0.md 第六节）：按战斗等级给基础卷，以「理解」结束额外 +1
+		# 货币「机构卷」：按战斗等级给基础卷（暴算与理解平等，不再给理解额外加卷）
 		var base_coupons := 1
 		match int(d.kind):
 			NPCDefinition.Kind.MINI_BOSS, NPCDefinition.Kind.BRANCH:
 				base_coupons = 2
 			NPCDefinition.Kind.BOSS:
 				base_coupons = 3
-		if act_understood:
-			base_coupons += 1
 		Progress.add_coupons(base_coupons)
 		if act_understood:
 			Progress.mark_understood(d.id)

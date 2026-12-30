@@ -397,9 +397,9 @@ func _draw_intro(f: Font) -> void:
 		_stage.draw_string(f, Vector2(640.0 - tw * 0.5, 616.0), sub,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.95, 0.97, 1.0, alpha))
 
-	# 右下角轻提示
-	_stage.draw_string(f, Vector2(1070.0, 694.0), "[Enter] 下一幕  [Esc] 跳过",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 0.62, 0.76, 0.45))
+	# 右下角轻提示（清晰可读又不喧宾夺主）
+	_stage.draw_string(f, Vector2(1056.0, 694.0), "[Enter] 下一幕  [Esc] 跳过",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.78, 0.85, 0.96, 0.85))
 
 func _draw_intro_desk_and_textbook(f: Font, a: float) -> void:
 	# 暖色台灯光锥
