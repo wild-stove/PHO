@@ -40,7 +40,7 @@ const DATA := {
 		"intro": "你追不上我。",
 		"ready": "* lim 停了下来。第一次，它没有继续靠近。",
 		"understand_outro": "你到了。",
-		"defeat_outro": "……你直接把 x 代进去了。你到了。用了一种我不喜欢的方式。",
+		"defeat_outro": "……你直接把 x 代进去了。答案是对的。",
 		"rounds": [
 			{
 				"prompt": "我一直在靠近……但从不抵达。",
@@ -97,7 +97,7 @@ const DATA := {
 		"missing_req": "你连靠近都没懂，怎么懂旋转？",
 		"ready": "你懂了。* i 的残影和本体，重合在了一起。",
 		"understand_outro": "你进入了复平面。",
-		"defeat_outro": "……你给我取了模。只剩下长度，方向全没了。",
+		"defeat_outro": "……你给我取了模。数值算出来了。",
 		"rounds": [
 			{
 				"prompt": "我在旋转，你看不见。",
@@ -244,7 +244,7 @@ const DATA := {
 		"intro": "我们负责变换。",
 		"ready": "* 矩阵方块 停止旋转，每个元素都安静地待在自己的位置上。",
 		"understand_outro": "你懂了。",
-		"defeat_outro": "……逐项算完了。九个数，一个都没错。可你没看见，我们是一个整体。",
+		"defeat_outro": "……逐项算完了。九个数，一个都没错。",
 		"rounds": [
 			{
 				"prompt": "我们负责变换。你想被变成什么？",
@@ -297,7 +297,7 @@ const DATA := {
 		"intro": "方向，全是方向。",
 		"ready": "* ▽ 不再乱指了。它在等你自己选一个方向。",
 		"understand_outro": "你懂了。",
-		"defeat_outro": "……三个分量你全求出来了。可你没问我，为什么要指向那里。",
+		"defeat_outro": "……三个分量你全求出来了。方向没错。",
 		"rounds": [
 			{
 				"prompt": "方向，全是方向。你往哪走？",
@@ -350,7 +350,7 @@ const DATA := {
 		"missing_req": "ε：你连 lim 都没懂。  δ：……先去找它吧。",
 		"ready": "* ε 和 δ 第一次同时看向了你。",
 		"understand_outro": "你懂了。",
-		"defeat_outro": "ε：……你直接把极限算出来了。  δ：……可是没有证明。",
+		"defeat_outro": "ε：……极限值算出来了。  δ：……数值是对的。",
 		"rounds": [
 			{
 				"prompt": "ε：我给你一个误差。很小，很小。",
@@ -409,7 +409,7 @@ const DATA := {
 		"missing_req": "你还不认识 ∫。我只是它绕了一圈的样子。",
 		"ready": "* ∮ 的转速慢了下来。路径里的点，一个接一个熄灭了。",
 		"understand_outro": "你懂了。",
-		"defeat_outro": "……你一段一段地积了出来。很辛苦吧。其实只要看看里面就好了。",
+		"defeat_outro": "……你一段一段地积了出来。结果是对的。",
 		"rounds": [
 			{
 				"prompt": "闭合的路，完整的积累。",

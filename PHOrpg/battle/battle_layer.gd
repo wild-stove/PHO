@@ -287,6 +287,14 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 		dialogue_window.visible = true
 
 	set_active_visuals(true)
+	var am_start := get_node_or_null("/root/AudioManager")
+	if am_start != null:
+		var bgm_id := "battle_boss"
+		if primary_def.id == "fusion":
+			bgm_id = "battle_fusion"
+		elif int(primary_def.kind) == int(NPCDefinition.Kind.RANDOM):
+			bgm_id = "battle_mob"
+		am_start.call("play_bgm", bgm_id, 0.08)
 	if arena_view != null:
 		arena_view.set_resume_cue(0.0, Vector2.ZERO)
 		arena_view.set_exit_orb(false)
@@ -850,6 +858,9 @@ func afterimage_count() -> int:
 func open_menu() -> void:
 	if menu == null or session == null:
 		return
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", "catch_hash", -5.0)
 	menu.open(session)
 
 ## 把每个弹幕发射器动态锚定到活体 NPC 的对应部位与实时瞄准方向。
@@ -983,6 +994,20 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 	var out := session.perform(action, payload)
 	var tidx := int(out.get("target", 0))
 	var tv := _visual_for(tidx)
+	var am_act := get_node_or_null("/root/AudioManager")
+	if am_act != null:
+		if action == BattleSession.Action.ATTACK:
+			var acc := float(out.get("accuracy", 1.0))
+			if acc >= 0.85:
+				am_act.call("play_sfx", "hit_great", -4.0)
+			elif acc >= 0.35:
+				am_act.call("play_sfx", "hit_ok", -5.0)
+			else:
+				am_act.call("play_sfx", "hit_miss", -5.0)
+		elif action == BattleSession.Action.PONDER:
+			am_act.call("play_sfx", "ponder_ok" if bool(out.get("correct", false)) else "ponder_bad", -5.0)
+		elif action == BattleSession.Action.UNDERSTAND:
+			am_act.call("play_sfx", "understand_win", -3.0)
 	if tv != null:
 		if action == BattleSession.Action.ATTACK:
 			tv.trigger_hit()
@@ -1021,8 +1046,11 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 		var end_won := session.end_reason == BattleSession.Reason.ENEMY_DEFEATED or session.end_reason == BattleSession.Reason.UNDERSTOOD
 		var live_scene := is_inside_tree() and get_parent() != null and get_parent().get_node_or_null("MapLayer") != null
 		if end_won and live_scene and bid_end != "fusion":
-			# 实机胜利收尾：清弹幕停火，保留玩家奇点自由移动；不设强制倒计时截断阅读，
+			# 实机胜利收尾：立即淡出战斗音乐，清弹幕停火，保留玩家奇点自由移动；
 			# 玩家看完 cmd.exe 退场台词后吃掉中央 ✦ 或按确认键即可离场
+			var am_win := get_node_or_null("/root/AudioManager")
+			if am_win != null:
+				am_win.call("stop_bgm", 0.45)
 			_victory_outro_active = true
 			_victory_outro_elapsed = 0.0
 			_victory_orb_pos = ARENA.get_center()
@@ -1162,6 +1190,10 @@ func finish() -> void:
 	_set_arena_frozen(false)
 	_set_dim(0.0)
 	set_active_visuals(false)
+	if reason != BattleSession.Reason.PLAYER_DEFEATED:
+		var am_end := get_node_or_null("/root/AudioManager")
+		if am_end != null:
+			am_end.call("restore_explore_bgm", 0.85)
 	if avatar != null:
 		avatar.invulnerable = false
 	_set_world_frozen(false)
@@ -1246,9 +1278,18 @@ func _on_story_stage_finished(sid: String, followup: NPCDefinition) -> void:
 	if sid == "lv0_fusion_outro":
 		_unlock_chapter_exit()
 	elif sid == "lv0_chapter_clear":
-		_return_to_main_menu()
+		_goto_next_chapter("lv1_entry", "start")
 
 	story_finished.emit(sid)
+
+func _goto_next_chapter(map_id: String, spawn_id: String) -> void:
+	var host := get_parent()
+	if host != null:
+		var mm := host.get_node_or_null("MapManager")
+		if mm != null and mm.has_method("goto"):
+			mm.call("goto", map_id, spawn_id, null, 0.55)
+			return
+	_return_to_main_menu()
 
 func _unlock_chapter_exit() -> void:
 	# 击败融合体后树体保持完整（玩家仍可自由返回探索/商店/支线），仅解锁树顶离章之门。

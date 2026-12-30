@@ -134,6 +134,9 @@ func goto(map_id: String, spawn_id: String, agent: Node = null, duration: float 
 	await _fade_to(0.0, dur)
 
 	_in_flight = false
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_for_map", map_id)
 	map_loaded.emit(map_id)
 	return true
 

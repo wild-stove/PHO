@@ -12,5 +12,5 @@ effect = 2
 amount = 0.55
 duration = 0.9
 radius = 26.0
-description = "移动时留下残影，残影会引走经过的弹幕。
+description = "移动时在身后留下残影，每个残影可抵挡少量经过的弹幕。
 多了一个维度，也多了一个你。"

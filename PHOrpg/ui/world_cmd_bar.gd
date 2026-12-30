@@ -69,8 +69,8 @@ func show_toast(text: String, accent: Color = Color("#5ef2e6"), duration: float 
 func is_active() -> bool:
 	return _active
 
-func show_lines(speaker: String, lines: Array) -> void:
-	if lines.is_empty():
+func show_lines(speaker: String, lines: Variant) -> void:
+	if lines == null or lines.is_empty():
 		return
 	_speaker = speaker
 	_lines.clear()

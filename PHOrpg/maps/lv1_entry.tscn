@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_entry_scenery.gd" id="5_scen"]
+
+[node name="Lv1Entry" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_entry"
+default_spawn = "start"
+transition_duration = 0.55
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("5_scen")
+
+[node name="Floor" type="Node2D" parent="."]
+position = Vector2(640, 620)
+script = ExtResource("2_rect")
+size = Vector2(1280, 140)
+
+[node name="WallLeft" type="Node2D" parent="."]
+position = Vector2(-16, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 720)
+
+[node name="WallRight" type="Node2D" parent="."]
+position = Vector2(1296, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 720)
+
+[node name="start" type="Marker2D" parent="."]
+position = Vector2(280, 500)
+
+[node name="BackToTree" type="Node2D" parent="."]
+position = Vector2(96, 480)
+script = ExtResource("3_portal")
+size = Vector2(72, 140)
+target_map = "lv0_upper"
+target_spawn = "from_lv1_entry"
+transition = 0.45
+
+[node name="InspectDemoTerminal" type="Node2D" parent="."]
+position = Vector2(640, 512)
+script = ExtResource("4_insp")
+size = Vector2(84, 84)
+speaker = "观测终端"
+prompt = "[E] 查看说明"
+lines = PackedStringArray("感谢游玩《PHO》第 0 章 Demo！", "这里将是第 1 章「惯性牢笼」的起点，后续内容正在开发中。", "你可以随时按 Esc 打开菜单返回主界面，也可以往左走回到高树顶层继续探索未完成的支线。")

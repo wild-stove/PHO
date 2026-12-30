@@ -252,6 +252,9 @@ func show_main_menu() -> void:
 	if main_menu != null:
 		main_menu.open()
 	_enter_menu_mode()
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_bgm", "title", 0.6)
 
 func show_settings() -> void:
 	phase = Phase.MENU
@@ -335,6 +338,9 @@ func _play_intro() -> void:
 	if save_select != null:
 		save_select.visible = false
 	set_game_visible(false)
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_bgm", "intro", 0.8)
 	if cutscene == null:
 		start_game()
 		return
@@ -342,6 +348,10 @@ func _play_intro() -> void:
 
 func play_death() -> void:
 	phase = Phase.DEATH
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("stop_bgm", 0.25)
+		am.call("play_sfx", "death_shatter", -2.0)
 	if cutscene == null:
 		show_save_select()
 		return

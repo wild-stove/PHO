@@ -63,6 +63,9 @@ story_id = "lv0_chapter_clear"
 [node name="from_trunk_high" type="Marker2D" parent="."]
 position = Vector2(1474, 1219.5)
 
+[node name="from_lv1_entry" type="Marker2D" parent="."]
+position = Vector2(920, 186)
+
 
 [node name="FruitEvent" type="Node2D" parent="."]
 position = Vector2(1150, 174)

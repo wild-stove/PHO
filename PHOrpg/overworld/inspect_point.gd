@@ -11,7 +11,7 @@ const CELL_W := 12.0
 const CELL_H := 18.0
 
 @export var speaker: String = "观测"
-@export var lines: Array[String] = ["……"]
+@export var lines: PackedStringArray = PackedStringArray(["……"])
 @export var prompt: String = "[E] 调查"
 @export var art_lines: Array[String] = []
 @export var art_color: Color = Color("#ffcb57")
@@ -83,8 +83,16 @@ func _activate() -> void:
 	if bar == null:
 		bar = get_tree().root.find_child("WorldCmdBar", true, false) as WorldCmdBar
 	if bar != null:
-		if picked_name != "" and bar.has_method("show_toast"):
-			bar.call("show_toast", "获得物品：%s" % picked_name, Color("#ffcb57"), 2.8)
+		if picked_name != "":
+			var am := get_node_or_null("/root/AudioManager")
+			if am != null:
+				am.call("play_sfx", "item_get", -3.0)
+			if bar.has_method("show_toast"):
+				bar.call("show_toast", "获得物品：%s" % picked_name, Color("#ffcb57"), 2.8)
+		else:
+			var am2 := get_node_or_null("/root/AudioManager")
+			if am2 != null:
+				am2.call("play_voice", speaker)
 		bar.show_lines(speaker, lines)
 
 func _draw() -> void:

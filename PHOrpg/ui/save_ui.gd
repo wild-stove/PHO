@@ -56,6 +56,9 @@ func _on_slot_chosen(slot: int) -> void:
 		saved.emit(slot)
 	_close()
 	if ok:
+		var am := get_node_or_null("/root/AudioManager")
+		if am != null:
+			am.call("play_sfx", "save_chime", -4.0)
 		var bar := get_tree().get_first_node_in_group("world_cmd_bar")
 		if bar != null and bar.has_method("show_toast"):
 			bar.call("show_toast", "已存档至槽位 %d（HP 已回满）" % (slot + 1), Color("#5ef2e6"), 2.4)

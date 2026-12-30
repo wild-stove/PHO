@@ -167,6 +167,42 @@ func _set_cmd_multi(entries: Array) -> void:
 func _enter_beat(b: int) -> void:
 	var c := ARENA.get_center()
 	match story_id:
+		"lv0_int_face_tutorial":
+			match b:
+				0:
+					_spawn_actor("int", "int_face", c + Vector2(0.0, -56.0), 1.15)
+					_set_cmd("C:\\> help", "暴算：按节拍直接求解 | 寻思：停下来和它对话，摸清它的意思")
+					_set_pickup(c + Vector2(-110.0, 68.0), "▸", NpcVisual.COL_CYAN)
+				1:
+					_set_cmd("C:\\> help", "回忆：使用碎片或换上函数 | 理解：摸清之后即可收束结束")
+					_set_pickup(c + Vector2(110.0, 68.0), "#", NpcVisual.COL_GOLD)
+				_:
+					_finish_now()
+
+		"lv0_lim_pre":
+			match b:
+				0:
+					_spawn_actor("lim", "lim", c + Vector2(0.0, -56.0), 1.15)
+					_set_cmd("旁白", "* lim 朝你飘了过来。停在你面前，只差一点点。")
+					_set_pickup(c + Vector2(-100.0, 68.0), "▸", NpcVisual.COL_CYAN)
+				1:
+					_set_cmd("旁白", "* 它没有碰到你。它永远不会碰到你。")
+					_set_pickup(c + Vector2(100.0, 68.0), "#", NpcVisual.COL_GOLD)
+				_:
+					_finish_now()
+
+		"lv0_i_pre":
+			match b:
+				0:
+					_spawn_actor("i", "i", c + Vector2(0.0, -56.0), 1.15)
+					_set_cmd("旁白", "* 一个斜体的 i 绕着树干转了一圈。")
+					_set_pickup(c + Vector2(-100.0, 68.0), "▸", NpcVisual.COL_CYAN)
+				1:
+					_set_cmd("旁白", "* 转回来的时候，你看到的好像是另一个它。")
+					_set_pickup(c + Vector2(100.0, 68.0), "#", NpcVisual.COL_GOLD)
+				_:
+					_finish_now()
+
 		"lv0_sigma":
 			match b:
 				0:
@@ -293,10 +329,10 @@ func _enter_beat(b: int) -> void:
 					_set_cmd("∫", "不是会算。是懂了。" if understood_win else "答案是对的。")
 					_set_pickup(c + Vector2(110.0, 74.0), "▸", NpcVisual.COL_CYAN)
 				2:
-					_set_cmd("∂", "这棵树，就是我们的定义域。你随时可以回来。" if understood_win else "可你没有问过我们为什么。")
+					_set_cmd("∂", "这棵树，就是我们的定义域。你随时可以回来。" if understood_win else "从 a 到 b，没有误差。")
 					_set_pickup(c + Vector2(-110.0, 74.0), "▸", NpcVisual.COL_ROSE)
 				3:
-					_set_cmd("∫∂融合体", "顶上有一条路。去吧。" if understood_win else "没关系。大多数人都不问。")
+					_set_cmd("∫∂融合体", "顶上有一条路。去吧。")
 					_set_pickup(c + Vector2(0.0, 74.0), "✦", NpcVisual.COL_GOLD)
 				4:
 					if _actors.has("fusion"):
@@ -321,11 +357,11 @@ func _enter_beat(b: int) -> void:
 				2:
 					var u_n := Progress.resolution_events_of(Progress.Resolution.UNDERSTOOD).size()
 					var d_n := Progress.resolution_events_of(Progress.Resolution.DEFEATED).size()
-					var route_line := "* 有些符号，你问过它们为什么。有些，你只要了答案。"
+					var route_line := "* 有些符号，你停下来看了看。有些，你直接算了过去。"
 					if u_n > d_n + 1:
-						route_line = "* 你记住了每一个符号的名字。"
+						route_line = "* 你把一路上的符号都琢磨了一遍。"
 					elif d_n > u_n + 1:
-						route_line = "* 你记住了每一个符号的答案。"
+						route_line = "* 你把一路上的题目都算穿了。"
 					_set_cmd("旁白", route_line)
 					_set_pickup(c + Vector2(0.0, 56.0), "▸", NpcVisual.COL_GOLD)
 				3:

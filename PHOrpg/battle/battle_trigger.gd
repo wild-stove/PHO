@@ -107,6 +107,22 @@ func is_resolved() -> bool:
 		return bool(resolved_source.call(definition.id))
 	return Progress.is_resolved(definition.id)
 
+const PRE_BATTLE_STORIES := {
+	"int_face": "lv0_int_face_tutorial",
+	"lim": "lv0_lim_pre",
+	"i": "lv0_i_pre",
+}
+
+const POST_BATTLE_LINES := {
+	"int_face": [
+		"* ∫面 消失的地方，掉下来一个小小的 +C。",
+		"* 它看了你一眼，跑向了树根。",
+	],
+	"partial": [
+		"* ∂面 碎掉的地方，什么常数也没有留下。",
+	],
+}
+
 func _on_triggered(_agent: Node) -> void:
 	if unit() == null or battle_layer == null or battle_layer.is_active():
 		return
@@ -118,7 +134,14 @@ func _on_triggered(_agent: Node) -> void:
 	elif is_resolved():
 		enabled = false
 		return
-	if not battle_layer.start_battle(unit(), fragments()):
+	var u := unit()
+	var live_scene := battle_layer.get_parent() != null and battle_layer.get_parent().get_node_or_null("MapLayer") != null
+	var started := false
+	if live_scene and PRE_BATTLE_STORIES.has(u.id) and battle_layer.has_method("start_story"):
+		started = bool(battle_layer.call("start_story", String(PRE_BATTLE_STORIES[u.id]), u))
+	else:
+		started = battle_layer.start_battle(u, fragments())
+	if not started:
 		return
 	if one_shot:
 		enabled = false
@@ -134,4 +157,9 @@ func _on_battle_finished(reason: int) -> void:
 	if reason != BattleSession.Reason.PLAYER_DEFEATED:
 		Progress.mark_battle_done(state_key())
 		_sync_visual()
+		var u := unit()
+		if u != null and POST_BATTLE_LINES.has(u.id) and is_inside_tree():
+			var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+			if bar != null and bar.has_method("show_lines"):
+				bar.call("show_lines", "旁白", POST_BATTLE_LINES[u.id])
 	battle_done.emit(reason)

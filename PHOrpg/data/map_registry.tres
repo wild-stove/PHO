@@ -68,5 +68,9 @@ entries = {
 "lv0_branch_contour": {
 "scene": "res://maps/branch_contour.tscn",
 "spawn": "from_twig"
+},
+"lv1_entry": {
+"scene": "res://maps/lv1_entry.tscn",
+"spawn": "start"
 }
 }

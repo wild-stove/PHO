@@ -10,5 +10,5 @@ kind = 1
 effect = 10
 amount = 0.0
 duration = 0.0
-description = "下一次使用的碎片效果翻倍。
+description = "下一次使用的碎片效果提升至 2.5 倍。
 乘法，总比加法来得快。"

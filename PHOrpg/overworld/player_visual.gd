@@ -40,9 +40,15 @@ func _process(delta: float) -> void:
 		if _was_on_floor and not on_floor and vel.y < -120.0:
 			_squash = Vector2(0.80, 1.24)
 			_spawn_dust(Vector2(0.0, 17.0), 5, 52.0)
+			var am := get_node_or_null("/root/AudioManager")
+			if am != null:
+				am.call("play_sfx", "jump", -9.0)
 		elif not _was_on_floor and on_floor:
 			_squash = Vector2(1.22, 0.80)
 			_spawn_dust(Vector2(0.0, 17.0), 6, 68.0)
+			var am2 := get_node_or_null("/root/AudioManager")
+			if am2 != null:
+				am2.call("play_sfx", "land", -11.0)
 		_was_on_floor = on_floor
 	else:
 		_was_on_floor = true

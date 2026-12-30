@@ -87,7 +87,7 @@ position = Vector2(328, 412)
 script = ExtResource("7_insp")
 size = Vector2(72, 92)
 speaker = "书架"
-lines = PackedStringArray("一摞《五年高考三年模拟》。", "再往下是《五年竞赛三年模拟》。", "压在最底下的，是一本还没拆封的《高等数学（上册）》。")
+lines = PackedStringArray("一摞绿封面的同济《高等数学（第七版 上册）》。", "再往下是棕封面的梁昆淼《数学物理方法（第五版）》。", "压在最底下的，是一本白底封面的顾樵《数学物理方法》，翻得书脊都软了。")
 
 [node name="InspectPoster" type="Node2D" parent="."]
 position = Vector2(298, 206)
