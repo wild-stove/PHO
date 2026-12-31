@@ -22,8 +22,23 @@ const C_RUST_FG := Color("#b86342")
 const C_AMBER := Color("#f0b43c")
 const C_BONE := Color("#efe6d2")
 
-## 41 复 T1 调摆长小游戏状态：0 = 短摆(失谐晃动) / 1 = 匹配摆长 l=g/ω²(反相吸振大楼静止!) / 2 = 长摆(失谐晃动)
-@export var pendulum_mode: int = 0
+## 41 复 T1 连续调摆长：归一化摆长 l / (g/ω²) ∈ [0.42, 1.62]，反相吸振甜蜜点为 1.00 ± 0.09
+@export var pendulum_length: float = 0.52
+## 兼容只读档位（0 = 偏短 / 1 = 已调谐 l≈g/ω² / 2 = 偏长）
+var pendulum_mode: int = 0
+
+func is_tuned() -> bool:
+	return absf(pendulum_length - 1.0) <= 0.09
+
+func detune_ratio() -> float:
+	if is_tuned():
+		return 0.0
+	return clampf(absf(pendulum_length - 1.0) / 0.55, 0.08, 1.0)
+
+func set_pendulum_length(v: float) -> void:
+	pendulum_length = clampf(v, 0.42, 1.62)
+	pendulum_mode = 1 if is_tuned() else (0 if pendulum_length < 1.0 else 2)
+	queue_redraw()
 
 var _time: float = 0.0
 var _wind_strength: float = 0.0
@@ -111,12 +126,13 @@ func _draw() -> void:
 		if ch != "" and ch != " ":
 			draw_string(f, Vector2(px, py + CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, fg)
 
-	# 2) 41 复 T1 图 1a 动态高层阻尼系统（水平弹簧 k + 滚轮刚体 M + 风力 F(t) + 反相摆锤 m）
-	#    pendulum_mode == 1 (l = g/ω²) 时大楼振幅骤降为 0，摆锤稳定反相吸振！
-	var b_amp := 0.0 if pendulum_mode == 1 else (14.0 if pendulum_mode == 0 else 10.0)
-	var b_dx := roundf((sin(_time * 1.9) * b_amp) / 3.0) * 3.0
-	var arm_len_y := 18.0 if pendulum_mode == 0 else (56.0 if pendulum_mode == 1 else 96.0)
-	var bob_amp := 28.0 if pendulum_mode == 0 else (68.0 if pendulum_mode == 1 else 36.0)
+	# 2) 41 复 T1 图 1a 动态高层阻尼系统（连续摆长响应：越接近 l = g/ω² 大楼振幅越小，进入甜蜜点归零！）
+	var det := detune_ratio()
+	var b_amp := 0.0 if is_tuned() else lerpf(2.5, 19.0, det)
+	var b_dx := roundf((sin(_time * 1.9) * b_amp) / 2.0) * 2.0
+	var len_t := clampf((pendulum_length - 0.42) / 1.20, 0.0, 1.0)
+	var arm_len_y := lerpf(16.0, 102.0, len_t)
+	var bob_amp := lerpf(68.0, 26.0, det)
 	var bob_dx := -sin(_time * 1.9) * bob_amp
 	var ox := -84.0 + b_dx
 	var oy := -234.0

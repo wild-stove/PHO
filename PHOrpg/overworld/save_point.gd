@@ -93,6 +93,7 @@ const SAVE_FLAVORS := {
 	"lv0_branch_epsdelta": "* 不管误差多小，你都能把它控制住。至少现在可以。",
 	"lv0_branch_contour": "* 绕了一圈，你又回到了这里。这一次，不太一样。",
 	"lv1_plain": "* 周期微风刚好停了一瞬。你把进度记了下来。",
+	"lv1_rotary": "* 脚下的极坐标刻度转得人发晕。你决定先站稳记个档。",
 }
 
 func request_save() -> bool:

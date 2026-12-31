@@ -80,5 +80,17 @@ entries = {
 "lv1_shop_com": {
 "scene": "res://maps/lv1_shop_com.tscn",
 "spawn": "from_outside"
+},
+"lv1_side_rolling": {
+"scene": "res://maps/lv1_side_rolling.tscn",
+"spawn": "from_plain"
+},
+"lv1_corr_1": {
+"scene": "res://maps/lv1_corr_1.tscn",
+"spawn": "from_plain"
+},
+"lv1_rotary": {
+"scene": "res://maps/lv1_rotary.tscn",
+"spawn": "from_corr1"
 }
 }

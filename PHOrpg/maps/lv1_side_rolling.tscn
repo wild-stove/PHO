@@ -1,0 +1,145 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_side_rolling_scenery.gd" id="5_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="6_bg"]
+
+[node name="Lv1SideRolling" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_side_rolling"
+default_spawn = "from_plain"
+topdown_mode = true
+camera_limits = Rect2(-90, 0, 1280, 840)
+transition_duration = 0.45
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("6_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("5_scen")
+
+[node name="WallNorth" type="Node2D" parent="."]
+position = Vector2(550, 74)
+script = ExtResource("2_rect")
+size = Vector2(836, 32)
+
+[node name="WallWest" type="Node2D" parent="."]
+position = Vector2(116, 405)
+script = ExtResource("2_rect")
+size = Vector2(32, 630)
+
+[node name="WallEast" type="Node2D" parent="."]
+position = Vector2(984, 405)
+script = ExtResource("2_rect")
+size = Vector2(32, 630)
+
+[node name="WallSouthLeft" type="Node2D" parent="."]
+position = Vector2(292, 706)
+script = ExtResource("2_rect")
+size = Vector2(384, 32)
+
+[node name="WallSouthRight" type="Node2D" parent="."]
+position = Vector2(808, 706)
+script = ExtResource("2_rect")
+size = Vector2(384, 32)
+
+[node name="WallSouthRoadWest" type="Node2D" parent="."]
+position = Vector2(468, 796)
+script = ExtResource("2_rect")
+size = Vector2(32, 148)
+
+[node name="WallSouthRoadEast" type="Node2D" parent="."]
+position = Vector2(632, 796)
+script = ExtResource("2_rect")
+size = Vector2(32, 148)
+
+[node name="WallSouthRoadStop" type="Node2D" parent="."]
+position = Vector2(550, 860)
+script = ExtResource("2_rect")
+size = Vector2(132, 32)
+
+[node name="RailPostLeft" type="Node2D" parent="."]
+position = Vector2(222, 288)
+script = ExtResource("2_rect")
+size = Vector2(36, 144)
+
+[node name="RailPostRight" type="Node2D" parent="."]
+position = Vector2(878, 288)
+script = ExtResource("2_rect")
+size = Vector2(36, 144)
+
+[node name="TableApronLeft" type="Node2D" parent="."]
+position = Vector2(372, 621)
+script = ExtResource("2_rect")
+size = Vector2(264, 18)
+
+[node name="TableApronRight" type="Node2D" parent="."]
+position = Vector2(728, 621)
+script = ExtResource("2_rect")
+size = Vector2(264, 18)
+
+[node name="TableRailLeft" type="Node2D" parent="."]
+position = Vector2(246, 387)
+script = ExtResource("2_rect")
+size = Vector2(12, 450)
+
+[node name="TableRailRight" type="Node2D" parent="."]
+position = Vector2(854, 387)
+script = ExtResource("2_rect")
+size = Vector2(12, 450)
+
+[node name="TableRailTop" type="Node2D" parent="."]
+position = Vector2(550, 171)
+script = ExtResource("2_rect")
+size = Vector2(596, 18)
+
+[node name="from_plain" type="Marker2D" parent="."]
+position = Vector2(550, 740)
+
+[node name="BackToPlain" type="Node2D" parent="."]
+position = Vector2(550, 826)
+script = ExtResource("3_portal")
+size = Vector2(132, 36)
+target_map = "lv1_plain"
+target_spawn = "from_rolling"
+duration_override = 0.45
+
+[node name="InspectRollingBoss" type="Node2D" parent="."]
+position = Vector2(550, 390)
+script = ExtResource("4_insp")
+size = Vector2(92, 92)
+speaker = "纯滚台球"
+prompt = "[E] 观测"
+art_lines = Array[String]([" (Q) ", "  ↘  ", " (T) "])
+art_color = Color(0.95, 0.78, 0.32, 1)
+lines = PackedStringArray("（Phase 3 战斗占位）纯滚台球支线精英（CPhO 41 复 T2），后续接入 μ 解锁战。")
+
+[node name="InspectCueStick" type="Node2D" parent="."]
+position = Vector2(815, 565)
+script = ExtResource("4_insp")
+size = Vector2(64, 64)
+speaker = "球杆刻度"
+prompt = "[E] 查看"
+icon_id = "board_mech"
+lines = PackedStringArray("（占位文案）球杆击球高度标着 h = 7/5 R——恰好零滑移直接纯滚。")
+
+[node name="LampNW" type="Node2D" parent="."]
+position = Vector2(192, 156)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）照亮测绘台西北角的工业路灯。")
+
+[node name="LampNE" type="Node2D" parent="."]
+position = Vector2(908, 156)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）照亮测绘台东北角的工业路灯。")

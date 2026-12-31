@@ -133,20 +133,10 @@ position = Vector2(736, 598)
 script = ExtResource("2_rect")
 size = Vector2(32, 164)
 
-[node name="WallSouthPlazaNorthWest" type="Node2D" parent="."]
-position = Vector2(832, 664)
+[node name="WallSouthPlazaNorth" type="Node2D" parent="."]
+position = Vector2(1116, 676)
 script = ExtResource("2_rect")
-size = Vector2(160, 32)
-
-[node name="WallOilPoolCore" type="Node2D" parent="."]
-position = Vector2(1120, 495)
-script = ExtResource("2_rect")
-size = Vector2(416, 416)
-
-[node name="WallSouthPlazaNorthEast" type="Node2D" parent="."]
-position = Vector2(1404, 664)
-script = ExtResource("2_rect")
-size = Vector2(152, 32)
+size = Vector2(728, 32)
 
 [node name="WallEastRidgeWest" type="Node2D" parent="."]
 position = Vector2(1464, 463)
@@ -250,6 +240,22 @@ target_map = "lv1_entry"
 target_spawn = "from_plain"
 duration_override = 0.45
 
+[node name="ToSideRolling" type="Node2D" parent="."]
+position = Vector2(522, 14)
+script = ExtResource("3_portal")
+size = Vector2(132, 36)
+target_map = "lv1_side_rolling"
+target_spawn = "from_plain"
+duration_override = 0.45
+
+[node name="ToCorr1" type="Node2D" parent="."]
+position = Vector2(1479, 1266)
+script = ExtResource("3_portal")
+size = Vector2(138, 36)
+target_map = "lv1_corr_1"
+target_spawn = "from_plain"
+duration_override = 0.45
+
 [node name="SavePlainEntry" type="Node2D" parent="."]
 position = Vector2(240, 780)
 script = ExtResource("4_save")
@@ -266,13 +272,17 @@ art_lines = Array[String](["∿∿∿", "∿◉∿", "∿∿∿"])
 art_color = Color(0.96, 0.72, 0.25, 1)
 lines = PackedStringArray("（Phase 2 地形占位）受迫振动以满宽触发区镇守南侧风口，北侧高台已断头封死绕行。")
 
-[node name="InspectPendulumSwitch" type="Node2D" parent="."]
-position = Vector2(676, 742)
+[node name="WinchShort" type="Node2D" parent="."]
+position = Vector2(624, 748)
 script = ExtResource("9_pswitch")
-size = Vector2(76, 76)
-speaker = "摆长调谐台"
-prompt = "[E] 调节摆长 l"
-lines = PackedStringArray("（摆长 l₁ · 偏短）单摆固有频率高于风载，楼架仍在受迫晃动。")
+size = Vector2(64, 52)
+adjust_rate = -0.28
+
+[node name="WinchLong" type="Node2D" parent="."]
+position = Vector2(708, 748)
+script = ExtResource("9_pswitch")
+size = Vector2(64, 52)
+adjust_rate = 0.28
 
 [node name="InspectPotentialU" type="Node2D" parent="."]
 position = Vector2(1890, 690)
@@ -309,7 +319,7 @@ size = Vector2(64, 64)
 speaker = "打点计时器"
 prompt = "[E] 查看纸带"
 icon_id = "ticker_timer"
-lines = PackedStringArray("（占位文案）纸带上的点距正在周期性地疏密交替。")
+lines = PackedStringArray("（占位文案）纸带记录着东侧风洞的周期频率；旁边绞盘连着油池阻尼摆——摆长与风频匹配时，楼架与东侧强风会一并稳住。")
 
 [node name="InspectFlyerCom" type="Node2D" parent="."]
 position = Vector2(1560, 1020)

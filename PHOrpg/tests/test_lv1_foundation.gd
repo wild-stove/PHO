@@ -131,14 +131,25 @@ func test_lv1_plain_pendulum_switch_cycles_damper() -> void:
 	assert_true(ps != null, "lv1_plain.tscn 应可加载")
 	var inst := ps.instantiate()
 	var damper := inst.get_node_or_null("DamperLandmark")
-	var sw := inst.get_node_or_null("InspectPendulumSwitch")
-	assert_true(damper != null and sw != null, "lv1_plain 应包含 DamperLandmark 与 InspectPendulumSwitch")
-	assert_eq(int(damper.get("pendulum_mode")), 0)
-	assert_eq(int(sw.call("cycle_mode")), 1)
-	assert_eq(int(damper.get("pendulum_mode")), 1)
-	assert_true(String(sw.get("lines")[0]).contains("g/ω²"), "调谐档应反馈 g/ω²")
-	assert_eq(int(sw.call("cycle_mode")), 2)
-	assert_eq(int(sw.call("cycle_mode")), 0)
+	var w_short := inst.get_node_or_null("WinchShort")
+	var w_long := inst.get_node_or_null("WinchLong")
+	assert_true(damper != null and w_short != null and w_long != null, "lv1_plain 应包含 DamperLandmark 与双绞盘 WinchShort/WinchLong")
+	Progress.reach.erase("lv1_t1_tuned")
+	assert_true(not bool(damper.call("is_tuned")), "初始摆长应处于失谐态")
+	# 站在放长绞盘踏板上持续约 1.8s（0.52 + 1.8*0.28 = 1.024）精准落入反相吸振甜蜜点
+	for _i in range(18):
+		w_long.call("step_adjust", 0.1)
+	assert_true(bool(damper.call("is_tuned")), "站立放长摆臂至 l≈1.0 应达成反相吸振")
+	assert_true(Progress.count("lv1_t1_tuned") > 0, "达成反相吸振应持久化记录")
+	# 继续站着不走会调过头重新失谐！
+	for _i in range(10):
+		w_long.call("step_adjust", 0.1)
+	assert_true(not bool(damper.call("is_tuned")), "继续站立应调过头重新失谐")
+	# 改踩收短绞盘回拉至甜蜜点
+	for _i in range(10):
+		w_short.call("step_adjust", 0.1)
+	assert_true(bool(damper.call("is_tuned")), "改踩收短绞盘应能回拉至反相吸振甜蜜点")
+	Progress.reach.erase("lv1_t1_tuned")
 	inst.free()
 
 func test_lv1_entry_layered_structure() -> void:
@@ -166,3 +177,65 @@ func test_save_select_defaults_to_last_slot() -> void:
 	assert_eq(ss.cursor, 2, "存档窗口应默认将光标停在上一次读/存的槽位 2")
 	ss.free()
 	Progress.current_slot = prev
+
+func test_lv1_phase3_batch1_maps_and_rotary_minigame() -> void:
+	for path in ["res://maps/lv1_side_rolling.tscn", "res://maps/lv1_corr_1.tscn", "res://maps/lv1_rotary.tscn"]:
+		var ps := load(path) as PackedScene
+		assert_true(ps != null, "应能加载 %s" % path)
+		var inst := ps.instantiate()
+		assert_true((inst.get("camera_limits") as Rect2).size.x > 0.0, "%s 应配置 camera_limits" % path)
+		if path.ends_with("lv1_rotary.tscn"):
+			var lm := inst.get_node_or_null("RotaryLandmark")
+			var sw := inst.get_node_or_null("InspectRotarySwitch")
+			assert_true(lm != null and sw != null, "lv1_rotary 应包含 RotaryLandmark 与 InspectRotarySwitch")
+			# 不在正西窗口时敲击应判定击空
+			lm.set("_phi", 0.0)
+			var miss: Dictionary = sw.call("strike")
+			assert_true(not bool(miss["hit"]), "小球不在正西准星时敲击应击空")
+			# 瞄准正西窗口施加冲量：顺势（δ̇ ≥ 0）叠加增大振幅，逆势（δ̇ < 0）抵消减小振幅！
+			var w0 := float(lm.call("current_omega"))
+			lm.set("_phi", PI)
+			var r1: Dictionary = sw.call("strike")
+			assert_true(bool(r1["hit"]) and bool(r1["pumped"]), "第 1 次顺势敲击应激发章动")
+			lm.set("_phi", PI)
+			var r2: Dictionary = sw.call("strike")
+			assert_true(bool(r2["hit"]) and float(r2["amp_after"]) > float(r1["amp_after"]), "同相顺势第 2 次敲击应继续叠加增大振幅")
+			# 反相（向内回摆 δ̇ < 0）敲击应抵消一部分振幅
+			lm.set("_delta", 0.0)
+			lm.set("_delta_dot", -0.50)
+			lm.set("_phi", PI)
+			var r3: Dictionary = sw.call("strike")
+			assert_true(bool(r3["hit"]) and float(r3["amp_after"]) < float(r3["amp_before"]), "逆势回摆敲击应抵消减小振幅")
+			# 验证 θ = θ_M 慢速谷底与 θ = θ_min 加速波峰
+			lm.set("_delta", 0.50)
+			var w_min := float(lm.call("current_omega"))
+			lm.set("_delta", -0.35)
+			var w_max := float(lm.call("current_omega"))
+			assert_true(w_min < w0 and w_max > w0, "由 42 复 T6 第 (2) 问：章动后 ω(t) 应在 ω₀ 上下周期振荡")
+		inst.free()
+
+func test_static_ellipse_solid_and_hollow() -> void:
+	var root_n := Node2D.new()
+	var pit := StaticEllipse.new()
+	pit.position = Vector2(500.0, 500.0)
+	pit.radii = Vector2(100.0, 80.0)
+	pit.hollow = false
+	root_n.add_child(pit)
+	var ring := StaticEllipse.new()
+	ring.position = Vector2(500.0, 500.0)
+	ring.radii = Vector2(300.0, 240.0)
+	ring.hollow = true
+	ring.openings = Array([Rect2(150.0, 460.0, 120.0, 80.0)], TYPE_RECT2, "", null)
+	root_n.add_child(ring)
+	var cs := ColliderSet.new()
+	cs.build_from(root_n)
+	# 试图闯入内椭圆 -> 被平滑推回边界外
+	var res_in := cs.move_and_collide(Vector2(550.0, 500.0), Vector2(10.0, 10.0), Vector2(-10.0, 0.0))
+	assert_true((res_in["position"] as Vector2).x >= 609.0, "实心椭圆应把玩家平滑推回边界外")
+	# 试图从非豁口走出外椭圆 -> 被拉回外环内
+	var res_out := cs.move_and_collide(Vector2(500.0, 740.0), Vector2(10.0, 10.0), Vector2(0.0, 30.0))
+	assert_true((res_out["position"] as Vector2).y <= 731.0, "空心椭圆非豁口处应把玩家留在环内")
+	# 从西侧豁口走出 -> 允许穿过
+	var res_open := cs.move_and_collide(Vector2(210.0, 500.0), Vector2(10.0, 10.0), Vector2(-30.0, 0.0))
+	assert_true((res_open["position"] as Vector2).x <= 181.0, "空心椭圆豁口处应允许自由穿出")
+	root_n.free()

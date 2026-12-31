@@ -131,12 +131,31 @@ func _process(delta: float) -> void:
 	# 若玩家已把 41 复 T1 阻尼摆调谐至匹配摆长 l=g/ω²，风压显著减弱！
 	var damper := get_parent().get_node_or_null("DamperLandmark")
 	var tuned := (damper != null and int(damper.get("pendulum_mode")) == 1)
-	var cycle := fmod(_time, 4.5)
-	_wind_strength = (sin((cycle / 1.8) * PI) * (0.22 if tuned else 1.0)) if cycle < 1.8 else 0.0
+	# 从左往右风的【占空比】与【风力强度】同步递增（明确右边风强！）：
+	# 西侧轻风（占空比 28%、-115 px/s）-> 东/南侧持续强风（占空比 100%、-390 px/s > 步行速度），
+	# 调谐至 l ≈ g/ω² 后，强风全图平息为微风。
+	const PERIOD := 4.0
+	var phase := fmod(_time, PERIOD) / PERIOD
+	var p := get_tree().get_first_node_in_group("player") as Node2D
+	var px := p.global_position.x if p != null else 700.0
+	var east_t := clampf((px - 620.0) / 640.0, 0.0, 1.0)
+	var duty := lerpf(0.28, 1.00, east_t)
+	var gust := 0.0
+	if duty >= 0.99:
+		gust = 1.0
+	elif phase < duty:
+		var edge := minf(0.10, duty * 0.22)
+		var env := 1.0
+		if phase < edge:
+			env = phase / maxf(edge, 0.001)
+		elif phase > duty - edge:
+			env = (duty - phase) / maxf(edge, 0.001)
+		gust = clampf(env, 0.0, 1.0)
+	_wind_strength = gust * (0.08 if tuned else 1.0)
 	if _wind_strength > 0.05 and GameState.top() == GameState.Mode.OVERWORLD:
-		var p := get_tree().get_first_node_in_group("player")
 		if p != null and p.has_method("add_external_drift"):
-			p.call("add_external_drift", Vector2(-115.0 * _wind_strength, 0.0))
+			var force := lerpf(115.0, 390.0, east_t)
+			p.call("add_external_drift", Vector2(-force * _wind_strength, 0.0))
 	var now_main := (Progress.lv1_route == "main")
 	if now_main != _last_locked_main:
 		_last_locked_main = now_main
@@ -425,8 +444,14 @@ func _draw() -> void:
 		var b: Rect2 = bv
 		draw_rect(Rect2(b.position.x, b.end.y, b.size.x, 6.0), Color(0.03, 0.04, 0.08, 0.68), true)
 
-	# 41 复 T1 调摆长小游戏：风口西侧 3 档摆长指示盘（l1 / l2 / l3）
-	_draw_length_console(f, Vector2(676.0, 742.0))
+	# 41 复 T1 双绞盘张紧钢缆轨（由两个 SVG 绞盘直连油池，不再画丑陋矩形黑框）
+	var damper := get_parent().get_node_or_null("DamperLandmark")
+	var tuned := (damper != null and bool(damper.call("is_tuned")))
+	var c_cab := C_CYAN if tuned else Color("#9e6b40")
+	draw_line(Vector2(624.0, 728.0), Vector2(624.0, 696.0), c_cab, 2.2)
+	draw_line(Vector2(708.0, 728.0), Vector2(708.0, 696.0), c_cab, 2.2)
+	draw_line(Vector2(624.0, 696.0), Vector2(760.0, 696.0), c_cab, 2.2)
+	draw_line(Vector2(810.0, 696.0), Vector2(924.0, 696.0), c_cab, 2.2)
 
 	for rv in MINI_RIGS:
 		var rig: Dictionary = rv
@@ -434,22 +459,13 @@ func _draw() -> void:
 	_draw_dead_tree(f, Vector2(1992.0, 404.0))
 
 	if _wind_strength > 0.08:
-		var wa := _wind_strength * 0.52
-		for i in range(14):
-			var wx := fposmod(2200.0 - _time * 360.0 + float(i) * 190.0, 2220.0)
+		# 视觉风丝从左往右越密越亮（直观体现右边风强！）
+		for i in range(18):
+			var wx := fposmod(2200.0 - _time * 420.0 + float(i) * 145.0, 2220.0)
 			var wy := 160.0 + float(i * 113 % 980)
-			draw_string(f, Vector2(wx, wy), "≈──~", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.84, 0.80, 0.68, wa))
-
-func _draw_length_console(f: Font, pos: Vector2) -> void:
-	var damper := get_parent().get_node_or_null("DamperLandmark")
-	var mode := int(damper.get("pendulum_mode")) if damper != null else 0
-	draw_rect(Rect2(pos.x - 28.0, pos.y - 26.0, 56.0, 42.0), Color("#181e2c"), true)
-	draw_rect(Rect2(pos.x - 28.0, pos.y - 26.0, 56.0, 42.0), C_CYAN if mode == 1 else C_AMBER, false, 1.8)
-	var labels := ["l₁", "l₂", "l₃"]
-	for i in range(3):
-		var col := (C_CYAN if i == 1 else C_AMBER) if i == mode else Color("#4f5d78")
-		draw_string(f, Vector2(pos.x - 22.0 + float(i) * 17.0, pos.y - 8.0), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
-		draw_string(f, Vector2(pos.x - 20.0 + float(i) * 17.0, pos.y + 8.0), "●" if i == mode else "○", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+			var right_boost := clampf((wx - 600.0) / 800.0, 0.22, 1.0)
+			var wa := _wind_strength * 0.62 * right_boost
+			draw_string(f, Vector2(wx, wy), "≈══~" if wx > 1050.0 else "≈──~", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.84, 0.80, 0.68, wa))
 
 func _draw_mini_rig(f: Font, pos: Vector2, freq: float, amp: float) -> void:
 	draw_rect(Rect2(pos.x - 24.0, pos.y + 4.0, 48.0, 12.0), Color(0.0, 0.0, 0.0, 0.45), true)
