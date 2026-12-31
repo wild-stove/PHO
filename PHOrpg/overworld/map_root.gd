@@ -8,6 +8,8 @@ extends Node2D
 @export var map_id: String = ""
 @export var default_spawn: String = "start"
 @export var movement_model: MovementModel
+## 设为 true 时（如第 1 关全章 Top-Down），若未单独指定 movement_model 则自动套用 MovementModel.topdown_default()
+@export var topdown_mode: bool = false
 @export var transition_duration: float = 0.6
 
 # ---------------------------------------------------------------- 落点

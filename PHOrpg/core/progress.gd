@@ -51,6 +51,7 @@ const LV_ATK_STEP := 0.05
 ## 区域随机小怪击杀上限（参考 Undertale「但谁也没有来」：防止玩家在同一章节无限刷小怪变强）
 const ZONE_KILL_CAPS := {
 	"lv0": 8,
+	"lv1": 10,
 }
 
 var player_max_hp: float = 20.0
@@ -67,6 +68,8 @@ var last_death_enemy_id: String = ""
 var coupons: int = 0
 ## 各章节/区域的随机小怪暴算击杀计数（zone_key -> int），入档持久化
 var zone_kills: Dictionary = {}
+## 第 1 关路线锁定（"" = 未定；"main" = 牛顿力学主线；"hidden" = 分析力学隐藏线），一经锁定不可逆
+var lv1_route: String = ""
 
 ## 最近一次存 / 读的槽位；-1 = 还没选过
 var current_slot: int = -1
@@ -95,6 +98,7 @@ func reset_run() -> void:
 	last_death_enemy_id = ""
 	coupons = 0
 	zone_kills.clear()
+	lv1_route = ""
 	effects.clear()
 	understanding = 0.0
 	current_slot = -1
@@ -241,6 +245,7 @@ func to_dict() -> Dictionary:
 		"death_count": death_count,
 		"coupons": coupons,
 		"zone_kills": zone_kills.duplicate(true),
+		"lv1_route": lv1_route,
 	}
 
 func apply_dict(d: Dictionary) -> void:
@@ -267,6 +272,8 @@ func apply_dict(d: Dictionary) -> void:
 	death_count = maxi(death_count, int(d.get("death_count", 0)))
 	coupons = int(d.get("coupons", 0))
 	zone_kills = (d.get("zone_kills", {}) as Dictionary).duplicate(true)
+	var saved_route := String(d.get("lv1_route", ""))
+	lv1_route = saved_route if (saved_route == "main" or saved_route == "hidden") else ""
 
 func format_text(s: String) -> String:
 	var nm := player_name if player_name.strip_edges() != "" else "x"
@@ -383,6 +390,26 @@ func zone_remaining_kills(zone_key: String) -> int:
 
 func is_zone_exhausted(zone_key: String) -> bool:
 	return zone_kill_count(zone_key) >= zone_kill_cap(zone_key)
+
+# ------------------------------------------------ 第 1 关路线锁定与单门商店绑定
+
+## 永久锁定第 1 关路线（仅接受 "main" 或 "hidden"）。一经锁定不可覆盖，返回是否本次成功锁定。
+func lock_lv1_route(route: String) -> bool:
+	if route != "main" and route != "hidden":
+		return false
+	if lv1_route != "":
+		return false
+	lv1_route = route
+	return true
+
+func is_lv1_route_locked() -> bool:
+	return lv1_route == "main" or lv1_route == "hidden"
+
+## 「质心」商店唯一南门的回程目标，严格绑定已锁定的 lv1_route，杜绝串线。
+func lv1_shop_return_target() -> Dictionary:
+	if lv1_route == "hidden":
+		return {"map": "lv1_h_corr", "spawn": "from_shop"}
+	return {"map": "lv1_hub_shop", "spawn": "from_shop"}
 
 # ------------------------------------------------ 槽位
 

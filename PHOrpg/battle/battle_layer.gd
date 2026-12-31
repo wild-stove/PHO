@@ -68,6 +68,8 @@ var _picked_any_fragment: bool = false
 var _fields: Array = []
 var _emitters: Array = []
 var _walls: ColliderSet = null
+## 战斗盒内平台踏板（第 1 关起蓝奇点重力战使用）
+var _platforms: Array = []
 
 ## 掉落掷骰。默认用 randf()；测试可以注入固定结果。
 var drop_roller: Callable = Callable()
@@ -249,6 +251,8 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	_turn_expected_cd = _frag_wave_cd
 	_last_phase_index = session.enemy.phase_index if session.enemy != null else -1
 	_push_afterimages()
+	clear_battle_platforms()
+	set_battle_gravity(false, Vector2.DOWN)
 
 	_build_group_visuals(valid_defs)
 	_build_group_emitters(valid_defs)
@@ -549,6 +553,9 @@ func _set_arena_frozen(frozen: bool) -> void:
 	for e in _emitters:
 		if is_instance_valid(e):
 			e.set_process(not frozen)
+	for bp in _platforms:
+		if is_instance_valid(bp):
+			bp.set_process(not frozen)
 
 func _set_dim(a: float) -> void:
 	if dim != null:
@@ -586,6 +593,7 @@ func _process(delta: float) -> void:
 		return
 
 	_sync_equipment(delta)
+	_step_battle_platforms(delta)
 	_battle_dodge_time += delta
 	_turn_dodge_time += delta
 
@@ -1185,6 +1193,8 @@ func finish() -> void:
 	if npc_visual != null:
 		npc_visual.battle_mode = false
 		npc_visual.visible = false
+	clear_battle_platforms()
+	set_battle_gravity(false, Vector2.DOWN)
 	_clear_extra_visuals()
 	_apply_battle_result(reason)
 	_clear_arena_emitters()
@@ -1407,6 +1417,46 @@ func _set_world_frozen(frozen: bool) -> void:
 		if n == null:
 			continue
 		n.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+
+# ------------------------------------------------ 蓝奇点重力控制与盒内平台跳跃 API
+
+func set_battle_gravity(enabled: bool, dir: Vector2 = Vector2.DOWN) -> void:
+	if avatar != null:
+		avatar.arena_bounds = ARENA
+		avatar.platforms = _platforms
+		avatar.set_gravity_mode(enabled, dir)
+	if arena_view != null and not enabled:
+		arena_view.set_gravity_warning(0.0, Vector2.DOWN)
+
+func schedule_battle_gravity(dir: Vector2, warn_sec: float = 0.60) -> void:
+	if avatar != null:
+		avatar.schedule_gravity_dir(dir, warn_sec)
+
+func add_battle_platform(pos: Vector2, sz: Vector2, amp: Vector2 = Vector2.ZERO, omega: float = 0.0, phase: float = 0.0, one_way: bool = true) -> BattlePlatform:
+	var bp := BattlePlatform.new()
+	bp.setup(pos, sz, amp, omega, phase, one_way)
+	add_child(bp)
+	if arena_view != null and arena_view.get_parent() == self:
+		move_child(bp, arena_view.get_index() + 1)
+	_platforms.append(bp)
+	if avatar != null:
+		avatar.platforms = _platforms
+	return bp
+
+func clear_battle_platforms() -> void:
+	for bp in _platforms:
+		if is_instance_valid(bp):
+			bp.queue_free()
+	_platforms.clear()
+	if avatar != null:
+		avatar.platforms = _platforms
+
+func _step_battle_platforms(delta: float) -> void:
+	for bp in _platforms:
+		if is_instance_valid(bp) and bp is BattlePlatform:
+			(bp as BattlePlatform).step_platform(delta)
+	if arena_view != null and avatar != null:
+		arena_view.set_gravity_warning(avatar.gravity_warn_ratio(), avatar.pending_gravity_dir)
 
 ## 同步打印并追加写入项目根目录 .battle_timing.log（已加入 .gitignore）
 func _log_timing(msg: String) -> void:

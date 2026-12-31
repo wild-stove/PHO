@@ -150,8 +150,15 @@ func _apply_movement_model(map_root: MapRoot) -> void:
 		return
 	while bool(res.call("has_override")):
 		res.call("pop")
+	var use_topdown := false
 	if map_root.movement_model != null:
 		res.call("push", map_root.movement_model)
+		use_topdown = map_root.movement_model.is_free_vertical()
+	elif map_root.topdown_mode:
+		res.call("push", MovementModel.topdown_default())
+		use_topdown = true
+	if "half_extent" in player:
+		player.set("half_extent", Vector2(10.0, 10.0) if use_topdown else Vector2(7.0, 18.0))
 
 ## 切图时重建碰撞集。碰撞体属于地图，所以换图必须换碰撞 —— 否则会撞到上一张图的墙。
 func _apply_colliders(map_root: MapRoot) -> void:

@@ -24,6 +24,9 @@ var _resume_focus: Vector2 = Vector2.ZERO
 var _exit_orb_active: bool = false
 var _exit_orb_pos: Vector2 = Vector2.ZERO
 var _exit_orb_col: Color = Color("ffcb57")
+## 蓝奇点重力方向切换 0.6s 预告（ratio > 0 时在目标盒壁画亮蓝警示带与指向箭头）
+var _grav_warn_ratio: float = 0.0
+var _grav_warn_dir: Vector2 = Vector2.DOWN
 ## 首个教学怪（int_face）尚未吃过 # 前的直观引导
 var guide_fragment_enabled: bool = false
 var guide_player_pos: Vector2 = Vector2.ZERO
@@ -65,6 +68,11 @@ func set_exit_orb(active_v: bool, pos: Vector2 = Vector2.ZERO, col: Color = Colo
 	_exit_orb_active = active_v
 	_exit_orb_pos = pos
 	_exit_orb_col = col
+	_redraw_all()
+
+func set_gravity_warning(ratio: float, dir: Vector2 = Vector2.DOWN) -> void:
+	_grav_warn_ratio = clampf(ratio, 0.0, 1.0)
+	_grav_warn_dir = dir
 	_redraw_all()
 
 func _process(delta: float) -> void:
@@ -267,3 +275,33 @@ func _draw_overlay() -> void:
 		_overlay.draw_arc(_exit_orb_pos, 14.0, 0.0, TAU, 28, c2, 2.0)
 		var gw := fnt2.get_string_size("✦", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		_overlay.draw_string(fnt2, Vector2(_exit_orb_pos.x - gw * 0.5, _exit_orb_pos.y + 6.5), "✦", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, c2)
+
+	# 6) 蓝奇点重力方向切换 0.6s 预告条（在目标盒壁边缘脉冲亮起）
+	if _grav_warn_ratio > 0.001:
+		var pulse_g := 0.55 + 0.45 * sin(_atmo_t * 22.0)
+		var gcol := Color(0.31, 0.66, 1.0, (0.26 + 0.36 * pulse_g))
+		var gline := Color(0.66, 0.86, 1.0, (0.65 + 0.35 * pulse_g))
+		var band := 16.0
+		var r_band := Rect2()
+		if _grav_warn_dir == Vector2.DOWN:
+			r_band = Rect2(arena.position.x, arena.end.y - band, arena.size.x, band)
+		elif _grav_warn_dir == Vector2.UP:
+			r_band = Rect2(arena.position.x, arena.position.y, arena.size.x, band)
+		elif _grav_warn_dir == Vector2.LEFT:
+			r_band = Rect2(arena.position.x, arena.position.y, band, arena.size.y)
+		else:
+			r_band = Rect2(arena.end.x - band, arena.position.y, band, arena.size.y)
+		_overlay.draw_rect(r_band, gcol, true)
+		_overlay.draw_rect(r_band, gline, false, 1.8)
+		# 沿目标边画 5 枚指向箭头
+		var perp := Vector2(-_grav_warn_dir.y, _grav_warn_dir.x)
+		for k in range(5):
+			var u := (float(k) + 0.5) / 5.0
+			var c_pt := r_band.position + Vector2(
+				r_band.size.x * (u if absf(_grav_warn_dir.y) > 0.5 else 0.5),
+				r_band.size.y * (0.5 if absf(_grav_warn_dir.y) > 0.5 else u)
+			)
+			var tip := c_pt + _grav_warn_dir * 5.0
+			var b0 := c_pt - _grav_warn_dir * 4.0 + perp * 6.0
+			var b1 := c_pt - _grav_warn_dir * 4.0 - perp * 6.0
+			_overlay.draw_colored_polygon(PackedVector2Array([tip, b0, b1]), gline)

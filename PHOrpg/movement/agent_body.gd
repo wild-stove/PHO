@@ -15,6 +15,8 @@ var collider_set: ColliderSet = null
 var half_extent: Vector2 = Vector2(7.0, 18.0)
 
 var velocity: Vector2 = Vector2.ZERO
+## 外部平面动力学场漂移速度（像素/秒，如第1关阻尼风、旋转切向漂移）。每帧由场景场通过 add_external_drift() 注入，积分后自动清零。
+var external_drift: Vector2 = Vector2.ZERO
 
 ## 外部速度倍率。默认 1 —— 玩家由 ⟨Progress.effects.speed_multiplier()⟩ 每帧写入
 ## （微分碎片的限时加速 + ▽ 的贴危险加速都汇总在那里）。
@@ -31,6 +33,9 @@ var _jump_buffer_timer: float = 0.0
 func _ready() -> void:
 	if resolver == null:
 		resolver = MovementResolver.new(base_model if base_model != null else MovementModel.side_default())
+
+func add_external_drift(drift: Vector2) -> void:
+	external_drift += drift
 
 func jump() -> void:
 	want_jump = true
@@ -56,15 +61,22 @@ func integrate(delta: float, input: Vector2) -> void:
 	else:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 
+	# 俯视模式下对角线输入归一化，避免斜走快 41%
+	var eff_input := input
+	if w >= 1.0 and eff_input.length() > 1.0:
+		eff_input = eff_input.normalized()
+
 	# ---- 水平轴：有输入才加速；无输入时只有落地才摩擦，空中保持惯性 ----
-	if not is_zero_approx(input.x):
-		velocity.x = move_toward(velocity.x, signf(input.x) * model.max_speed * speed_scale, model.accel * control * delta)
+	if not is_zero_approx(eff_input.x):
+		var target_vx := (eff_input.x if w >= 1.0 else signf(eff_input.x)) * model.max_speed * speed_scale
+		velocity.x = move_toward(velocity.x, target_vx, model.accel * control * delta)
 	elif has_ground:
 		velocity.x = move_toward(velocity.x, 0.0, model.ground_friction * model.max_speed * delta)
 
 	# ---- 竖直轴：w 在"重力主导"与"输入主导"之间连续插值 ----
-	if w > 0.0 and not is_zero_approx(input.y):
-		velocity.y = move_toward(velocity.y, signf(input.y) * model.max_speed * speed_scale, model.accel * delta * w)
+	if w > 0.0 and not is_zero_approx(eff_input.y):
+		var target_vy := (eff_input.y if w >= 1.0 else signf(eff_input.y)) * model.max_speed * speed_scale
+		velocity.y = move_toward(velocity.y, target_vy, model.accel * delta * w)
 	elif w >= 1.0:
 		velocity.y = move_toward(velocity.y, 0.0, model.ground_friction * model.max_speed * delta)
 	if w < 1.0 and (want_jump or _jump_buffer_timer > 0.0) and (is_on_floor or _coyote_timer > 0.0):
@@ -84,8 +96,9 @@ func integrate(delta: float, input: Vector2) -> void:
 		velocity.y = model.max_fall_speed
 	velocity = k.exp_decay(delta).mul(velocity)
 
-	# ---- 位移 + 碰撞 ----
-	var res := move_with_collision(velocity * delta)
+	# ---- 位移 + 碰撞（叠加本帧外部平面场漂移后自动清零）----
+	var res := move_with_collision((velocity + external_drift) * delta)
+	external_drift = Vector2.ZERO
 	global_position = res.position
 	if bool(res.blocked_x):
 		velocity.x = 0.0
