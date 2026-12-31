@@ -125,3 +125,44 @@ func test_blue_gravity_extra_air_jump() -> void:
 	# 空中二段跳（S' 装备预留）
 	av.step_gravity(1.0 / 60.0, Vector2(0.0, -1.0), true, true)
 	assert_true(av.velocity.y < -250.0, "空中二段跳应重新赋予向上初速")
+
+func test_lv1_plain_pendulum_switch_cycles_damper() -> void:
+	var ps := load("res://maps/lv1_plain.tscn") as PackedScene
+	assert_true(ps != null, "lv1_plain.tscn 应可加载")
+	var inst := ps.instantiate()
+	var damper := inst.get_node_or_null("DamperLandmark")
+	var sw := inst.get_node_or_null("InspectPendulumSwitch")
+	assert_true(damper != null and sw != null, "lv1_plain 应包含 DamperLandmark 与 InspectPendulumSwitch")
+	assert_eq(int(damper.get("pendulum_mode")), 0)
+	assert_eq(int(sw.call("cycle_mode")), 1)
+	assert_eq(int(damper.get("pendulum_mode")), 1)
+	assert_true(String(sw.get("lines")[0]).contains("g/ω²"), "调谐档应反馈 g/ω²")
+	assert_eq(int(sw.call("cycle_mode")), 2)
+	assert_eq(int(sw.call("cycle_mode")), 0)
+	inst.free()
+
+func test_lv1_entry_layered_structure() -> void:
+	var ps := load("res://maps/lv1_entry.tscn") as PackedScene
+	assert_true(ps != null, "lv1_entry.tscn 应可加载")
+	var inst := ps.instantiate()
+	assert_true(inst.get_node_or_null("AbyssBackdrop") != null, "lv1_entry 应具备独立 AbyssBackdrop")
+	assert_true(inst.get_node_or_null("Scenery") != null, "lv1_entry 应具备 Scenery")
+	assert_true(inst.get_node_or_null("LampWest") != null, "lv1_entry 应具备独立路灯 LampWest")
+	var lamp_b := inst.get_node("LampBalcony") as Node2D
+	var overlook := inst.get_node("InspectOverlook") as Node2D
+	assert_eq(String(overlook.get("icon_id")), "telescope", "观景台眺望点应具备黄铜望远镜视觉锚点")
+	assert_true(lamp_b.position.distance_to(overlook.position) >= 100.0, "观景台望远镜与路灯触发区应充分错开避免叠框")
+	assert_true((inst.get("camera_limits") as Rect2).size.x > 0.0, "lv1_entry 应设置 camera_limits 防止露边")
+	inst.free()
+
+func test_save_select_defaults_to_last_slot() -> void:
+	var prev := Progress.current_slot
+	Progress.current_slot = 2
+	var ss := SaveSelect.new()
+	ss.mode = SaveSelect.Mode.SAVE
+	ss.summary_source = func() -> Array:
+		return [{"exists": true}, {"exists": false}, {"exists": true}]
+	ss.refresh()
+	assert_eq(ss.cursor, 2, "存档窗口应默认将光标停在上一次读/存的槽位 2")
+	ss.free()
+	Progress.current_slot = prev

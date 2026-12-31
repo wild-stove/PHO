@@ -13,6 +13,7 @@ script = ExtResource("1_root")
 map_id = "lv0_shop_yuan"
 default_spawn = "from_mid"
 movement_model = ExtResource("6_td")
+camera_limits = Rect2(0, 0, 1280, 720)
 transition_duration = 0.35
 
 [node name="Scenery" type="Node2D" parent="."]

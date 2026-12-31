@@ -203,7 +203,9 @@ func show_console() -> void:
 
 func _on_console_closed() -> void:
 	_mark_window_closed()
-	if battle_layer != null and battle_layer.is_active():
+	# 无论战斗当前是否仍处于 active（例如在控制台里执行了 win/flee/goto 结束战斗），
+	# 都必须解除工具暂停，防止 BattleLayer/Menu 的 process 被永久留在 false 导致下一场战斗异常冻结！
+	if battle_layer != null:
 		battle_layer.set_tool_pause(false)
 	set_world_frozen(false)
 	if GameState.has_mode(GameState.Mode.MENU):

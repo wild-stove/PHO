@@ -209,6 +209,10 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	if active or valid_defs.is_empty():
 		return false
 	_resolve_refs()
+	# 防御性复位：防止上一次战斗期间开过调试控制台后异常退出，把 BattleLayer/Menu 留在 process=false 导致本场直接冻结
+	set_process(true)
+	if menu != null:
+		menu.set_process(true)
 
 	var primary_def: NPCDefinition = valid_defs[0]
 	var use_managed := (npc_visual != null)

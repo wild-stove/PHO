@@ -92,6 +92,7 @@ const SAVE_FLAVORS := {
 	"lv0_branch_grad": "* 每个方向都在变化。你找到了一块平地。",
 	"lv0_branch_epsdelta": "* 不管误差多小，你都能把它控制住。至少现在可以。",
 	"lv0_branch_contour": "* 绕了一圈，你又回到了这里。这一次，不太一样。",
+	"lv1_plain": "* 周期微风刚好停了一瞬。你把进度记了下来。",
 }
 
 func request_save() -> bool:

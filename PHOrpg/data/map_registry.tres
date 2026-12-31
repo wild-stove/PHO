@@ -72,5 +72,13 @@ entries = {
 "lv1_entry": {
 "scene": "res://maps/lv1_entry.tscn",
 "spawn": "start"
+},
+"lv1_plain": {
+"scene": "res://maps/lv1_plain.tscn",
+"spawn": "from_entry"
+},
+"lv1_shop_com": {
+"scene": "res://maps/lv1_shop_com.tscn",
+"spawn": "from_outside"
 }
 }

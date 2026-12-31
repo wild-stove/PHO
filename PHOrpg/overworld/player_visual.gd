@@ -14,6 +14,7 @@ const COL_CORE := Color("#fff2f8")
 var _time: float = 0.0
 var _facing: float = 1.0
 var _was_on_floor: bool = true
+var _is_td: bool = false
 var _squash: Vector2 = Vector2.ONE
 var _step_timer: float = 0.0
 var _dust: Array = [] # [{pos: Vector2, vel: Vector2, age: float, life: float, r: float}]
@@ -31,6 +32,7 @@ func _process(delta: float) -> void:
 		var sample := body.resolver.sample(body.global_position)
 		if sample != null:
 			is_td = sample.vertical_blend > 0.5
+	_is_td = is_td
 
 	if absf(vel.x) > 12.0:
 		_facing = 1.0 if vel.x > 0.0 else -1.0
@@ -57,11 +59,12 @@ func _process(delta: float) -> void:
 
 	# 奔跑脚步微尘
 	var speed := vel.length() if is_td else absf(vel.x)
+	var foot_y := 6.0 if _is_td else 17.0
 	if speed > 45.0 and (on_floor or is_td):
 		_step_timer += delta
 		if _step_timer >= 0.22:
 			_step_timer = 0.0
-			_spawn_dust(Vector2(-_facing * 4.0, 17.0), 2, 26.0)
+			_spawn_dust(Vector2(-_facing * 4.0, foot_y), 2, 26.0)
 	else:
 		_step_timer = 0.14
 
@@ -104,11 +107,12 @@ func _draw() -> void:
 		var al := (1.0 - t) * 0.55
 		draw_circle(lp, float(d["r"]) * (1.0 - t * 0.45), Color(0.88, 0.92, 0.98, al))
 
-	# 2. 底部接地微影
-	draw_circle(Vector2(0.0, 17.5), 7.5, Color(0.0, 0.0, 0.0, 0.28))
+	# 2. 底部接地微影（Top-Down 时脚底对齐 half_extent.y=10 内侧，绝不悬出悬崖边缘！）
+	var foot_y := 6.0 if _is_td else 17.0
+	draw_circle(Vector2(0.0, foot_y + 0.5), 7.5, Color(0.0, 0.0, 0.0, 0.28))
 
 	# 应用挤压拉伸与奔跑前倾
-	draw_set_transform(Vector2(0.0, 17.0), lean, _squash)
+	draw_set_transform(Vector2(0.0, foot_y), lean, _squash)
 	var oy := -17.0 + bob
 
 	# 3. 飘动品红围巾尾迹（与战斗内奇点吸积盘色相呼应）

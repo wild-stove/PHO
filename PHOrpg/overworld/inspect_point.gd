@@ -30,6 +30,8 @@ const CELL_H := 18.0
 @export var icon_id: String = ""
 ## 非空时表示一次性可拾取物品（拾取后入包并永久消失）
 @export var pickup_item_id: String = ""
+## 设为 true 时仅作为独立视觉小物件（如工业路灯），不触发 [E] 提示与调查
+@export var decorative_only: bool = false
 
 var _gate := InputGate.new()
 var _time: float = 0.0
@@ -38,6 +40,8 @@ var _was_inside: bool = false
 func _ready() -> void:
 	super()
 	z_index = 4
+	if decorative_only:
+		enabled = false
 	exited.connect(func(_a: Node) -> void: queue_redraw())
 	_gate.reset([INTERACT])
 	_sync_pickup_state()
@@ -61,7 +65,14 @@ func _sync_pickup_state() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if not visible or not enabled:
+	if not visible:
+		return
+	if decorative_only:
+		_time += delta
+		if icon_id != "" or not art_lines.is_empty():
+			queue_redraw()
+		return
+	if not enabled:
 		return
 	_time += delta
 	var now_in := inside_count() > 0
@@ -128,6 +139,21 @@ func _draw() -> void:
 		"flyer":
 			_draw_flyer(f, pulse)
 			top_y = -50.0
+		"flyer_com":
+			_draw_flyer_com(f, pulse)
+			top_y = -48.0
+		"ticker_timer":
+			_draw_ticker_timer(f)
+			top_y = -36.0
+		"board_mech":
+			_draw_board_mech(f)
+			top_y = -56.0
+		"lamp_mech":
+			_draw_lamp_mech(pulse)
+			top_y = -68.0
+		"telescope":
+			_draw_telescope(pulse)
+			top_y = -58.0
 		"bench":
 			_draw_bench()
 			top_y = -34.0
@@ -311,6 +337,121 @@ func _draw_chalkboard(f: Font) -> void:
 	draw_rect(frame, Color("#b58954"), false, 2.2)
 	draw_string(f, Vector2(-16.0, -27.0), "∫f(x)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d9e8e0"))
 	draw_string(f, Vector2(-14.0, -15.0), "=F+C", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffe38a"))
+
+## 第 1 关专属：「质心」白底蓝字竞赛简章传单（不再复用第 0 关圆辅导）
+func _draw_flyer_com(f: Font, pulse: float) -> void:
+	draw_rect(Rect2(-15.0, -34.0, 32.0, 28.0), Color(0.0, 0.0, 0.0, 0.35), true)
+	var r := Rect2(-17.0, -36.0, 32.0, 28.0)
+	draw_rect(r, Color("#f2efe4"), true)
+	draw_rect(r, Color("#1f5a8f"), false, 1.8)
+	draw_rect(Rect2(-15.0, -34.0, 28.0, 7.0), Color("#1f5a8f"), true)
+	draw_string(f, Vector2(-10.0, -28.0), "质心", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffffff"))
+	draw_string(f, Vector2(-13.0, -14.0), "r_c", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.12, 0.35, 0.56, 0.75 + 0.25 * pulse))
+
+## 第 1 关专属：电磁打点计时器 + 拖出点距渐宽的纸带
+func _draw_ticker_timer(f: Font) -> void:
+	draw_rect(Rect2(-24.0, -4.0, 52.0, 10.0), Color(0.0, 0.0, 0.0, 0.35), true)
+	# 拖出的白色纸带 + 点距渐宽的打点（直观体现加速度 a！）
+	draw_rect(Rect2(-26.0, -14.0, 34.0, 10.0), Color("#f2efe4"), true)
+	draw_rect(Rect2(-26.0, -14.0, 34.0, 10.0), Color("#6d685c"), false, 1.0)
+	for dx in [-23.0, -19.0, -13.0, -5.0, 4.0]:
+		draw_circle(Vector2(dx, -9.0), 1.4, Color("#1b2230"))
+	# 3/4 铁壳计时器主机（顶盖 + 正面立面）
+	draw_rect(Rect2(4.0, -24.0, 22.0, 12.0), Color("#586882"), true)
+	draw_rect(Rect2(4.0, -12.0, 22.0, 10.0), Color("#2c374a"), true)
+	draw_rect(Rect2(4.0, -24.0, 22.0, 22.0), Color("#a8b8d0"), false, 1.2)
+	draw_circle(Vector2(15.0, -18.0), 2.5, Color("#e8a838"))
+
+## 第 1 关专属：力学小黑板（斜面受力简图，不再复用第 0 关 ∫f(x)）
+func _draw_board_mech(f: Font) -> void:
+	var frame := Rect2(-22.0, -42.0, 44.0, 32.0)
+	draw_line(Vector2(-16.0, -10.0), Vector2(-20.0, 0.0), Color("#7d6245"), 2.4)
+	draw_line(Vector2(16.0, -10.0), Vector2(20.0, 0.0), Color("#7d6245"), 2.4)
+	draw_rect(frame, Color("#1a2b26"), true)
+	draw_rect(frame, Color("#a67d4e"), false, 2.0)
+	# 简笔斜面 + 滑块 + F=ma
+	draw_line(Vector2(-16.0, -16.0), Vector2(14.0, -16.0), Color("#d9e8e0"), 1.2)
+	draw_line(Vector2(14.0, -16.0), Vector2(14.0, -32.0), Color("#d9e8e0"), 1.2)
+	draw_line(Vector2(-16.0, -16.0), Vector2(14.0, -32.0), Color("#d9e8e0"), 1.2)
+	draw_string(f, Vector2(-17.0, -29.0), "F=ma", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe38a"))
+
+## 第 1 关专属：独立工业路灯小物件（暗锻铁+赤铜双色高对比 + 阶梯底座 + 鹅颈斜撑 + 伞形灯罩笼）
+func _draw_lamp_mech(pulse: float) -> void:
+	var c_ink := Color("#0a0c12")       # 深锻铁描边（与冷灰地板拉开明暗轮廓）
+	var c_iron := Color("#1c1a22")      # 铸铁本体
+	var c_bronze := Color("#c77d42")    # 暖赤铜高光/包箍（与冷蓝灰地面形成暖冷色相强对比）
+	var c_brass := Color("#e8b86d")     # 亮黄铜边缘
+	var c_glow := Color("#ffbe42").lerp(Color("#fff4cc"), 0.35 * pulse)
+
+	# 紧贴底座的地面接触阴影
+	draw_rect(Rect2(-13.0, -2.0, 26.0, 7.0), Color(0.02, 0.03, 0.06, 0.62), true)
+	# 阶梯铸铁基座 + 暖铜腰箍
+	draw_rect(Rect2(-11.0, -6.0, 22.0, 6.0), c_iron, true)
+	draw_rect(Rect2(-11.0, -6.0, 22.0, 6.0), c_ink, false, 1.4)
+	draw_rect(Rect2(-8.0, -12.0, 16.0, 6.0), c_iron, true)
+	draw_rect(Rect2(-8.0, -12.0, 16.0, 6.0), c_bronze, false, 1.2)
+	# 锥形立柱（下粗上细）+ 中段黄铜卡环
+	draw_rect(Rect2(-4.0, -32.0, 8.0, 20.0), c_iron, true)
+	draw_line(Vector2(-4.0, -32.0), Vector2(-4.0, -12.0), c_bronze, 1.6)
+	draw_line(Vector2(4.0, -32.0), Vector2(4.0, -12.0), c_ink, 1.4)
+	draw_rect(Rect2(-6.0, -35.0, 12.0, 4.0), c_bronze, true)
+	draw_rect(Rect2(-6.0, -35.0, 12.0, 4.0), c_ink, false, 1.0)
+	draw_rect(Rect2(-2.5, -56.0, 5.0, 21.0), c_iron, true)
+	draw_line(Vector2(-2.5, -56.0), Vector2(-2.5, -35.0), c_brass, 1.2)
+	# 工业鹅颈悬臂 + 斜角桁架撑杆 + 顶端避雷针尖
+	draw_line(Vector2(0.0, -56.0), Vector2(0.0, -62.0), c_brass, 2.0)
+	draw_line(Vector2(-2.0, -56.0), Vector2(6.0, -62.0), c_bronze, 3.0)
+	draw_line(Vector2(6.0, -62.0), Vector2(16.0, -62.0), c_bronze, 3.0)
+	draw_line(Vector2(16.0, -62.0), Vector2(16.0, -56.0), c_bronze, 2.4)
+	draw_line(Vector2(2.0, -45.0), Vector2(12.0, -61.0), c_iron, 2.2)
+	draw_line(Vector2(2.0, -45.0), Vector2(12.0, -61.0), c_bronze, 1.0)
+	# 宽檐伞形灯罩（强辨识度剪影）
+	var hood := PackedVector2Array([
+		Vector2(6.0, -52.0), Vector2(16.0, -58.0), Vector2(26.0, -52.0)
+	])
+	draw_colored_polygon(hood, c_iron)
+	draw_polyline(PackedVector2Array([Vector2(6.0, -52.0), Vector2(16.0, -58.0), Vector2(26.0, -52.0), Vector2(6.0, -52.0)]), c_brass, 1.4)
+	# 倒梯形玻璃灯笼 + 锻铁护栏 + 亮灯芯 + 底部尖坠
+	var cage := PackedVector2Array([
+		Vector2(9.0, -52.0), Vector2(23.0, -52.0), Vector2(20.0, -39.0), Vector2(12.0, -39.0)
+	])
+	draw_colored_polygon(cage, c_glow)
+	draw_polyline(PackedVector2Array([Vector2(9.0, -52.0), Vector2(23.0, -52.0), Vector2(20.0, -39.0), Vector2(12.0, -39.0), Vector2(9.0, -52.0)]), c_ink, 1.6)
+	draw_line(Vector2(16.0, -52.0), Vector2(16.0, -39.0), c_ink, 1.2)
+	draw_rect(Rect2(13.0, -49.0, 6.0, 6.0), Color("#fffdf0"), true)
+	draw_line(Vector2(16.0, -39.0), Vector2(16.0, -35.0), c_bronze, 2.0)
+
+## 第 1 关专属：观景台黄铜望远镜（明确视觉锚点，斜指东北方远景装置）
+func _draw_telescope(pulse: float) -> void:
+	var c_ink := Color("#0a0c12")
+	var c_iron := Color("#1c1a22")
+	var c_bronze := Color("#c77d42")
+	var c_brass := Color("#f0c26e")
+	var c_lens := Color("#5ef2e6").lerp(Color("#ffffff"), 0.35 * pulse)
+
+	# 底座接触阴影
+	draw_rect(Rect2(-14.0, -2.0, 28.0, 6.0), Color(0.02, 0.03, 0.06, 0.58), true)
+	# 铸铁三脚架 + 中心立轴
+	draw_line(Vector2(0.0, -26.0), Vector2(-11.0, 0.0), c_ink, 4.2)
+	draw_line(Vector2(0.0, -26.0), Vector2(-11.0, 0.0), c_bronze, 1.8)
+	draw_line(Vector2(0.0, -26.0), Vector2(11.0, 0.0), c_ink, 4.2)
+	draw_line(Vector2(0.0, -26.0), Vector2(11.0, 0.0), c_bronze, 1.8)
+	draw_line(Vector2(0.0, -26.0), Vector2(0.0, 1.0), c_iron, 3.0)
+	draw_circle(Vector2(0.0, -27.0), 4.5, c_bronze)
+	draw_arc(Vector2(0.0, -27.0), 4.5, 0.0, TAU, 12, c_ink, 1.4)
+	# 斜指右上方的阶梯式黄铜镜筒
+	var tube := PackedVector2Array([
+		Vector2(-13.0, -23.0), Vector2(15.0, -39.0),
+		Vector2(19.0, -31.0), Vector2(-10.0, -17.0),
+	])
+	draw_colored_polygon(tube, c_bronze)
+	draw_polyline(PackedVector2Array([tube[0], tube[1], tube[2], tube[3], tube[0]]), c_ink, 1.6)
+	# 镜筒高光边 + 铜箍
+	draw_line(Vector2(-11.0, -22.0), Vector2(14.0, -37.0), c_brass, 1.6)
+	draw_line(Vector2(1.0, -31.0), Vector2(4.0, -24.0), c_brass, 2.2)
+	# 物镜反光点（青色星芒）
+	draw_circle(Vector2(17.0, -35.0), 3.6, c_lens)
+	draw_arc(Vector2(17.0, -35.0), 3.6, 0.0, TAU, 12, c_ink, 1.2)
 
 ## 贴在树干上的「圆辅导」牛皮癣小广告
 func _draw_flyer(f: Font, pulse: float) -> void:

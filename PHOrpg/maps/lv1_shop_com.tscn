@@ -1,0 +1,110 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/lv1_shop_exit_portal.gd" id="3_exit"]
+[ext_resource type="Script" path="res://overworld/lv1_shop_com_scenery.gd" id="4_scen"]
+[ext_resource type="Script" path="res://overworld/shop_point.gd" id="5_shop"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="6_insp"]
+
+[node name="Lv1ShopCom" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_shop_com"
+default_spawn = "from_outside"
+topdown_mode = true
+camera_limits = Rect2(-160, -40, 1280, 720)
+transition_duration = 0.35
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("4_scen")
+
+[node name="WallTop" type="Node2D" parent="."]
+position = Vector2(480, 142)
+script = ExtResource("2_rect")
+size = Vector2(780, 108)
+
+[node name="WallLeft" type="Node2D" parent="."]
+position = Vector2(74, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 560)
+
+[node name="WallRight" type="Node2D" parent="."]
+position = Vector2(886, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 560)
+
+[node name="WallBottomLeft" type="Node2D" parent="."]
+position = Vector2(252, 646)
+script = ExtResource("2_rect")
+size = Vector2(328, 32)
+
+[node name="WallBottomRight" type="Node2D" parent="."]
+position = Vector2(708, 646)
+script = ExtResource("2_rect")
+size = Vector2(328, 32)
+
+[node name="WallBottomCap" type="Node2D" parent="."]
+position = Vector2(480, 662)
+script = ExtResource("2_rect")
+size = Vector2(180, 24)
+
+[node name="CounterCollider" type="Node2D" parent="."]
+position = Vector2(480, 334)
+script = ExtResource("2_rect")
+size = Vector2(340, 68)
+
+[node name="ShelfCollider" type="Node2D" parent="."]
+position = Vector2(813, 374)
+script = ExtResource("2_rect")
+size = Vector2(82, 300)
+
+[node name="from_outside" type="Marker2D" parent="."]
+position = Vector2(480, 520)
+
+[node name="ShopCounter" type="Node2D" parent="."]
+position = Vector2(480, 396)
+script = ExtResource("5_shop")
+size = Vector2(280, 66)
+shop_name = "质心"
+tagline = "（占位文案）欢迎光临质心。碎片都是现称的，函数我们这儿不卖。"
+interior_counter_mode = true
+
+[node name="ExitDoor" type="Node2D" parent="."]
+position = Vector2(480, 620)
+script = ExtResource("3_exit")
+size = Vector2(128, 28)
+fallback_map = "lv1_plain"
+fallback_spawn = "from_entry"
+duration_override = 0.35
+
+[node name="InspectBlackboard" type="Node2D" parent="."]
+position = Vector2(480, 214)
+script = ExtResource("6_insp")
+size = Vector2(240, 48)
+speaker = "黑板"
+prompt = "[E] 看黑板"
+lines = PackedStringArray("黑板上画着工整的受力分析图与质心公式 r_c = Σ(m_i·r_i) / Σm_i。")
+
+[node name="InspectBookCheng" type="Node2D" parent="."]
+position = Vector2(746, 270)
+script = ExtResource("6_insp")
+size = Vector2(58, 72)
+speaker = "书架"
+prompt = "[E] 翻看"
+lines = PackedStringArray("程稼夫《中学奥林匹克竞赛物理教程 · 力学篇》。书脊翻得很软，里面夹着一张阻尼摆草稿纸。")
+
+[node name="InspectBookShu" type="Node2D" parent="."]
+position = Vector2(746, 370)
+script = ExtResource("6_insp")
+size = Vector2(58, 72)
+speaker = "书架"
+prompt = "[E] 翻看"
+lines = PackedStringArray("舒幼生《力学》。页边密密麻麻记着非惯性系与刚体转动的推导。")
+
+[node name="InspectBookLandau" type="Node2D" parent="."]
+position = Vector2(746, 464)
+script = ExtResource("6_insp")
+size = Vector2(58, 68)
+speaker = "书架"
+prompt = "[E] 翻看"
+lines = PackedStringArray("朗道 & 栗弗席兹《力学》。薄得吓人，翻开第一页迎面就是最小作用量原理。")

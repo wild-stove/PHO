@@ -34,6 +34,11 @@ func refresh() -> void:
 	else:
 		summaries = Progress.slot_summaries()
 	open()
+	# 改善体验：默认把光标停留在上一次读/存的槽位，避免按太快误覆盖错槽
+	var last_slot := Progress.current_slot
+	if last_slot >= 0 and last_slot < Progress.SLOT_COUNT and row_enabled(last_slot):
+		cursor = last_slot
+		queue_redraw()
 
 func header_lines() -> Array:
 	return ["选择一个槽位读取"] if mode == Mode.LOAD else ["存到哪个槽位？"]

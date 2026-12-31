@@ -1,50 +1,148 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
 [ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
 [ext_resource type="Script" path="res://overworld/lv1_entry_scenery.gd" id="5_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="6_bg"]
 
 [node name="Lv1Entry" type="Node2D"]
 script = ExtResource("1_root")
 map_id = "lv1_entry"
 default_spawn = "start"
-transition_duration = 0.55
+topdown_mode = true
+camera_limits = Rect2(0, -180, 1600, 740)
+transition_duration = 0.50
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("6_bg")
 
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("5_scen")
 
-[node name="Floor" type="Node2D" parent="."]
-position = Vector2(640, 620)
+[node name="WallWest" type="Node2D" parent="."]
+position = Vector2(-20, 400)
 script = ExtResource("2_rect")
-size = Vector2(1280, 140)
+size = Vector2(32, 160)
 
-[node name="WallLeft" type="Node2D" parent="."]
-position = Vector2(-16, 360)
+[node name="WallEast" type="Node2D" parent="."]
+position = Vector2(1620, 340)
 script = ExtResource("2_rect")
-size = Vector2(32, 720)
+size = Vector2(32, 160)
 
-[node name="WallRight" type="Node2D" parent="."]
-position = Vector2(1296, 360)
+[node name="WallNorthLeft" type="Node2D" parent="."]
+position = Vector2(242, 304)
 script = ExtResource("2_rect")
-size = Vector2(32, 720)
+size = Vector2(556, 32)
+
+[node name="WallBalconyWest" type="Node2D" parent="."]
+position = Vector2(504, 203)
+script = ExtResource("2_rect")
+size = Vector2(32, 170)
+
+[node name="WallBalconyNorth" type="Node2D" parent="."]
+position = Vector2(756, 134)
+script = ExtResource("2_rect")
+size = Vector2(472, 32)
+
+[node name="WallBalconyEast" type="Node2D" parent="."]
+position = Vector2(976, 205)
+script = ExtResource("2_rect")
+size = Vector2(32, 110)
+
+[node name="WallNorthRight" type="Node2D" parent="."]
+position = Vector2(1314, 244)
+script = ExtResource("2_rect")
+size = Vector2(644, 32)
+
+[node name="WallSouthLeft" type="Node2D" parent="."]
+position = Vector2(322, 482)
+script = ExtResource("2_rect")
+size = Vector2(716, 32)
+
+[node name="WallSouthStep" type="Node2D" parent="."]
+position = Vector2(696, 468)
+script = ExtResource("2_rect")
+size = Vector2(32, 60)
+
+[node name="WallSouthRight" type="Node2D" parent="."]
+position = Vector2(1158, 422)
+script = ExtResource("2_rect")
+size = Vector2(956, 32)
 
 [node name="start" type="Marker2D" parent="."]
-position = Vector2(280, 500)
+position = Vector2(110, 400)
+
+[node name="from_plain" type="Marker2D" parent="."]
+position = Vector2(1490, 340)
 
 [node name="BackToTree" type="Node2D" parent="."]
-position = Vector2(96, 480)
+position = Vector2(14, 400)
 script = ExtResource("3_portal")
-size = Vector2(72, 140)
+size = Vector2(36, 160)
 target_map = "lv0_upper"
 target_spawn = "from_lv1_entry"
-transition = 0.45
+duration_override = 0.45
 
-[node name="InspectDemoTerminal" type="Node2D" parent="."]
-position = Vector2(640, 512)
+[node name="ToPlain" type="Node2D" parent="."]
+position = Vector2(1586, 340)
+script = ExtResource("3_portal")
+size = Vector2(36, 160)
+target_map = "lv1_plain"
+target_spawn = "from_entry"
+duration_override = 0.45
+
+[node name="SignFirstLaw" type="Node2D" parent="."]
+position = Vector2(340, 355)
 script = ExtResource("4_insp")
-size = Vector2(84, 84)
-speaker = "观测终端"
-prompt = "[E] 查看说明"
-lines = PackedStringArray("感谢游玩《PHO》第 0 章 Demo！", "这里将是第 1 章「惯性牢笼」的起点，后续内容正在开发中。", "你可以随时按 Esc 打开菜单返回主界面，也可以往左走回到高树顶层继续探索未完成的支线。")
+size = Vector2(64, 64)
+speaker = "观测板"
+prompt = "[E] 查看"
+icon_id = "board_mech"
+lines = PackedStringArray("（占位文案）惯性参考系起点。左侧可返回高树，前方通往阻尼平原。")
+
+[node name="InspectOverlook" type="Node2D" parent="."]
+position = Vector2(868, 188)
+script = ExtResource("4_insp")
+size = Vector2(68, 60)
+speaker = "观景望远镜"
+prompt = "[E] 眺望"
+icon_id = "telescope"
+lines = PackedStringArray("（占位文案）透过黄铜望远镜看去，远处的弹簧框架与大角度巨摆正在失控地剧烈抽动。")
+
+[node name="LampWest" type="Node2D" parent="."]
+position = Vector2(210, 344)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）铸铁工业路灯，桥头微风几乎静止。")
+
+[node name="LampBalcony" type="Node2D" parent="."]
+position = Vector2(740, 186)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）观景台栏杆旁的工业路灯。")
+
+[node name="LampEast" type="Node2D" parent="."]
+position = Vector2(1120, 294)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）通往东侧平原的引桥路灯。")
+
+[node name="InspectPapers" type="Node2D" parent="."]
+position = Vector2(1180, 375)
+script = ExtResource("4_insp")
+size = Vector2(68, 60)
+speaker = "打点计时器"
+prompt = "[E] 查看"
+icon_id = "ticker_timer"
+lines = PackedStringArray("（占位文案）一条点距均匀的纸带，说明此刻几乎没有外力。")

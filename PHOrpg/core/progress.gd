@@ -50,8 +50,8 @@ const LV_ATK_STEP := 0.05
 
 ## 区域随机小怪击杀上限（参考 Undertale「但谁也没有来」：防止玩家在同一章节无限刷小怪变强）
 const ZONE_KILL_CAPS := {
-	"lv0": 8,
-	"lv1": 10,
+	"lv0": 16,
+	"lv1": 20,
 }
 
 var player_max_hp: float = 20.0

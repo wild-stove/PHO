@@ -10,6 +10,8 @@ extends Node2D
 @export var movement_model: MovementModel
 ## 设为 true 时（如第 1 关全章 Top-Down），若未单独指定 movement_model 则自动套用 MovementModel.topdown_default()
 @export var topdown_mode: bool = false
+## 可选摄像机边界（size > 0 时自动限制 Camera2D.limit_*，防止走到出入口时露边/露断头路）
+@export var camera_limits: Rect2 = Rect2()
 @export var transition_duration: float = 0.6
 
 # ---------------------------------------------------------------- 落点

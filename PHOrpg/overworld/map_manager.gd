@@ -115,7 +115,7 @@ func goto(map_id: String, spawn_id: String, agent: Node = null, duration: float 
 	_apply_movement_model(map_root)
 	_apply_colliders(map_root)
 
-	# 6) 放玩家：位置 = spawn 点，速度清零
+	# 6) 放玩家：位置 = spawn 点，速度清零 + 套用摄像机边界
 	var target_agent: Node = agent if agent != null else player
 	var spawn_node := map_root.spawn_point(spawn_id)
 	if spawn_node == null:
@@ -125,6 +125,7 @@ func goto(map_id: String, spawn_id: String, agent: Node = null, duration: float 
 		a.global_position = spawn_node.global_position
 		if a.get("velocity") != null:
 			a.set("velocity", Vector2.ZERO)
+	_apply_camera_limits(map_root)
 
 	# 7) 记账（读档回到原位）
 	Progress.last_map = map_id
@@ -169,6 +170,42 @@ func _apply_colliders(map_root: MapRoot) -> void:
 	var cs := ColliderSet.new()
 	cs.build_from(map_root)
 	player.set("collider_set", cs)
+
+func _apply_camera_limits(map_root: MapRoot) -> void:
+	if player == null:
+		return
+	var cam := player.get_node_or_null("Camera") as Camera2D
+	if cam == null:
+		return
+	var r := map_root.camera_limits
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		# 第 0 章高树地图自动按 TreeSource.MAP_ENG 限位：仅留出一小段装饰路（~64px），不露死空与断头路尽头
+		if TreeSource.MAP_ENG.has(map_root.map_id):
+			var eng: Vector2i = TreeSource.MAP_ENG[map_root.map_id]
+			var w := float(eng.x) * 12.0
+			var h := float(eng.y) * 18.0
+			const VIEW_W := 1280.0
+			const VIEW_H := 720.0
+			var left := -64.0
+			var right := w + 64.0
+			if right - left < VIEW_W:
+				var pad := (VIEW_W - w) * 0.5
+				left = -pad
+				right = w + pad
+			var top := 0.0 if h <= VIEW_H else -40.0
+			var bottom := maxf(h, VIEW_H) if h <= VIEW_H else h + 40.0
+			r = Rect2(left, top, right - left, bottom - top)
+	if r.size.x > 0.0 and r.size.y > 0.0:
+		cam.limit_left = int(round(r.position.x))
+		cam.limit_top = int(round(r.position.y))
+		cam.limit_right = int(round(r.end.x))
+		cam.limit_bottom = int(round(r.end.y))
+	else:
+		cam.limit_left = -10000000
+		cam.limit_top = -10000000
+		cam.limit_right = 10000000
+		cam.limit_bottom = 10000000
+	cam.reset_smoothing()
 
 func _fade_to(alpha: float, dur: float) -> void:
 	if _fade == null:
