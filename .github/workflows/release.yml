@@ -104,8 +104,9 @@ jobs:
       - name: Import project & export Windows release
         shell: pwsh
         run: |
+          $tag = if ("${{ github.event_name }}" -eq "push") { "${{ github.ref_name }}" } else { "${{ inputs.tag_name }}" }
           $godot = Join-Path $env:RUNNER_TEMP "godot-bin\Godot_v4.7.2-stable_win64_console.exe"
-          $outDir = Join-Path $PWD "build\PHO_Lv0_Demo"
+          $outDir = Join-Path $PWD "build\PHO_$tag"
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
           & $godot --headless --path "$PWD\PHOrpg" --import --quit
@@ -113,8 +114,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           Copy-Item "$PWD\LICENSE", "$PWD\THIRD_PARTY_LICENSES.txt" -Destination $outDir -Force
-          Compress-Archive -Path "$outDir\*" -DestinationPath "$PWD\build\PHO_Lv0_Demo_Win64.zip" -CompressionLevel Optimal -Force
-          Get-ChildItem "$outDir", "$PWD\build\PHO_Lv0_Demo_Win64.zip" | Select-Object Name, Length
+          $zip = "$PWD\build\PHO_${tag}_Win64.zip"
+          Compress-Archive -Path "$outDir\*" -DestinationPath $zip -CompressionLevel Optimal -Force
+          Get-ChildItem "$outDir", $zip | Select-Object Name, Length
 
       - name: Create or update GitHub Release with asset
         shell: pwsh
@@ -122,10 +124,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = if ("${{ github.event_name }}" -eq "push") { "${{ github.ref_name }}" } else { "${{ inputs.tag_name }}" }
-          $zip = "$PWD\build\PHO_Lv0_Demo_Win64.zip"
+          $zip = "$PWD\build\PHO_${tag}_Win64.zip"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $zip --clobber
           } else {
-            gh release create $tag $zip --title "PHO 第 0 章《高树（数）》Demo $tag" --generate-notes
+            gh release create $tag $zip --title "PHO $tag" --generate-notes
           }
