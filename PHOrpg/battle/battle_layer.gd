@@ -327,8 +327,23 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	var am_start := get_node_or_null("/root/AudioManager")
 	if am_start != null:
 		var bgm_id := "battle_boss"
-		if primary_def.id == "fusion":
+		var pid := primary_def.id
+		if pid == "fusion":
 			bgm_id = "battle_fusion"
+		elif pid == "accel_boss":
+			bgm_id = "lv1_battle_accel"
+		elif pid == "noether":
+			bgm_id = "lv1_battle_noether"
+		elif pid == "fake_a":
+			bgm_id = "lv1_hidden_explore"
+		elif pid.begins_with("lv1_"):
+			bgm_id = "lv1_battle_mob"
+		elif pid in [
+			"forced_osc", "ang_momentum", "non_inertial",
+			"rolling", "coupled_osc", "hemisphere",
+			"virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket"
+		]:
+			bgm_id = "lv1_battle_elite"
 		elif int(primary_def.kind) == int(NPCDefinition.Kind.RANDOM):
 			bgm_id = "battle_mob"
 		am_start.call("play_bgm", bgm_id, 0.08)
@@ -832,6 +847,9 @@ func _sync_equipment(delta: float) -> void:
 			)
 			session._invuln = maxf(session._invuln, maxf(_equipped_duration(ItemDefinition.Effect.ACCEL_DASH), 0.18))
 			_dash_cd = 3.5
+			var am_dash := get_node_or_null("/root/AudioManager")
+			if am_dash != null:
+				am_dash.call("play_sfx", "lv1_dash", -6.0)
 
 	# --- μ（纯滚切线）：松键急停稳态，静止期间受击无敌延长 +0.35s ---
 	var mu_bonus := _equipped_amount(ItemDefinition.Effect.MU_BRAKE)

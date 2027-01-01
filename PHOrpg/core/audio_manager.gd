@@ -52,13 +52,19 @@ func _find_stream(dir: String, id: String, exts: Array) -> AudioStream:
 	if _stream_cache.has(cache_key):
 		return _stream_cache[cache_key] as AudioStream
 	for ext in exts:
-		var path := dir + id + String(ext)
+		var ext_s := String(ext)
+		var path := dir + id + ext_s
+		var st: AudioStream = null
 		if ResourceLoader.exists(path):
-			var st := load(path) as AudioStream
-			if st != null:
-				_set_loop_if_supported(st, dir == BGM_DIR)
-				_stream_cache[cache_key] = st
-				return st
+			st = load(path) as AudioStream
+		elif ext_s == ".wav":
+			var abs_p := ProjectSettings.globalize_path(path)
+			if FileAccess.file_exists(abs_p):
+				st = AudioStreamWAV.load_from_file(abs_p)
+		if st != null:
+			_set_loop_if_supported(st, dir == BGM_DIR)
+			_stream_cache[cache_key] = st
+			return st
 	return null
 
 func _set_loop_if_supported(st: AudioStream, should_loop: bool) -> void:
@@ -69,7 +75,13 @@ func _set_loop_if_supported(st: AudioStream, should_loop: bool) -> void:
 	elif st is AudioStreamMP3:
 		(st as AudioStreamMP3).loop = true
 	elif st is AudioStreamWAV:
-		(st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		var w := st as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		var bytes_per_sample := 2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1
+		var ch := 2 if w.stereo else 1
+		if w.data.size() > 0:
+			w.loop_end = int(w.data.size() / maxi(bytes_per_sample * ch, 1))
 
 ## 播放 BGM（若同名曲目已在播放则保持不断；若目录下尚无对应音频文件则静默记录 track_id，不报错）
 func play_bgm(track_id: String, fade_sec: float = 0.75, volume_db: float = -3.0) -> void:
@@ -134,8 +146,12 @@ func play_for_map(map_id: String) -> void:
 	var track := "tree_explore"
 	if map_id == "lv0_shop_yuan":
 		track = "shop_yuan"
-	elif map_id == "lv1_entry":
-		track = "title"
+	elif map_id == "lv1_shop_com":
+		track = "lv1_shop_com"
+	elif map_id.begins_with("lv1_h_"):
+		track = "lv1_hidden_explore"
+	elif map_id.begins_with("lv1_"):
+		track = "lv1_main_explore"
 	_saved_explore_bgm = track
 	play_bgm(track, 0.75)
 
@@ -180,6 +196,22 @@ func play_voice(speaker: String) -> void:
 			pitch = 1.18
 		"∫∂融合体":
 			pitch = 0.78
+		"a":
+			pitch = 1.32
+		"诺特定理":
+			pitch = 0.74
+		"质心":
+			pitch = 1.14
+		"U", "势能 U":
+			pitch = 0.84
+		"γ":
+			pitch = 0.96
+		"ω₀":
+			pitch = 1.22
+		"2/3":
+			pitch = 1.36
+		"δq":
+			pitch = 1.46
 		_:
 			pitch = 1.0
 	play_sfx("voice_blip", -10.0, pitch)

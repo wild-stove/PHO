@@ -21,7 +21,7 @@ func open_door() -> void:
 	if is_inside_tree():
 		var am := get_node_or_null("/root/AudioManager")
 		if am != null:
-			am.call("play_sfx", "confirm", -3.0)
+			am.call("play_sfx", "lv1_door_open", -3.0)
 	var parent_n := get_parent()
 	if parent_n != null:
 		var gate := parent_n.get_node_or_null("SquareDoorGate")

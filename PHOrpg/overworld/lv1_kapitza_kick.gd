@@ -28,11 +28,12 @@ func kick() -> Dictionary:
 	if lm == null:
 		return {"above_critical": false}
 	var res: Dictionary = lm.call("kick_rod")
+	var ok := bool(res.get("above_critical", false))
 	if is_inside_tree():
 		var am := get_node_or_null("/root/AudioManager")
 		if am != null:
-			am.call("play_sfx", "confirm", -5.0)
-	if bool(res.get("above_critical", false)):
+			am.call("play_sfx", "lv1_lever_up" if ok else "lv1_striker_miss", -5.0)
+	if ok:
 		lines = PackedStringArray(["* 底座抖得够快了。细杆倒立着稳住，北边的桥升了起来。"])
 	else:
 		lines = PackedStringArray(["* 抖得不够快。细杆晃了晃，倒回了下面。"])

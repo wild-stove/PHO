@@ -273,3 +273,21 @@ func test_lv1_dialogue_bank_per_round_and_gates() -> void:
 	ses_vw.use_dialogue_bank = true
 	ses_vw.start()
 	assert_true(ses_vw.enemy_line().find("太实了") >= 0, "满血时 virtual_work 应显示 hp_gate_line")
+
+func test_lv1_audio_assets_load_and_map_routing() -> void:
+	var am_sc := load("res://core/audio_manager.gd") as Script
+	var am = am_sc.new()
+	var bgms := [
+		"lv1_main_explore", "lv1_hidden_explore", "lv1_shop_com",
+		"lv1_battle_mob", "lv1_battle_elite", "lv1_battle_accel", "lv1_battle_noether",
+	]
+	for b in bgms:
+		var st = am._find_stream(am.BGM_DIR, b, am.BGM_EXTS)
+		assert_true(st != null, "第 1 章 BGM 加载失败: " + b)
+	var sfxs := [
+		"lv1_striker_hit", "lv1_striker_miss", "lv1_lever_up", "lv1_door_open", "lv1_dash",
+	]
+	for s in sfxs:
+		var sst = am._find_stream(am.SFX_DIR, s, am.SFX_EXTS)
+		assert_true(sst != null, "第 1 章 SFX 加载失败: " + s)
+	am.free()

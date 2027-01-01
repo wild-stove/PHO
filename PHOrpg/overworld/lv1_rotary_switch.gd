@@ -14,12 +14,16 @@ func strike() -> Dictionary:
 		if is_inside_tree():
 			var am := get_node_or_null("/root/AudioManager")
 			if am != null:
-				am.call("play_sfx", "confirm", -4.0)
+				am.call("play_sfx", "lv1_striker_hit" if bool(res.get("pumped", false)) else "lv1_striker_miss", -4.0)
 		if bool(res.get("pumped", false)):
 			lines = PackedStringArray(["* 锤子顺着摆动敲了上去。振幅变大了，慢下来的那一段更长了。"])
 		else:
 			lines = PackedStringArray(["* 锤子撞在它回摆的半路上。振幅反而小了。"])
 	else:
+		if is_inside_tree():
+			var am2 := get_node_or_null("/root/AudioManager")
+			if am2 != null:
+				am2.call("play_sfx", "lv1_striker_miss", -5.0)
 		lines = PackedStringArray(["* 锤子落了空。小球 a 不在正西的准星里。"])
 	return res
 
