@@ -1,82 +1,84 @@
 class_name Lv1HVirtualScenery
 extends Node2D
-## 第 1 关《惯性牢笼》隐藏线 · 虚功走廊（z_index = -5，完全非浮岛 · 实心流形挖凿室内暗廊基准）。
-## 室内 Top-Down 严格绘制规范：
-##   1) 绝不画浮岛与深渊：整屏不可行走区为无限延展的深墨紫实心「约束岩/流形体」，表面带克制等高线与 (δq, N) 刻痕；
-##   2) 绝不画前墙（南墙立面）：南沿仅留 1 格极薄切边（cutaway lip）直接接入深墨紫实心岩，绝不遮挡角色；
-##   3) 北墙画完整 3 行（54px）竖直雕刻内壁 + 顶缘亮银切线 + 贴墙根 1 行硬阴影；
-##   4) 前低后高三阶发夹折返：北段（高层 +16%）-> 东阶梯 -> 中段（中层 +8%，图 14 横穿锚点）-> 西阶梯 -> 南段（低层基准）-> 门前 90° 朝南出 ↓；
-##      平行道之间为实心岩壁（上道南切边 + 实心岩体 + 下道 3 行北墙立面），层次分明且零穿帮！
+## 第 1 关《惯性牢笼》隐藏线 · 虚功走廊（z_index = -5，严格对齐草图 #13 + 地图内部内嵌门洞）。
+## - 西侧内嵌门洞入（锁 hidden 后合拢）-> 存档 -> a 告别 -> 东端「推演死胡同(草稿)」分支；
+## - 三折发夹弯：北层 -> 东阶梯 -> 中层（虚功 δW）-> 西阶梯 -> 南主横道（拉格朗日量 L，图 14 横穿锚点）；
+## - 南主横道最东端向北延伸入圆形孤台（CASIO fx-991CN X）；
+## - 南主横道东偏中折向南（影子初闪）-> 地图内部南切面门阶（↓门前转 90° 南出 -> lv1_h_corr）。
+
+const DoorHelper := preload("res://overworld/lv1_h_door_helper.gd")
 
 const CELL_W := 12.0
 const CELL_H := 18.0
-const COL_MIN := -4
-const COL_MAX := 166
+const COL_MIN := 0
+const COL_MAX := 160
 const ROW_MIN := 0
-const ROW_MAX := 80
+const ROW_MAX := 76
 
-## 实心墨紫约束岩（最暗底色，彻底压沉以衬托高墙与明亮石板路）
 const C_ROCK_BG := Color("#0c0917")
 const C_ROCK_BG_ALT := Color("#110d21")
 const C_ROCK_FG := Color("#211a3b")
 const C_ROCK_CONTOUR := Color("#302554")
 
-## 北墙 5 行（90px）高耸雕刻内壁：高饱和深梅紫砖石（与冷银灰地面形成强烈色相 + 明度反差！）
-const C_NWALL_TRIM_BG := Color("#6b4c94")   # 顶缘亮紫银压顶
+const C_NWALL_TRIM_BG := Color("#6b4c94")
 const C_NWALL_TRIM_FG := Color("#efe8ff")
-const C_NWALL_BODY_BG := Color("#3b2257")   # 墙身主色（浓郁梅紫石砖）
-const C_NWALL_BODY_ALT := Color("#472a69")  # 墙身砖缝/壁柱高光
+const C_NWALL_BODY_BG := Color("#3b2257")
+const C_NWALL_BODY_ALT := Color("#472a69")
 const C_NWALL_BODY_FG := Color("#8a64b8")
-const C_NWALL_BASE_BG := Color("#1f1230")   # 墙脚暗踢脚线
-
-## 东西侧墙薄切边 & 南沿 cutaway 切边（绝不画前墙立面！）
-const C_SIDE_TRIM_BG := Color("#352652")
-const C_SIDE_TRIM_FG := Color("#b7a6de")
+const C_NWALL_BASE_BG := Color("#1f1230")
 const C_SOUTH_CUT_BG := Color("#191329")
 const C_SOUTH_CUT_FG := Color("#66578f")
 
-## 前低后高三阶地板色：中性偏亮的冷银灰石板（与浓郁梅紫北墙 0.05 秒彻底分离！）
-const C_FLOOR_T3_BG := Color("#61627d")  # 北段（高层 +16%）
+const C_FLOOR_T3_BG := Color("#61627d")
 const C_FLOOR_T3_FG := Color("#9ea1bd")
-const C_FLOOR_T2_BG := Color("#53546e")  # 中段（中层 +8%）
+const C_FLOOR_T2_BG := Color("#53546e")
 const C_FLOOR_T2_FG := Color("#8d90ab")
-const C_FLOOR_T1_BG := Color("#464760")  # 南段（低层 基准）
+const C_FLOOR_T1_BG := Color("#464760")
 const C_FLOOR_T1_FG := Color("#7d809c")
 
 const C_SILVER := Color("#f2eeff")
-const C_VIOLET := Color("#b494ff")
 const C_ORTHO := Color("#7d78a6")
-
 const ANALYTIC_GLYPHS := ["δ", "⊥", "q", "r", "L", "N", "≡", "≈", "∫"]
 
-## 三阶发夹折返可行走暗廊（为 5 行 90px 高北墙留足平行道间实心岩壁！）
+## 三阶发夹折返 + 东上圆形孤台（fx-991CN X）+ 地图内部门洞
 const TIER3_RECTS := [
-	Rect2(-48.0, 234.0, 1708.0, 144.0),   # 北段（高层）：西入延伸出界至东折返头
+	Rect2(144.0, 180.0, 1008.0, 126.0),   # 北层主道（西内门 -> 存档 -> a告别 -> 东折返头）
+	Rect2(1152.0, 180.0, 336.0, 108.0),   # 东北「推演死胡同(草稿)」
+	Rect2(108.0, 216.0, 36.0, 72.0),      # 西墙内嵌入口门洞（不触屏边！）
 ]
 const TIER2_RECTS := [
-	Rect2(312.0, 648.0, 1348.0, 144.0),   # 中段（中层）：自东向西折返（图 14 横穿锚点）
+	Rect2(396.0, 486.0, 756.0, 126.0),    # 中层折返道（虚功 δW）
 ]
 const TIER1_RECTS := [
-	Rect2(312.0, 1062.0, 1180.0, 144.0),  # 南段（低层）：自西向东折返
-	Rect2(1348.0, 1188.0, 144.0, 280.0),  # 东端门前 90° 朝南出口廊道 ↓（延伸出屏底）
-	Rect2(108.0, 1098.0, 216.0, 108.0),   # 西南孤立等高线暗龛（底边与南段走廊 y=1206 齐平，消除阶梯凸角）
+	Rect2(396.0, 792.0, 1152.0, 126.0),   # 南层主横道（拉格朗日量 L · 图 14 横穿锚点）
+	Rect2(1212.0, 900.0, 132.0, 288.0),   # 门前 90° 朝南短廊（影子初闪）
+	Rect2(1236.0, 1188.0, 84.0, 36.0),    # 内部南门阶过渡区（不触屏底！）
+	Rect2(1452.0, 486.0, 96.0, 324.0),    # 最东端向北通往 fx-991 圆形孤台细廊
+	Rect2(1524.0, 432.0, 72.0, 90.0),     # 细廊接入圆台过渡口
 ]
-
-## 连接前后阶梯的竖向阶梯井（东阶梯 T3->T2，西阶梯 T2->T1）
 const STAIR_WELLS := [
-	Rect2(1516.0, 360.0, 144.0, 306.0),   # 东阶梯井（下至中层）
-	Rect2(312.0, 774.0, 144.0, 306.0),    # 西阶梯井（下至低层）
+	Rect2(1020.0, 288.0, 132.0, 216.0),   # 东阶梯井（T3 -> T2）
+	Rect2(396.0, 594.0, 132.0, 216.0),    # 西阶梯井（T2 -> T1）
 ]
 
-## 北墙嵌壁冷银微光壁灯（克制柔和，无工业暖黄）
+## 东上圆形孤台（fx-991CN X，对齐草图 #13 粉红圆圈）
+const FX_CENTER := Vector2(1668.0, 432.0)
+const FX_RADIUS := 108.0
+const FX_Y_SQUASH := 0.85
+
+## 地图内部内嵌门洞矩形（绘制用）
+const DOOR_WEST_IN := Rect2(108.0, 216.0, 36.0, 72.0)
+const DOOR_SOUTH_OUT := Rect2(1236.0, 1188.0, 84.0, 54.0)
+
 const SCONCES := [
-	Vector2(240.0, 234.0),
-	Vector2(720.0, 234.0),
-	Vector2(1240.0, 234.0),
-	Vector2(1280.0, 648.0),
-	Vector2(760.0, 648.0),
-	Vector2(560.0, 1062.0),
-	Vector2(1080.0, 1062.0),
+	Vector2(288.0, 180.0),
+	Vector2(684.0, 180.0),
+	Vector2(1020.0, 180.0),
+	Vector2(1332.0, 180.0),
+	Vector2(900.0, 486.0),
+	Vector2(576.0, 486.0),
+	Vector2(684.0, 792.0),
+	Vector2(1080.0, 792.0),
 ]
 
 var _cells: Array = []
@@ -92,7 +94,13 @@ static func _h2(c: int, r: int) -> int:
 	h = (h ^ (h >> 13)) * 1274126177
 	return absi(h ^ (h >> 16))
 
+static func _in_fx_circle(pt: Vector2) -> bool:
+	var dv := pt - FX_CENTER
+	return Vector2(dv.x, dv.y / FX_Y_SQUASH).length() <= FX_RADIUS
+
 static func _tier_of(pt: Vector2) -> int:
+	if _in_fx_circle(pt):
+		return 2
 	for rv in TIER3_RECTS:
 		if (rv as Rect2).has_point(pt):
 			return 3
@@ -104,7 +112,7 @@ static func _tier_of(pt: Vector2) -> int:
 			return 1
 	for rv in STAIR_WELLS:
 		if (rv as Rect2).has_point(pt):
-			return 4  # 阶梯井
+			return 4
 	return 0
 
 static func _in_walk(pt: Vector2) -> bool:
@@ -129,28 +137,25 @@ func _build_cell_colliders() -> void:
 	holder.name = "AutoCellColliders"
 	add_child(holder)
 
-	var c_start := -2
-	var c_end := 162
 	for r in range(ROW_MIN, ROW_MAX):
 		var wy := (float(r) + 0.5) * CELL_H
 		var run_c0 := -9999
-		for c in range(c_start, c_end + 1):
+		for c in range(COL_MIN, COL_MAX + 1):
 			var wx := (float(c) + 0.5) * CELL_W
 			var pt := Vector2(wx, wy)
 			var solid := false
-			if c < c_end:
-				if not _in_walk(pt):
-					var touches := false
-					for dr in [-1, 0, 1]:
-						for dc in [-1, 0, 1]:
-							if dr == 0 and dc == 0:
-								continue
-							if _in_walk(pt + Vector2(float(dc) * CELL_W, float(dr) * CELL_H)):
-								touches = true
-								break
-						if touches:
+			if c < COL_MAX and not _in_walk(pt):
+				var touches := false
+				for dr in [-1, 0, 1]:
+					for dc in [-1, 0, 1]:
+						if dr == 0 and dc == 0:
+							continue
+						if _in_walk(pt + Vector2(float(dc) * CELL_W, float(dr) * CELL_H)):
+							touches = true
 							break
-					solid = touches
+					if touches:
+						break
+				solid = touches
 			if solid and run_c0 == -9999:
 				run_c0 = c
 			elif not solid and run_c0 != -9999:
@@ -174,7 +179,6 @@ func _bake_grid() -> void:
 			var tier := _tier_of(pt)
 
 			if tier > 0:
-				# 可行走暗廊地板（按前低后高分阶提亮）
 				var bg := C_FLOOR_T1_BG
 				var fg := C_FLOOR_T1_FG
 				var ch := " "
@@ -185,53 +189,30 @@ func _bake_grid() -> void:
 					bg = C_FLOOR_T2_BG
 					fg = C_FLOOR_T2_FG
 				elif tier == 4:
-					# 竖向石阶（逐行明暗踏面/踢面 + 左侧墙投影）
-					bg = C_FLOOR_T2_BG.lightened(0.06) if (r % 2 == 0) else C_FLOOR_T1_BG.darkened(0.08)
-					fg = C_SILVER.darkened(0.22) if (r % 2 == 0) else C_FLOOR_T1_FG.darkened(0.25)
-					ch = "═"
+					bg = C_FLOOR_T2_BG.darkened(0.14 if (r % 2 == 0) else 0.04)
+					fg = C_SILVER * Color(1, 1, 1, 0.55)
+					ch = "═" if (r % 2 == 0) else " "
 
 				if tier != 4:
-					var seg_h := _h2(c / 4, r / 2)
-					if seg_h % 5 == 0:
-						bg = bg.lightened(0.04)
-					elif seg_h % 5 == 1:
-						bg = bg.darkened(0.05)
-					# 廊道边沿正交法向虚功刻痕（N ⊥ δr：垂直于走廊的淡紫短线）
-					var near_n := not _in_walk(pt + Vector2(0.0, -CELL_H))
-					var near_s := not _in_walk(pt + Vector2(0.0, CELL_H))
-					if (near_n or near_s) and (c % 5 == 0):
-						ch = "⊥"
+					if (c % 8 == 0 and r % 4 == 0):
+						ch = "+"
 						fg = C_ORTHO
-					elif h % 23 == 0:
+					elif h % 19 == 0:
+						ch = "·"
+					elif h % 67 == 0:
 						ch = ANALYTIC_GLYPHS[h % ANALYTIC_GLYPHS.size()]
-						fg = C_ORTHO.darkened(0.15)
-					else:
-						var fp := ["·", " ", " ", ".", " ", "∙", " "]
-						ch = fp[h % fp.size()]
+						fg = fg.lightened(0.15)
+					if h % 13 == 0:
+						bg = bg.lightened(0.04)
+					elif h % 17 == 0:
+						bg = bg.darkened(0.04)
 
-					# 贴北墙根部 1 行硬阴影（立体室内感关键！）
-					if near_n:
-						bg = bg.darkened(0.26)
-
-				# 西墙根 1 列投影（含石阶左侧同步投下阴影，立体感贯通！）
-				var dw := _in_walk(pt + Vector2(-CELL_W, 0.0))
-				if not dw:
-					bg = bg.darkened(0.24)
-
-				# 北墙冷银微光壁灯离散光晕
-				var glow := 0.0
-				for sp in SCONCES:
-					var dist := pt.distance_to(sp)
-					if dist < 130.0:
-						glow = maxf(glow, 1.0 - dist / 130.0)
-				if glow > 0.0:
-					var band := floorf(glow * 3.0) / 3.0
-					bg = bg.lerp(Color("#544b7a"), band * 0.42)
-					fg = fg.lerp(C_SILVER, band * 0.35)
-
+				if not _in_walk(pt + Vector2(0.0, -CELL_H)):
+					bg = bg.darkened(0.28)
+				elif not _in_walk(pt + Vector2(-CELL_W, 0.0)):
+					bg = bg.darkened(0.16)
 				_cells.append([Vector2(px, py), ch, fg, bg])
 			else:
-				# 严格按 Blender 正交 3/4 投影公式（墙高 H = 4 行 = 72px，无多余侧墙内面、侧墙南端立面与地板底边齐平）
 				var is_top := _is_wall_foot(pt + Vector2(0.0, CELL_H * 4.0))
 				var face_row := -1
 				if not is_top:
@@ -252,41 +233,55 @@ func _bake_grid() -> void:
 
 				if is_top:
 					var top_n := _is_wall_foot(pt + Vector2(0.0, CELL_H * 3.0))
-					var tch := "▀" if not top_n else ("▒" if (h % 3 == 0) else "·")
-					_cells.append([Vector2(px, py), tch, C_NWALL_TRIM_FG, C_NWALL_TRIM_BG])
+					var top_w := _is_wall_foot(pt + Vector2(-CELL_W, CELL_H * 4.0))
+					var top_e := _is_wall_foot(pt + Vector2(CELL_W, CELL_H * 4.0))
+					var ch_t := "·"
+					if not top_n:
+						ch_t = "▀"
+					elif not top_w or not top_e:
+						ch_t = "█"
+					_cells.append([Vector2(px, py), ch_t, C_NWALL_TRIM_FG, C_NWALL_TRIM_BG])
 				elif face_row == 0:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else ("▓" if (c % 3 == 0) else "─"), C_NWALL_BODY_FG.darkened(0.25), C_NWALL_BASE_BG])
-				elif face_row == 1:
-					var is_sconce := false
-					for sp in SCONCES:
-						if absf(wx - sp.x) < 10.0 and absf(wy - (sp.y - CELL_H * 1.5)) < 14.0:
-							is_sconce = true
-							break
-					if is_sconce:
-						_cells.append([Vector2(px, py), "◆", C_SILVER, Color("#60438a")])
-					elif is_pilaster:
-						_cells.append([Vector2(px, py), "║", C_NWALL_TRIM_FG.darkened(0.18), C_NWALL_BODY_ALT])
-					else:
-						_cells.append([Vector2(px, py), "▓" if (h % 3 == 0) else "▒", C_NWALL_BODY_FG, C_NWALL_BODY_BG])
-				elif face_row == 2:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else ("═" if (c % 2 == 0) else "▓"), C_NWALL_TRIM_FG.darkened(0.15) if is_pilaster else C_NWALL_BODY_FG.lightened(0.08), C_NWALL_BODY_ALT if is_pilaster else C_NWALL_BODY_ALT.darkened(0.08)])
-				elif face_row == 3:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else ("▒" if (h % 2 == 0) else "▓"), C_NWALL_BODY_FG if is_pilaster else C_NWALL_BODY_FG.darkened(0.18), C_NWALL_BODY_BG.darkened(0.18)])
+					var ch_b := "║" if is_pilaster else ("▓" if (c + r) % 4 == 0 else "─")
+					_cells.append([Vector2(px, py), ch_b, C_NWALL_BODY_FG.darkened(0.25), C_NWALL_BASE_BG])
+				elif face_row > 0:
+					var bg_w := C_NWALL_BODY_ALT if (is_pilaster or ((c + face_row) % 5 == 0)) else C_NWALL_BODY_BG
+					var ch_w := "║" if is_pilaster else ("▒" if (c + face_row) % 3 == 0 else ("░" if (c + face_row) % 2 == 0 else "─"))
+					_cells.append([Vector2(px, py), ch_w, C_NWALL_BODY_FG, bg_w])
 				elif n1:
-					_cells.append([Vector2(px, py), "─" if (c % 3 != 0) else "┬", C_SOUTH_CUT_FG, C_SOUTH_CUT_BG])
+					_cells.append([Vector2(px, py), "─" if c % 3 != 0 else "┬", C_SOUTH_CUT_FG, C_SOUTH_CUT_BG])
 				else:
-					var wave := sin(wx * 0.011 + wy * 0.017) + 0.5 * cos(wx * 0.007 - wy * 0.013)
-					var on_contour := absf(fposmod(wave + 2.0, 0.55) - 0.275) < 0.045
-					var rbg := C_ROCK_BG_ALT if (_h2(c / 5, r / 3) % 3 == 0) else C_ROCK_BG
-					var rfg := C_ROCK_CONTOUR if on_contour else C_ROCK_FG
-					var rch := "░" if on_contour else ("·" if (h % 19 == 0) else " ")
-					_cells.append([Vector2(px, py), rch, rfg, rbg])
+					var band := sin(wx * 0.011 + wy * 0.009) + 0.5 * cos(wx * 0.007 - wy * 0.013)
+					if absf(band) < 0.075:
+						_cells.append([Vector2(px, py), "·", C_ROCK_CONTOUR, C_ROCK_BG_ALT])
+					elif h % 29 == 0:
+						_cells.append([Vector2(px, py), "░", C_ROCK_FG, C_ROCK_BG])
+					elif h % 53 == 0:
+						_cells.append([Vector2(px, py), "·", C_ROCK_FG, C_ROCK_BG_ALT])
 
 func _draw() -> void:
-	var f := NpcVisual._font()
-	for cell in _cells:
-		var pos: Vector2 = cell[0]
-		var ch: String = cell[1]
-		draw_rect(Rect2(pos, Vector2(CELL_W + 0.5, CELL_H + 0.5)), cell[3], true)
-		if ch != " ":
-			draw_string(f, pos + Vector2(0.0, CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, cell[2])
+	draw_rect(Rect2(-120.0, -80.0, 2160.0, 1520.0), C_ROCK_BG, true)
+	var font := ThemeDB.fallback_font
+	for item in _cells:
+		var pos: Vector2 = item[0]
+		var ch: String = item[1]
+		var fg: Color = item[2]
+		var bg: Color = item[3]
+		draw_rect(Rect2(pos, Vector2(CELL_W, CELL_H)), bg, true)
+		if ch != "" and ch != " ":
+			draw_string(font, pos + Vector2(1.0, CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, fg)
+
+	# 东上 fx-991 圆形孤台同心刻痕
+	draw_arc(FX_CENTER, 76.0, 0.0, TAU, 36, Color("#b892ff", 0.30), 2.0)
+
+	# 地图内部内嵌门洞：西墙入口（锁 hidden 后合拢）+ 南切面下行门阶出口
+	var sealed_west := (Progress.lv1_route == "hidden")
+	DoorHelper.draw_west_door(self, DOOR_WEST_IN, sealed_west)
+	DoorHelper.draw_south_door(self, DOOR_SOUTH_OUT, false)
+
+	# 北墙嵌壁冷银微光壁灯
+	for sp in SCONCES:
+		var p: Vector2 = sp
+		draw_circle(p + Vector2(0.0, -28.0), 16.0, Color("#b892ff", 0.14))
+		draw_rect(Rect2(p.x - 4.0, p.y - 34.0, 8.0, 12.0), Color("#2b1c40"), true)
+		draw_rect(Rect2(p.x - 2.0, p.y - 32.0, 4.0, 8.0), C_SILVER, true)

@@ -1,16 +1,19 @@
 class_name Lv1HWingScenery
 extends Node2D
-## 第 1 关《惯性牢笼》隐藏线 · 倒立塔侧翼（z_index = -5，实心流形室内暗廊标杆）。
-## - 西入（接 lv1_h_corr 西出）-> 折北沿西侧裂缝盘升 -> 折东横穿主脊 -> 出口前再折返朝南出 ↓（通 lv1_h_circle）；
-## - 西侧实心岩壁裂开 3 道狭长冷蓝透光缝，透过裂缝隐约可见另一维度主线倒立回廊的冷蓝微颤微光！
-## - 延续 5 行高北墙 + 2 列厚侧墙 + 1 行南切边室内标杆。
+## 第 1 关《惯性牢笼》隐藏线 · 倒立塔侧翼（z_index = -5，严格对齐草图 #15 + 地图内部内嵌门洞）。
+## - 西南内部西门洞入（←西入折返弯：拐北 -> 东）-> 存档 -> 折北折西（哈密顿-雅可比 HJ）；
+## - 折北折东（泊松括号 {·,·} + 东端「残页」死胡同）-> 折北折西 -> 折北折东（影子更清晰）；
+## - 顶部东端「出口前再折返朝南」-> 地图内部南切面门阶（↓通 lv1_h_circle），绝不拖到屏底！
+## - 西侧实心岩壁裂开 3 道狭长冷蓝透光缝，隐约窥见另一维度主线倒立回廊的微颤立杆。
+
+const DoorHelper := preload("res://overworld/lv1_h_door_helper.gd")
 
 const CELL_W := 12.0
 const CELL_H := 18.0
-const COL_MIN := -4
-const COL_MAX := 146
+const COL_MIN := 0
+const COL_MAX := 140
 const ROW_MIN := 0
-const ROW_MAX := 90
+const ROW_MAX := 88
 
 const C_ROCK_BG := Color("#0c0917")
 const C_ROCK_BG_ALT := Color("#110d21")
@@ -36,35 +39,48 @@ const C_FLOOR_T1_FG := Color("#7d809c")
 const C_SILVER := Color("#f2eeff")
 const C_CYAN_RIFT := Color("#3df5ea")
 const C_ORTHO := Color("#7d78a6")
-
 const HJ_GLYPHS := ["S", "H", "{", "}", "∂", "q", "p", "≡"]
 
-## 西入 -> 折北盘升 -> 东横脊 -> 出口前再折返朝南出 ↓
+## 严格对齐草图 #15 的 5 层发夹折返 + 顶部出口前再折返内部南门
 const TIER3_RECTS := [
-	Rect2(504.0, 234.0, 912.0, 144.0),    # 北段高层：东横穿脊（泊松括号 {·,·}）
+	Rect2(504.0, 162.0, 888.0, 108.0),    # Band 4 顶层（影子更清晰）
+	Rect2(1260.0, 252.0, 132.0, 144.0),   # 顶东「出口前再折返朝南」短折廊
+	Rect2(1284.0, 396.0, 84.0, 36.0),     # 内部南门阶过渡区（不触屏底！）
+	Rect2(504.0, 414.0, 648.0, 108.0),    # Band 3 次顶折返道
+	Rect2(504.0, 252.0, 120.0, 180.0),    # 西连廊（Band 3 -> Band 4）
 ]
 const TIER2_RECTS := [
-	Rect2(504.0, 360.0, 144.0, 810.0),    # 西侧裂缝攀升长廊（HJ + 3 道西壁冷蓝裂缝）
-	Rect2(1272.0, 360.0, 144.0, 684.0),   # 东侧下行回廊
+	Rect2(468.0, 666.0, 840.0, 108.0),    # Band 2 中层（泊松括号 {·,·} + 东端残页死胡同）
+	Rect2(1032.0, 504.0, 120.0, 180.0),   # 东连廊（Band 2 -> Band 3）
+	Rect2(468.0, 918.0, 684.0, 108.0),    # Band 1 中下层（哈密顿-雅可比 HJ）
+	Rect2(468.0, 756.0, 120.0, 180.0),    # 西连廊（Band 1 -> Band 2）
 ]
 const TIER1_RECTS := [
-	Rect2(-48.0, 1116.0, 696.0, 144.0),   # 西南入口横廊（西入接 lv1_h_corr）
-	Rect2(960.0, 1026.0, 456.0, 144.0),   # 东南折返前室
-	Rect2(960.0, 1152.0, 144.0, 420.0),   # 出口前折返朝南出 ↓（通 lv1_h_circle）
+	Rect2(348.0, 1188.0, 804.0, 108.0),   # Band 0 底层（存档）
+	Rect2(1032.0, 1008.0, 120.0, 198.0),  # 东连廊（Band 0 -> Band 1）
+	Rect2(348.0, 1278.0, 120.0, 216.0),   # 西南折返竖拐（拐北 -> 东）
+	Rect2(348.0, 1404.0, 204.0, 90.0),    # 西南入口短横袋（从东侧内门朝西走出后折北！）
+	Rect2(552.0, 1413.0, 36.0, 72.0),     # 东墙内嵌入口门洞（←西入折返弯，承接图14西出！）
 ]
 
 ## 西侧实心岩壁上的 3 道冷蓝透光裂缝（隐约窥见主线倒立回廊）
 const RIFT_SLITS := [
-	Rect2(396.0, 504.0, 84.0, 72.0),
-	Rect2(396.0, 702.0, 84.0, 72.0),
-	Rect2(396.0, 900.0, 84.0, 72.0),
+	Rect2(240.0, 450.0, 96.0, 72.0),
+	Rect2(240.0, 684.0, 96.0, 72.0),
+	Rect2(240.0, 936.0, 96.0, 72.0),
 ]
 
+## 地图内部内嵌门洞矩形（绘制用）
+const DOOR_EAST_IN := Rect2(552.0, 1413.0, 36.0, 72.0)
+const DOOR_SOUTH_OUT := Rect2(1284.0, 396.0, 84.0, 54.0)
+
 const SCONCES := [
-	Vector2(240.0, 1116.0),
-	Vector2(720.0, 234.0),
-	Vector2(1140.0, 234.0),
-	Vector2(1160.0, 1026.0),
+	Vector2(660.0, 162.0),
+	Vector2(1056.0, 162.0),
+	Vector2(780.0, 414.0),
+	Vector2(780.0, 666.0),
+	Vector2(780.0, 918.0),
+	Vector2(648.0, 1188.0),
 ]
 
 var _cells: Array = []
@@ -115,28 +131,25 @@ func _build_cell_colliders() -> void:
 	holder.name = "AutoCellColliders"
 	add_child(holder)
 
-	var c_start := -2
-	var c_end := 142
 	for r in range(ROW_MIN, ROW_MAX):
 		var wy := (float(r) + 0.5) * CELL_H
 		var run_c0 := -9999
-		for c in range(c_start, c_end + 1):
+		for c in range(COL_MIN, COL_MAX + 1):
 			var wx := (float(c) + 0.5) * CELL_W
 			var pt := Vector2(wx, wy)
 			var solid := false
-			if c < c_end:
-				if not _in_walk(pt):
-					var touches := false
-					for dr in [-1, 0, 1]:
-						for dc in [-1, 0, 1]:
-							if dr == 0 and dc == 0:
-								continue
-							if _in_walk(pt + Vector2(float(dc) * CELL_W, float(dr) * CELL_H)):
-								touches = true
-								break
-						if touches:
+			if c < COL_MAX and not _in_walk(pt):
+				var touches := false
+				for dr in [-1, 0, 1]:
+					for dc in [-1, 0, 1]:
+						if dr == 0 and dc == 0:
+							continue
+						if _in_walk(pt + Vector2(float(dc) * CELL_W, float(dr) * CELL_H)):
+							touches = true
 							break
-					solid = touches
+					if touches:
+						break
+				solid = touches
 			if solid and run_c0 == -9999:
 				run_c0 = c
 			elif not solid and run_c0 != -9999:
@@ -163,50 +176,25 @@ func _bake_grid() -> void:
 				var bg := C_FLOOR_T3_BG if tier == 3 else (C_FLOOR_T2_BG if tier == 2 else C_FLOOR_T1_BG)
 				var fg := C_FLOOR_T3_FG if tier == 3 else (C_FLOOR_T2_FG if tier == 2 else C_FLOOR_T1_FG)
 				var ch := " "
-				var seg_h := _h2(c / 4, r / 2)
-				if seg_h % 5 == 0:
-					bg = bg.lightened(0.04)
-				elif seg_h % 5 == 1:
-					bg = bg.darkened(0.05)
-				if h % 23 == 0:
-					ch = HJ_GLYPHS[h % HJ_GLYPHS.size()]
+				if (c % 8 == 0 and r % 4 == 0):
+					ch = "+"
 					fg = C_ORTHO
-				else:
-					var fp := ["·", " ", " ", ".", " ", "∙", " "]
-					ch = fp[h % fp.size()]
+				elif h % 19 == 0:
+					ch = "·"
+				elif h % 67 == 0:
+					ch = HJ_GLYPHS[h % HJ_GLYPHS.size()]
+					fg = fg.lightened(0.15)
+				if h % 13 == 0:
+					bg = bg.lightened(0.04)
+				elif h % 17 == 0:
+					bg = bg.darkened(0.04)
+
 				if not _in_walk(pt + Vector2(0.0, -CELL_H)):
-					bg = bg.darkened(0.26)
-				if not _in_walk(pt + Vector2(-CELL_W, 0.0)):
-					bg = bg.darkened(0.24)
-				# 西侧裂缝透入地面的冷蓝微光
-				for rv in RIFT_SLITS:
-					var rd := pt.distance_to((rv as Rect2).get_center())
-					if rd < 140.0:
-						var rb := floorf((1.0 - rd / 140.0) * 3.0) / 3.0
-						bg = bg.lerp(Color("#1f4d61"), rb * 0.42)
-						fg = fg.lerp(C_CYAN_RIFT, rb * 0.35)
-				var glow := 0.0
-				for sp in SCONCES:
-					var dist := pt.distance_to(sp)
-					if dist < 130.0:
-						glow = maxf(glow, 1.0 - dist / 130.0)
-				if glow > 0.0:
-					var band := floorf(glow * 3.0) / 3.0
-					bg = bg.lerp(Color("#5d5485"), band * 0.38)
-					fg = fg.lerp(C_SILVER, band * 0.32)
+					bg = bg.darkened(0.28)
+				elif not _in_walk(pt + Vector2(-CELL_W, 0.0)):
+					bg = bg.darkened(0.16)
 				_cells.append([Vector2(px, py), ch, fg, bg])
 			else:
-				# 西侧裂缝透视窗（窥见主线倒立回廊的冷蓝格栅）
-				var in_rift := false
-				for rv in RIFT_SLITS:
-					if (rv as Rect2).has_point(pt):
-						in_rift = true
-						break
-				if in_rift:
-					var rch := "║" if (c % 2 == 0) else "░"
-					_cells.append([Vector2(px, py), rch, C_CYAN_RIFT.darkened(0.15), Color("#112c3b")])
-					continue
-
 				var is_top := _is_wall_foot(pt + Vector2(0.0, CELL_H * 4.0))
 				var face_row := -1
 				if not is_top:
@@ -227,53 +215,62 @@ func _bake_grid() -> void:
 
 				if is_top:
 					var top_n := _is_wall_foot(pt + Vector2(0.0, CELL_H * 3.0))
-					var tch := "▀" if not top_n else ("▒" if (h % 3 == 0) else "·")
-					_cells.append([Vector2(px, py), tch, C_NWALL_TRIM_FG, C_NWALL_TRIM_BG])
+					var top_w := _is_wall_foot(pt + Vector2(-CELL_W, CELL_H * 4.0))
+					var top_e := _is_wall_foot(pt + Vector2(CELL_W, CELL_H * 4.0))
+					var ch_t := "·"
+					if not top_n:
+						ch_t = "▀"
+					elif not top_w or not top_e:
+						ch_t = "█"
+					_cells.append([Vector2(px, py), ch_t, C_NWALL_TRIM_FG, C_NWALL_TRIM_BG])
 				elif face_row == 0:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else ("▓" if (c % 3 == 0) else "─"), C_NWALL_BODY_FG.darkened(0.25), C_NWALL_BASE_BG])
-				elif face_row == 1:
-					var is_sconce := false
-					for sp in SCONCES:
-						if absf(wx - sp.x) < 10.0 and absf(wy - (sp.y - CELL_H * 1.5)) < 14.0:
-							is_sconce = true
-							break
-					if is_sconce:
-						_cells.append([Vector2(px, py), "◆", C_SILVER, Color("#60438a")])
-					elif is_pilaster:
-						_cells.append([Vector2(px, py), "║", C_NWALL_TRIM_FG.darkened(0.18), C_NWALL_BODY_ALT])
-					else:
-						_cells.append([Vector2(px, py), "▓" if (h % 3 == 0) else "▒", C_NWALL_BODY_FG, C_NWALL_BODY_BG])
-				elif face_row == 2:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else ("═" if (c % 2 == 0) else "▓"), C_NWALL_TRIM_FG.darkened(0.15) if is_pilaster else C_NWALL_BODY_FG.lightened(0.08), C_NWALL_BODY_ALT if is_pilaster else C_NWALL_BODY_ALT.darkened(0.08)])
-				elif face_row == 3:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else ("▒" if (h % 2 == 0) else "▓"), C_NWALL_BODY_FG if is_pilaster else C_NWALL_BODY_FG.darkened(0.18), C_NWALL_BODY_BG.darkened(0.18)])
+					var ch_b := "║" if is_pilaster else ("▓" if (c + r) % 4 == 0 else "─")
+					_cells.append([Vector2(px, py), ch_b, C_NWALL_BODY_FG.darkened(0.25), C_NWALL_BASE_BG])
+				elif face_row > 0:
+					var bg_w := C_NWALL_BODY_ALT if (is_pilaster or ((c + face_row) % 5 == 0)) else C_NWALL_BODY_BG
+					var ch_w := "║" if is_pilaster else ("▒" if (c + face_row) % 3 == 0 else ("░" if (c + face_row) % 2 == 0 else "─"))
+					_cells.append([Vector2(px, py), ch_w, C_NWALL_BODY_FG, bg_w])
 				elif n1:
-					_cells.append([Vector2(px, py), "─" if (c % 3 != 0) else "┬", C_SOUTH_CUT_FG, C_SOUTH_CUT_BG])
+					_cells.append([Vector2(px, py), "─" if c % 3 != 0 else "┬", C_SOUTH_CUT_FG, C_SOUTH_CUT_BG])
 				else:
-					var wave := sin(wx * 0.013 - wy * 0.015)
-					var on_contour := absf(fposmod(wave + 2.0, 0.55) - 0.275) < 0.045
-					var rbg := C_ROCK_BG_ALT if (_h2(c / 5, r / 3) % 3 == 0) else C_ROCK_BG
-					var rfg := C_ROCK_CONTOUR if on_contour else C_ROCK_FG
-					var rch := "░" if on_contour else ("·" if (h % 19 == 0) else " ")
-					_cells.append([Vector2(px, py), rch, rfg, rbg])
+					var band := sin(wx * 0.012 - wy * 0.008) + 0.4 * cos(wx * 0.006 + wy * 0.011)
+					if absf(band) < 0.07:
+						_cells.append([Vector2(px, py), "·", C_ROCK_CONTOUR, C_ROCK_BG_ALT])
+					elif h % 31 == 0:
+						_cells.append([Vector2(px, py), "░", C_ROCK_FG, C_ROCK_BG])
 
 func _process(delta: float) -> void:
-	_time += minf(delta, 0.05)
+	_time += delta
 	queue_redraw()
 
 func _draw() -> void:
-	var f := NpcVisual._font()
-	for cell in _cells:
-		var pos: Vector2 = cell[0]
-		var ch: String = cell[1]
-		draw_rect(Rect2(pos, Vector2(CELL_W + 0.5, CELL_H + 0.5)), cell[3], true)
-		if ch != " ":
-			draw_string(f, pos + Vector2(0.0, CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, cell[2])
+	draw_rect(Rect2(-100.0, -60.0, 1880.0, 1660.0), C_ROCK_BG, true)
+	var font := ThemeDB.fallback_font
+	for item in _cells:
+		var pos: Vector2 = item[0]
+		var ch: String = item[1]
+		var fg: Color = item[2]
+		var bg: Color = item[3]
+		draw_rect(Rect2(pos, Vector2(CELL_W, CELL_H)), bg, true)
+		if ch != "" and ch != " ":
+			draw_string(font, pos + Vector2(1.0, CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, fg)
 
-	# 裂缝中遥远主线倒立摆的冷蓝高频微颤竖影（静默跨维度呼应）
-	var vib := roundf(sin(_time * 26.0) * 2.0)
+	# 西侧实心岩壁 3 道冷蓝透光裂缝（隐约窥见另一维度的主线倒立细杆）
+	var vib := sin(_time * 18.0) * 1.8
 	for rv in RIFT_SLITS:
 		var r: Rect2 = rv
+		draw_rect(r, Color("#0a1426"), true)
+		draw_rect(r, C_CYAN_RIFT * Color(1, 1, 1, 0.42), false, 2.0)
 		var cx := r.get_center().x
-		draw_string(f, Vector2(cx - 4.0, r.get_center().y + vib), "║", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_CYAN_RIFT)
-		draw_string(f, Vector2(cx - 4.0, r.get_center().y - 16.0 + vib), "◉", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffb82e"))
+		draw_line(Vector2(cx + vib, r.position.y + 10.0), Vector2(cx - vib, r.end.y - 10.0), C_CYAN_RIFT, 2.5)
+		draw_circle(Vector2(cx + vib, r.position.y + 12.0), 3.0, Color("#f2c864"))
+
+	# 地图内部内嵌门洞：西南入口袋东墙门洞入（承接图14西出）+ 顶东折返南门阶出
+	DoorHelper.draw_east_door(self, DOOR_EAST_IN, false)
+	DoorHelper.draw_south_door(self, DOOR_SOUTH_OUT, false)
+
+	for sp in SCONCES:
+		var p: Vector2 = sp
+		draw_circle(p + Vector2(0.0, -28.0), 16.0, Color("#b892ff", 0.14))
+		draw_rect(Rect2(p.x - 4.0, p.y - 34.0, 8.0, 12.0), Color("#2b1c40"), true)
+		draw_rect(Rect2(p.x - 2.0, p.y - 32.0, 4.0, 8.0), C_SILVER, true)

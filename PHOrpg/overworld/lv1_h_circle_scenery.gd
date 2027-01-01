@@ -1,19 +1,19 @@
 class_name Lv1HCircleScenery
 extends Node2D
-## 第 1 关《惯性牢笼》隐藏线关底 · 圆形门（z_index = -5，绝对镜像对称的室内圆形石殿）。
-## - 北入（接 lv1_h_wing 折返南出）-> 战后圆心开启青光离章出口（通 lv2_entry）；
-## - 全章最安静、最克制的房间：从深墨紫实心流形体中雕琢出 3/4 压扁（Y_SQUASH=0.78）的左右绝对镜像对称圆形石殿，
-##   5 行高弧形北墙 + 2 列厚弧形侧墙 + 1 行南沿 cutaway 切边；
-## - 地面仅留一条银白中轴对称线与三道同心对称环（呼应诺特定理平移/旋转/时间对称 -> 动量/角动量/能量守恒）。
+## 第 1 关《惯性牢笼》隐藏线关底 · 圆形门（z_index = -5，绝对镜像对称的室内圆形石殿 + 北墙内嵌拱门）。
+## - 北墙内嵌拱门入（↑北入，接 lv1_h_wing 顶部折返南出，绝不延伸出屏顶）-> 战后圆心开启青光离章出口（通 lv2_entry）；
+## - 左右像素级严格镜像对称的 3/4 压扁圆形石殿，地面仅留一条银白中轴对称线与三道同心对称环。
+
+const DoorHelper := preload("res://overworld/lv1_h_door_helper.gd")
 
 const CELL_W := 12.0
 const CELL_H := 18.0
-const COL_MIN := -2
-const COL_MAX := 110
+const COL_MIN := 0
+const COL_MAX := 108
 const ROW_MIN := 0
-const ROW_MAX := 54
+const ROW_MAX := 52
 
-const CENTER := Vector2(640.0, 522.0)
+const CENTER := Vector2(636.0, 522.0)
 const Y_SQUASH := 0.78
 const ROOM_R := 360.0
 
@@ -35,8 +35,9 @@ const C_FLOOR_RING := Color("#686a8a")
 const C_SILVER := Color("#f5f2ff")
 const C_CYAN := Color("#3df5ea")
 
-## 正北入口短廊（严格左右对称，接 lv1_h_wing 南出）
-const NORTH_ENTRY := Rect2(568.0, -36.0, 144.0, 290.0)
+## 北墙内嵌拱门门槛凹槽（仅深入北墙 1 行供触发 Portal，绝不拉出屏顶！）
+const NORTH_DOOR_RECESS := Rect2(600.0, 216.0, 72.0, 42.0)
+const NORTH_DOOR_DRAW := Rect2(594.0, 162.0, 84.0, 72.0)
 
 var _cells: Array = []
 var _time: float = 0.0
@@ -59,7 +60,7 @@ static func _ellip_dist(pt: Vector2) -> float:
 static func _in_walk(pt: Vector2) -> bool:
 	if _ellip_dist(pt) <= ROOM_R:
 		return true
-	return NORTH_ENTRY.has_point(pt)
+	return NORTH_DOOR_RECESS.has_point(pt)
 
 static func _is_wall_foot(pt: Vector2) -> bool:
 	if _in_walk(pt):
@@ -80,28 +81,25 @@ func _build_cell_colliders() -> void:
 	holder.name = "AutoCellColliders"
 	add_child(holder)
 
-	var c_start := 0
-	var c_end := 106
 	for r in range(ROW_MIN, ROW_MAX):
 		var wy := (float(r) + 0.5) * CELL_H
 		var run_c0 := -9999
-		for c in range(c_start, c_end + 1):
+		for c in range(COL_MIN, COL_MAX + 1):
 			var wx := (float(c) + 0.5) * CELL_W
 			var pt := Vector2(wx, wy)
 			var solid := false
-			if c < c_end:
-				if not _in_walk(pt):
-					var touches := false
-					for dr in [-1, 0, 1]:
-						for dc in [-1, 0, 1]:
-							if dr == 0 and dc == 0:
-								continue
-							if _in_walk(pt + Vector2(float(dc) * CELL_W, float(dr) * CELL_H)):
-								touches = true
-								break
-						if touches:
+			if c < COL_MAX and not _in_walk(pt):
+				var touches := false
+				for dr in [-1, 0, 1]:
+					for dc in [-1, 0, 1]:
+						if dr == 0 and dc == 0:
+							continue
+						if _in_walk(pt + Vector2(float(dc) * CELL_W, float(dr) * CELL_H)):
+							touches = true
 							break
-					solid = touches
+					if touches:
+						break
+				solid = touches
 			if solid and run_c0 == -9999:
 				run_c0 = c
 			elif not solid and run_c0 != -9999:
@@ -121,7 +119,6 @@ func _bake_grid() -> void:
 			var wx := (float(c) + 0.5) * CELL_W
 			var px := float(c) * CELL_W
 			var pt := Vector2(wx, wy)
-			# 绝对左右镜像对称的坐标哈希（保证左右每一格像素级严格镜像！）
 			var sym_dx := absf(wx - CENTER.x)
 			var sym_c := int(roundf(sym_dx / CELL_W))
 
@@ -158,38 +155,42 @@ func _bake_grid() -> void:
 					var top_n := _is_wall_foot(pt + Vector2(0.0, CELL_H * 3.0))
 					_cells.append([Vector2(px, py), "▀" if not top_n else "·", C_NWALL_TRIM_FG, C_NWALL_TRIM_BG])
 				elif face_row == 0:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else "─", C_NWALL_BODY_FG.darkened(0.25), C_NWALL_BASE_BG])
-				elif face_row == 1:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else "▒", C_NWALL_TRIM_FG.darkened(0.18) if is_pilaster else C_NWALL_BODY_FG, C_NWALL_BODY_ALT if is_pilaster else C_NWALL_BODY_BG])
-				elif face_row == 2:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else "═", C_NWALL_TRIM_FG.darkened(0.15) if is_pilaster else C_NWALL_BODY_FG.lightened(0.08), C_NWALL_BODY_ALT if is_pilaster else C_NWALL_BODY_ALT.darkened(0.08)])
-				elif face_row == 3:
-					_cells.append([Vector2(px, py), "║" if is_pilaster else "▒", C_NWALL_BODY_FG if is_pilaster else C_NWALL_BODY_FG.darkened(0.18), C_NWALL_BODY_BG.darkened(0.18)])
+					var ch_b := "║" if is_pilaster else "─"
+					_cells.append([Vector2(px, py), ch_b, C_NWALL_BODY_FG.darkened(0.25), C_NWALL_BASE_BG])
+				elif face_row > 0:
+					var bg_w := C_NWALL_BODY_ALT if is_pilaster else C_NWALL_BODY_BG
+					var ch_w := "║" if is_pilaster else ("▒" if (sym_c + face_row) % 3 == 0 else "░")
+					_cells.append([Vector2(px, py), ch_w, C_NWALL_BODY_FG, bg_w])
 				elif n1:
 					_cells.append([Vector2(px, py), "─", C_SOUTH_CUT_FG, C_SOUTH_CUT_BG])
 				else:
-					_cells.append([Vector2(px, py), " ", C_ROCK_FG, C_ROCK_BG])
+					var d_out := _ellip_dist(pt)
+					if absf(d_out - 460.0) < 12.0 or absf(d_out - 580.0) < 12.0:
+						_cells.append([Vector2(px, py), "·", Color("#2c244d"), C_ROCK_BG_ALT])
 
 func _process(delta: float) -> void:
-	_time += minf(delta, 0.05)
+	_time += delta
 	queue_redraw()
 
 func _draw() -> void:
-	var f := NpcVisual._font()
-	for cell in _cells:
-		var pos: Vector2 = cell[0]
-		var ch: String = cell[1]
-		draw_rect(Rect2(pos, Vector2(CELL_W + 0.5, CELL_H + 0.5)), cell[3], true)
-		if ch != " ":
-			draw_string(f, pos + Vector2(0.0, CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, cell[2])
+	draw_rect(Rect2(-60.0, -40.0, 1400.0, 980.0), C_ROCK_BG, true)
+	var font := ThemeDB.fallback_font
+	for item in _cells:
+		var pos: Vector2 = item[0]
+		var ch: String = item[1]
+		var fg: Color = item[2]
+		var bg: Color = item[3]
+		draw_rect(Rect2(pos, Vector2(CELL_W, CELL_H)), bg, true)
+		if ch != "" and ch != " ":
+			draw_string(font, pos + Vector2(1.0, CELL_H - 3.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, fg)
 
-	# 圆心银白脉动对称印记（战后圆心原地开启青光离章出口！）
-	var pulse := 0.55 + 0.35 * sin(_time * 2.0)
-	var col_c := C_CYAN if _center_exit_open else Color(0.95, 0.94, 1.0, pulse)
-	var pts := PackedVector2Array()
-	for k in range(49):
-		var a := float(k) * TAU / 48.0
-		pts.append(CENTER + Vector2(cos(a) * 44.0, sin(a) * 44.0 * Y_SQUASH))
-	draw_polyline(pts, col_c, 2.2)
+	# 北墙内嵌拱门（↑北入，严格居中镜像对称）
+	DoorHelper.draw_north_door(self, NORTH_DOOR_DRAW, false)
+
+	# 圆心诺特对称阵纹（战后圆心开启青光离章出口）
+	var pulse := 0.5 + 0.5 * sin(_time * 2.2)
+	var col := C_CYAN if _center_exit_open else C_SILVER
+	draw_arc(CENTER, 46.0, 0.0, TAU, 48, col * Color(1, 1, 1, 0.45 + 0.25 * pulse), 2.0)
+	draw_arc(CENTER, 24.0, 0.0, TAU, 36, col * Color(1, 1, 1, 0.72), 2.0)
 	if _center_exit_open:
-		draw_circle(CENTER, 18.0, Color(0.24, 0.96, 0.92, 0.35))
+		draw_circle(CENTER, 18.0, C_CYAN * Color(1, 1, 1, 0.35 + 0.2 * pulse))

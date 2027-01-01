@@ -60,19 +60,19 @@ const C_WOOD := Color("#9e8264")
 
 ## 上层高台（高出下层 2 格 = 36px，北侧悬臂在 x=1380 断头俯瞰油池，彻底杜绝绕过受迫振动！）
 const UPPER_DECKS := [
-	Rect2(456.0, -220.0, 132.0, 350.0),  # 北侧支线引桥（高台延伸出界）
-	Rect2(360.0, 110.0, 500.0, 370.0),   # 西北高台（通台球支线）
+	Rect2(360.0, 110.0, 500.0, 370.0),   # 西北观景高台
 	Rect2(720.0, 152.0, 660.0, 150.0),   # 北侧断头悬臂观景高台（止于 x=1380！）
 ]
 
-## 下层梯田（西到达坪 + 南强风广场 + 东联络脊 + 东侧荒丘 + 西/南延伸出界）
+## 下层梯田（西到达坪 + 南强风广场 + 东联络脊 + 东侧支线台 + 东向北台球引桥 + 西/南延伸出界）
 const LOWER_DECKS := [
 	Rect2(-240.0, 626.0, 320.0, 126.0),  # 西侧引桥延伸出界
 	Rect2(1410.0, 1140.0, 138.0, 340.0), # 南侧主线缓坡延伸出界
 	Rect2(60.0, 480.0, 660.0, 440.0),    # 西侧到达坪
 	Rect2(640.0, 680.0, 1020.0, 480.0),  # 南侧强风测试主广场
 	Rect2(1480.0, 310.0, 340.0, 670.0),  # 东侧联络脊（位于下层，与北高台断开！）
-	Rect2(1780.0, 440.0, 400.0, 350.0),  # 东侧偏僻荒丘
+	Rect2(1780.0, 440.0, 400.0, 350.0),  # 东侧支线台（通纯滚台球）
+	Rect2(1920.0, -220.0, 132.0, 680.0), # 东侧向北支线引桥（延伸出界 -> lv1_side_rolling）
 ]
 
 ## 嵌入上下两阶交界处的 2 格（36px）等高石阶（精准匹配高差！）
@@ -80,11 +80,13 @@ const STAIR_RECT := Rect2(476.0, 474.0, 90.0, 42.0)
 
 const WALKWAYS := [
 	Rect2(-240.0, 646.0, 914.0, 86.0),
-	Rect2(476.0, -220.0, 90.0, 894.0),
+	Rect2(476.0, 192.0, 90.0, 482.0),
 	Rect2(620.0, 836.0, 910.0, 96.0),
 	Rect2(1430.0, 836.0, 98.0, 644.0),
 	Rect2(1540.0, 340.0, 96.0, 550.0),
-	Rect2(740.0, 192.0, 610.0, 70.0),    # 北高台俯瞰步道（至断头栏杆）
+	Rect2(1540.0, 560.0, 488.0, 76.0),   # 东侧通往台球支线步道
+	Rect2(1944.0, -220.0, 84.0, 856.0),  # 东侧向北台球引桥步道
+	Rect2(476.0, 192.0, 874.0, 70.0),    # 北高台俯瞰步道（至断头栏杆）
 ]
 
 const BAFFLES := [
@@ -239,8 +241,8 @@ func _bake_foreground_grid() -> void:
 			elif on_deck:
 				has_cell = true
 				var on_walk := _in_any(pt, WALKWAYS)
-				var knoll_t := clampf((wx - 1770.0) / 110.0, 0.0, 1.0)
-				var is_moss := (on_lower and wy >= 445.0 and wy <= 785.0 and knoll_t > float(h % 100) / 100.0)
+				var nw_moss_t := clampf((630.0 - wx) / 110.0, 0.0, 1.0) * clampf((310.0 - wy) / 90.0, 0.0, 1.0)
+				var is_moss := (on_upper and wx >= 364.0 and wy >= 114.0 and nw_moss_t > float(h % 100) / 100.0)
 
 				if is_moss:
 					bg = C_MOSS_BG
@@ -339,14 +341,14 @@ func _bake_foreground_grid() -> void:
 						fg = C_AMBER if (h % 11 == 0) else C_CABLE_FG
 						ch = "╬" if ((c == 69 and r == 39) or (c == 132 and r == 27)) else ("═" if (r == 39 or r == 27) else "║")
 
-				# 东侧枯树草丛
-				var bush_r := Rect2(1992.0, 482.0, 176.0, 260.0)
-				if bush_r.has_point(pt):
-					var is_cleft := (not main_locked and wy >= 592.0 and wy <= 632.0)
+				# 西北高台枯树草丛（隐藏线入口：位于主线受迫振动与台球支线之前！）
+				var bush_r := Rect2(372.0, 122.0, 216.0, 144.0)
+				if on_upper and bush_r.has_point(pt):
+					var is_cleft := (not main_locked and wx >= 456.0 and wx <= 504.0 and wy <= 228.0)
 					if is_cleft:
 						bg = Color("#121024")
 						fg = C_HIDDEN_GLOW
-						ch = "·" if (h % 3 == 0) else ("'" if (c < 168 or c > 178) else " ")
+						ch = "·" if (h % 3 == 0) else ("'" if (r < 9 or r > 11) else " ")
 					else:
 						bg = C_BUSH_BG
 						fg = C_BUSH_FG if (h % 3 != 0) else C_BUSH_DARK
@@ -456,7 +458,7 @@ func _draw() -> void:
 	for rv in MINI_RIGS:
 		var rig: Dictionary = rv
 		_draw_mini_rig(f, rig["pos"], float(rig["freq"]), float(rig["amp"]))
-	_draw_dead_tree(f, Vector2(1992.0, 404.0))
+	_draw_dead_tree(f, Vector2(396.0, 74.0))
 
 	if _wind_strength > 0.08:
 		# 视觉风丝从左往右越密越亮（直观体现右边风强！）

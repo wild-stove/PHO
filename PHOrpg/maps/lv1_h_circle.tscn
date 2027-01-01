@@ -1,7 +1,6 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
-[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
 [ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
 [ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
@@ -18,30 +17,25 @@ transition_duration = 0.55
 [node name="Scenery" type="Node2D" parent="."]
 script = ExtResource("6_scen")
 
-[node name="WallNorthRoadStop" type="Node2D" parent="."]
-position = Vector2(640, -20)
-script = ExtResource("2_rect")
-size = Vector2(160, 32)
-
 [node name="from_h_wing" type="Marker2D" parent="."]
-position = Vector2(640, 110)
+position = Vector2(636, 290)
 
 [node name="PortalToHWing" type="Node2D" parent="."]
-position = Vector2(640, 14)
+position = Vector2(636, 228)
 script = ExtResource("3_portal")
-size = Vector2(136, 36)
+size = Vector2(72, 24)
 target_map = "lv1_h_wing"
 target_spawn = "from_h_circle"
 duration_override = 0.50
 
 [node name="SaveHCircle" type="Node2D" parent="."]
-position = Vector2(640, 260)
+position = Vector2(490, 340)
 script = ExtResource("4_save")
 size = Vector2(44, 52)
 draw_marker = true
 
 [node name="InspectNoether" type="Node2D" parent="."]
-position = Vector2(640, 522)
+position = Vector2(636, 522)
 script = ExtResource("5_insp")
 size = Vector2(120, 100)
 speaker = "圆形门"

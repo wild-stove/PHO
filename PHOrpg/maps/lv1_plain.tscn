@@ -73,30 +73,10 @@ position = Vector2(344, 279)
 script = ExtResource("2_rect")
 size = Vector2(32, 402)
 
-[node name="WallNWSideNorthLeft" type="Node2D" parent="."]
-position = Vector2(408, 94)
+[node name="WallNWSideNorth" type="Node2D" parent="."]
+position = Vector2(610, 94)
 script = ExtResource("2_rect")
-size = Vector2(96, 32)
-
-[node name="WallNWSideNorthRight" type="Node2D" parent="."]
-position = Vector2(724, 94)
-script = ExtResource("2_rect")
-size = Vector2(272, 32)
-
-[node name="WallNorthRoadWest" type="Node2D" parent="."]
-position = Vector2(440, 39)
-script = ExtResource("2_rect")
-size = Vector2(32, 142)
-
-[node name="WallNorthRoadEast" type="Node2D" parent="."]
-position = Vector2(604, 39)
-script = ExtResource("2_rect")
-size = Vector2(32, 142)
-
-[node name="WallNorthRoadStop" type="Node2D" parent="."]
-position = Vector2(522, -16)
-script = ExtResource("2_rect")
-size = Vector2(132, 32)
+size = Vector2(532, 32)
 
 [node name="WallNorthBridgeTop" type="Node2D" parent="."]
 position = Vector2(1136, 136)
@@ -198,10 +178,30 @@ position = Vector2(1836, 887)
 script = ExtResource("2_rect")
 size = Vector2(32, 222)
 
-[node name="WallKnollNorth" type="Node2D" parent="."]
-position = Vector2(2032, 424)
+[node name="WallKnollNorthLeft" type="Node2D" parent="."]
+position = Vector2(1870, 424)
 script = ExtResource("2_rect")
-size = Vector2(360, 32)
+size = Vector2(100, 32)
+
+[node name="WallKnollNorthRight" type="Node2D" parent="."]
+position = Vector2(2124, 424)
+script = ExtResource("2_rect")
+size = Vector2(144, 32)
+
+[node name="WallEastNorthRoadWest" type="Node2D" parent="."]
+position = Vector2(1904, 212)
+script = ExtResource("2_rect")
+size = Vector2(32, 456)
+
+[node name="WallEastNorthRoadEast" type="Node2D" parent="."]
+position = Vector2(2068, 212)
+script = ExtResource("2_rect")
+size = Vector2(32, 456)
+
+[node name="WallEastNorthRoadStop" type="Node2D" parent="."]
+position = Vector2(1986, -16)
+script = ExtResource("2_rect")
+size = Vector2(132, 32)
 
 [node name="WallKnollSouth" type="Node2D" parent="."]
 position = Vector2(2032, 792)
@@ -227,7 +227,7 @@ size = Vector2(45, 170)
 position = Vector2(92, 690)
 
 [node name="from_rolling" type="Marker2D" parent="."]
-position = Vector2(520, 210)
+position = Vector2(1986, 180)
 
 [node name="from_corr1" type="Marker2D" parent="."]
 position = Vector2(1480, 1045)
@@ -241,7 +241,7 @@ target_spawn = "from_plain"
 duration_override = 0.45
 
 [node name="ToSideRolling" type="Node2D" parent="."]
-position = Vector2(522, 14)
+position = Vector2(1986, 14)
 script = ExtResource("3_portal")
 size = Vector2(132, 36)
 target_map = "lv1_side_rolling"
@@ -263,14 +263,14 @@ size = Vector2(44, 52)
 draw_marker = true
 
 [node name="InspectForcedOsc" type="Node2D" parent="."]
-position = Vector2(980, 890)
+position = Vector2(1185, 822)
 script = ExtResource("5_insp")
-size = Vector2(110, 220)
+size = Vector2(72, 276)
 speaker = "受迫振动"
 prompt = "[E] 观测"
 art_lines = Array[String](["∿∿∿", "∿◉∿", "∿∿∿"])
 art_color = Color(0.96, 0.72, 0.25, 1)
-lines = PackedStringArray("（Phase 2 地形占位）受迫振动以满宽触发区镇守南侧风口，北侧高台已断头封死绕行。")
+lines = PackedStringArray("（Phase 3 战斗占位）受迫振动封锁阻尼广场喉道，位于台球支线与主线风廊之前；西北高台进隐藏线不会经过此处。")
 
 [node name="WinchShort" type="Node2D" parent="."]
 position = Vector2(624, 748)
@@ -285,22 +285,22 @@ size = Vector2(64, 52)
 adjust_rate = 0.28
 
 [node name="InspectPotentialU" type="Node2D" parent="."]
-position = Vector2(1890, 690)
+position = Vector2(636, 300)
 script = ExtResource("5_insp")
 size = Vector2(72, 72)
 speaker = "势能 U"
 prompt = "[E] 观测"
 art_lines = Array[String](["  U  ", " /V\\ ", "/___\\"])
 art_color = Color(0.7, 0.53, 1, 1)
-lines = PackedStringArray("（占位文案）由 U 与 V 堆叠成的小丘形体沉默不语，只朝东侧枯树草丛方向微微倾斜。")
+lines = PackedStringArray("（占位文案）由 U 与 V 堆叠成的小丘形体沉默不语，只朝西北枯树草丛方向微微倾斜。")
 
 [node name="InspectBushGap" type="Node2D" parent="."]
-position = Vector2(2110, 600)
-script = ExtResource("5_insp")
-size = Vector2(76, 86)
-speaker = "草丛缝隙"
-prompt = "[E] 探入"
-lines = PackedStringArray("（Phase 2 占位）枯树根部的草丛中藏着一条狭窄缝隙。Phase 4 接入虚功走廊 lv1_h_virtual。")
+position = Vector2(480, 174)
+script = ExtResource("3_portal")
+size = Vector2(56, 68)
+target_map = "lv1_h_virtual"
+target_spawn = "from_plain"
+duration_override = 0.55
 
 [node name="CritterGamma" type="Node2D" parent="."]
 position = Vector2(1540, 540)
