@@ -1,0 +1,78 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
+[ext_resource type="Script" path="res://overworld/random_encounter.gd" id="5_enc"]
+[ext_resource type="Script" path="res://overworld/lv1_h_corr_scenery.gd" id="6_scen"]
+
+[node name="Lv1HCorr" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_h_corr"
+default_spawn = "from_h_virtual"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1600, 960)
+transition_duration = 0.50
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="WallWestRoadStop" type="Node2D" parent="."]
+position = Vector2(-20, 306)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="WallSouthRoadStop" type="Node2D" parent="."]
+position = Vector2(1272, 980)
+script = ExtResource("2_rect")
+size = Vector2(160, 32)
+
+[node name="from_h_virtual" type="Marker2D" parent="."]
+position = Vector2(1272, 864)
+
+[node name="from_h_wing" type="Marker2D" parent="."]
+position = Vector2(96, 306)
+
+[node name="from_shop" type="Marker2D" parent="."]
+position = Vector2(784, 700)
+
+[node name="PortalToHVirtual" type="Node2D" parent="."]
+position = Vector2(1272, 946)
+script = ExtResource("3_portal")
+size = Vector2(136, 36)
+target_map = "lv1_h_virtual"
+target_spawn = "from_h_corr"
+duration_override = 0.45
+
+[node name="PortalToHWing" type="Node2D" parent="."]
+position = Vector2(14, 306)
+script = ExtResource("3_portal")
+size = Vector2(36, 136)
+target_map = "lv1_h_wing"
+target_spawn = "from_h_corr"
+duration_override = 0.45
+
+[node name="PortalToShop" type="Node2D" parent="."]
+position = Vector2(784, 656)
+script = ExtResource("3_portal")
+size = Vector2(104, 28)
+target_map = "lv1_shop_com"
+target_spawn = "from_outside"
+duration_override = 0.35
+
+[node name="EncounterHCorr" type="Node2D" parent="."]
+position = Vector2(560, 306)
+script = ExtResource("5_enc")
+size = Vector2(780, 140)
+zone_id = "lv1"
+min_steps = 160.0
+max_steps = 300.0
+
+[node name="InspectPhaseNote" type="Node2D" parent="."]
+position = Vector2(1020, 684)
+script = ExtResource("4_insp")
+size = Vector2(56, 56)
+speaker = "刻痕"
+prompt = "[E] 观测"
+lines = PackedStringArray("（占位文案）暗紫岩壁上刻着闭合的等能相轨椭圆 (q, p)，仿佛走得再远也仍在同一条轨道上回环。")

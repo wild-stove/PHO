@@ -303,3 +303,14 @@ func test_lv1_batch3_main_finale() -> void:
 			door.call("open_door")
 			assert_false(bool(gate.get("enabled")), "推开方形门后应解除通道阻挡")
 		inst.free()
+
+func test_lv1_hidden_line_maps() -> void:
+	var reg: MapRegistry = load("res://data/map_registry.tres") as MapRegistry
+	for mid in ["lv1_h_virtual", "lv1_h_corr", "lv1_h_wing", "lv1_h_circle"]:
+		assert_true(reg.has_map(mid), "隐藏线地图 %s 应已注册" % mid)
+		var ps := load(String(reg.entries[mid]["scene"])) as PackedScene
+		assert_true(ps != null, "隐藏线地图 %s 应能正常加载" % mid)
+		if ps != null:
+			var inst := ps.instantiate()
+			assert_true(bool(inst.get("topdown_mode")), "%s 应启用 Top-Down 模式" % mid)
+			inst.free()

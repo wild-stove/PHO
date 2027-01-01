@@ -1,0 +1,51 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_h_circle_scenery.gd" id="6_scen"]
+
+[node name="Lv1HCircle" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_h_circle"
+default_spawn = "from_h_wing"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1280, 900)
+transition_duration = 0.55
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="WallNorthRoadStop" type="Node2D" parent="."]
+position = Vector2(640, -20)
+script = ExtResource("2_rect")
+size = Vector2(160, 32)
+
+[node name="from_h_wing" type="Marker2D" parent="."]
+position = Vector2(640, 110)
+
+[node name="PortalToHWing" type="Node2D" parent="."]
+position = Vector2(640, 14)
+script = ExtResource("3_portal")
+size = Vector2(136, 36)
+target_map = "lv1_h_wing"
+target_spawn = "from_h_circle"
+duration_override = 0.50
+
+[node name="SaveHCircle" type="Node2D" parent="."]
+position = Vector2(640, 260)
+script = ExtResource("4_save")
+size = Vector2(44, 52)
+draw_marker = true
+
+[node name="InspectNoether" type="Node2D" parent="."]
+position = Vector2(640, 522)
+script = ExtResource("5_insp")
+size = Vector2(120, 100)
+speaker = "圆形门"
+prompt = "[E] 步入圆心"
+art_lines = Array[String](["  ( ○ )  "])
+art_color = Color(0.95, 0.94, 1.0, 1)
+lines = PackedStringArray("（Phase 4 隐藏线终章占位）诺特定理 3 步交互论证 -> 假 BOSS a 自崩碎裂 -> Σ 升起三句台词 -> 圆心原地开启第 2 章出口。")

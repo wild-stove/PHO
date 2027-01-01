@@ -116,5 +116,21 @@ entries = {
 "lv1_core_a": {
 "scene": "res://maps/lv1_core_a.tscn",
 "spawn": "from_inverted"
+},
+"lv1_h_virtual": {
+"scene": "res://maps/lv1_h_virtual.tscn",
+"spawn": "from_plain"
+},
+"lv1_h_corr": {
+"scene": "res://maps/lv1_h_corr.tscn",
+"spawn": "from_h_virtual"
+},
+"lv1_h_wing": {
+"scene": "res://maps/lv1_h_wing.tscn",
+"spawn": "from_h_corr"
+},
+"lv1_h_circle": {
+"scene": "res://maps/lv1_h_circle.tscn",
+"spawn": "from_h_wing"
 }
 }

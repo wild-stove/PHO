@@ -1,0 +1,99 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_h_virtual_scenery.gd" id="6_scen"]
+
+[node name="Lv1HVirtual" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_h_virtual"
+default_spawn = "from_plain"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1920, 1360)
+transition_duration = 0.55
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="WallWestLockStop" type="Node2D" parent="."]
+position = Vector2(-20, 306)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="WallSouthExitStop" type="Node2D" parent="."]
+position = Vector2(1420, 1380)
+script = ExtResource("2_rect")
+size = Vector2(180, 32)
+
+[node name="from_plain" type="Marker2D" parent="."]
+position = Vector2(96, 306)
+
+[node name="from_h_corr" type="Marker2D" parent="."]
+position = Vector2(1420, 1260)
+
+[node name="PortalToHCorr" type="Node2D" parent="."]
+position = Vector2(1420, 1346)
+script = ExtResource("3_portal")
+size = Vector2(136, 36)
+target_map = "lv1_h_corr"
+target_spawn = "from_h_virtual"
+duration_override = 0.45
+
+[node name="SaveHVirtual" type="Node2D" parent="."]
+position = Vector2(210, 306)
+script = ExtResource("4_save")
+size = Vector2(44, 52)
+draw_marker = true
+
+[node name="InspectAFarewell" type="Node2D" parent="."]
+position = Vector2(360, 306)
+script = ExtResource("5_insp")
+size = Vector2(72, 140)
+speaker = "a"
+prompt = "[E] 停步"
+art_lines = Array[String]([" ( a ) "])
+art_color = Color(0.75, 0.65, 1.0, 1)
+lines = PackedStringArray("（Phase 4 隐藏线锁定占位）a 在暗廊入口最后一次现身告别，此后隐藏线锁定、身后草丛退路合拢。")
+
+[node name="InspectVirtualWork" type="Node2D" parent="."]
+position = Vector2(880, 306)
+script = ExtResource("5_insp")
+size = Vector2(88, 140)
+speaker = "虚功 δW"
+prompt = "[E] 观测"
+art_lines = Array[String]([" N ⊥ δr ", " δW = 0 "])
+art_color = Color(0.71, 0.58, 1.0, 1)
+lines = PackedStringArray("（Phase 4 战斗占位）虚功 δW 守在高层暗廊正中（2 寻思，解锁 δr）。")
+
+[node name="InspectLagrangian" type="Node2D" parent="."]
+position = Vector2(920, 720)
+script = ExtResource("5_insp")
+size = Vector2(88, 140)
+speaker = "拉格朗日量 L"
+prompt = "[E] 观测"
+art_lines = Array[String]([" L = T - V "])
+art_color = Color(0.85, 0.80, 1.0, 1)
+lines = PackedStringArray("（Phase 4 战斗占位）拉格朗日量 L 守在中层主横道（双势阱蓝奇点跳跃战，解锁 L）。")
+
+[node name="CritterDeltaQ" type="Node2D" parent="."]
+position = Vector2(1260, 696)
+script = ExtResource("5_insp")
+size = Vector2(56, 56)
+speaker = "δq"
+prompt = "[E] 对话"
+art_lines = Array[String](["(δq)"])
+art_color = Color(0.78, 0.72, 0.96, 1)
+lines = PackedStringArray("（占位文案）沿着约束流形漂浮的广义虚位移 δq。")
+
+[node name="PickupFx991" type="Node2D" parent="."]
+position = Vector2(180, 1134)
+script = ExtResource("5_insp")
+size = Vector2(64, 64)
+speaker = "拾取"
+prompt = "[E] 拾取"
+icon_id = "fx991"
+pickup_item_id = "fx991"
+lines = PackedStringArray("（占位文案）你在西南孤立暗龛里捡到了 CASIO fx-991CN X。")

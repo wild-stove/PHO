@@ -1,0 +1,85 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_h_wing_scenery.gd" id="6_scen"]
+
+[node name="Lv1HWing" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_h_wing"
+default_spawn = "from_h_corr"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1680, 1520)
+transition_duration = 0.50
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="WallWestRoadStop" type="Node2D" parent="."]
+position = Vector2(-20, 1188)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="WallSouthRoadStop" type="Node2D" parent="."]
+position = Vector2(1032, 1540)
+script = ExtResource("2_rect")
+size = Vector2(160, 32)
+
+[node name="from_h_corr" type="Marker2D" parent="."]
+position = Vector2(96, 1188)
+
+[node name="from_h_circle" type="Marker2D" parent="."]
+position = Vector2(1032, 1420)
+
+[node name="PortalToHCorr" type="Node2D" parent="."]
+position = Vector2(14, 1188)
+script = ExtResource("3_portal")
+size = Vector2(36, 136)
+target_map = "lv1_h_corr"
+target_spawn = "from_h_wing"
+duration_override = 0.45
+
+[node name="PortalToHCircle" type="Node2D" parent="."]
+position = Vector2(1032, 1506)
+script = ExtResource("3_portal")
+size = Vector2(136, 36)
+target_map = "lv1_h_circle"
+target_spawn = "from_h_wing"
+duration_override = 0.50
+
+[node name="SaveHWing" type="Node2D" parent="."]
+position = Vector2(216, 1188)
+script = ExtResource("4_save")
+size = Vector2(44, 52)
+draw_marker = true
+
+[node name="InspectRift" type="Node2D" parent="."]
+position = Vector2(520, 738)
+script = ExtResource("5_insp")
+size = Vector2(48, 84)
+speaker = "西壁裂缝"
+prompt = "[E] 窥视"
+lines = PackedStringArray("（占位文案）透过西侧狭窄的岩缝，隐约能望见另一维度里高频微颤的倒立细杆，却完全隔绝于此。")
+
+[node name="InspectHJ" type="Node2D" parent="."]
+position = Vector2(576, 620)
+script = ExtResource("5_insp")
+size = Vector2(140, 84)
+speaker = "哈密顿-雅可比 HJ"
+prompt = "[E] 观测"
+art_lines = Array[String]([" ∂S/∂t + H = 0 "])
+art_color = Color(0.75, 0.65, 1.0, 1)
+lines = PackedStringArray("（Phase 4 战斗占位）哈密顿-雅可比 HJ 守在西侧裂缝盘升廊道（3 寻思，解锁 S）。")
+
+[node name="InspectPoisson" type="Node2D" parent="."]
+position = Vector2(960, 306)
+script = ExtResource("5_insp")
+size = Vector2(88, 140)
+speaker = "泊松括号 {·,·}"
+prompt = "[E] 观测"
+art_lines = Array[String]([" { f , H } "])
+art_color = Color(0.85, 0.80, 1.0, 1)
+lines = PackedStringArray("（Phase 4 战斗占位）泊松括号 {·,·} 守在北段横脊（3 寻思，解锁 {·,·}）。")
