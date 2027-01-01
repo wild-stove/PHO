@@ -92,5 +92,21 @@ entries = {
 "lv1_rotary": {
 "scene": "res://maps/lv1_rotary.tscn",
 "spawn": "from_corr1"
+},
+"lv1_side_coupled": {
+"scene": "res://maps/lv1_side_coupled.tscn",
+"spawn": "from_rotary"
+},
+"lv1_hub_shop": {
+"scene": "res://maps/lv1_hub_shop.tscn",
+"spawn": "from_rotary"
+},
+"lv1_corr_2": {
+"scene": "res://maps/lv1_corr_2.tscn",
+"spawn": "from_hub"
+},
+"lv1_inverted": {
+"scene": "res://maps/lv1_inverted.tscn",
+"spawn": "from_corr2"
 }
 }

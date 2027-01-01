@@ -1,0 +1,159 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
+[ext_resource type="Script" path="res://overworld/random_encounter.gd" id="5_enc"]
+[ext_resource type="Script" path="res://overworld/lv1_corr2_scenery.gd" id="6_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="7_bg"]
+
+[node name="Lv1Corr2" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_corr_2"
+default_spawn = "from_hub"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1600, 720)
+transition_duration = 0.45
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("7_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="WallWestNorth" type="Node2D" parent="."]
+position = Vector2(238, 261)
+script = ExtResource("2_rect")
+size = Vector2(524, 18)
+
+[node name="WallWestSouth" type="Node2D" parent="."]
+position = Vector2(238, 441)
+script = ExtResource("2_rect")
+size = Vector2(524, 18)
+
+[node name="WallMidNorth" type="Node2D" parent="."]
+position = Vector2(810, 225)
+script = ExtResource("2_rect")
+size = Vector2(620, 18)
+
+[node name="WallMidSouth" type="Node2D" parent="."]
+position = Vector2(810, 477)
+script = ExtResource("2_rect")
+size = Vector2(620, 18)
+
+[node name="WallMidWestTop" type="Node2D" parent="."]
+position = Vector2(494, 243)
+script = ExtResource("2_rect")
+size = Vector2(12, 54)
+
+[node name="WallMidWestBot" type="Node2D" parent="."]
+position = Vector2(494, 459)
+script = ExtResource("2_rect")
+size = Vector2(12, 54)
+
+[node name="WallMidEastTop" type="Node2D" parent="."]
+position = Vector2(1126, 243)
+script = ExtResource("2_rect")
+size = Vector2(12, 54)
+
+[node name="WallMidEastBot" type="Node2D" parent="."]
+position = Vector2(1126, 459)
+script = ExtResource("2_rect")
+size = Vector2(12, 54)
+
+[node name="WallEastNorth" type="Node2D" parent="."]
+position = Vector2(1372, 261)
+script = ExtResource("2_rect")
+size = Vector2(504, 18)
+
+[node name="WallEastSouth" type="Node2D" parent="."]
+position = Vector2(1372, 441)
+script = ExtResource("2_rect")
+size = Vector2(504, 18)
+
+[node name="WallBaffle1" type="Node2D" parent="."]
+position = Vector2(636, 297)
+script = ExtResource("2_rect")
+size = Vector2(48, 126)
+
+[node name="WallBaffle2" type="Node2D" parent="."]
+position = Vector2(960, 423)
+script = ExtResource("2_rect")
+size = Vector2(48, 126)
+
+[node name="WallWestRoadStop" type="Node2D" parent="."]
+position = Vector2(-20, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 190)
+
+[node name="WallEastRoadStop" type="Node2D" parent="."]
+position = Vector2(1620, 360)
+script = ExtResource("2_rect")
+size = Vector2(32, 190)
+
+[node name="from_hub" type="Marker2D" parent="."]
+position = Vector2(96, 360)
+
+[node name="from_inverted" type="Marker2D" parent="."]
+position = Vector2(1504, 360)
+
+[node name="PortalToHub" type="Node2D" parent="."]
+position = Vector2(14, 360)
+script = ExtResource("3_portal")
+size = Vector2(36, 150)
+target_map = "lv1_hub_shop"
+target_spawn = "from_corr2"
+duration_override = 0.45
+
+[node name="PortalToInverted" type="Node2D" parent="."]
+position = Vector2(1586, 360)
+script = ExtResource("3_portal")
+size = Vector2(36, 150)
+target_map = "lv1_inverted"
+target_spawn = "from_corr2"
+duration_override = 0.45
+
+[node name="EncounterCorr2" type="Node2D" parent="."]
+position = Vector2(800, 360)
+script = ExtResource("5_enc")
+size = Vector2(980, 210)
+zone_id = "lv1"
+min_steps = 160.0
+max_steps = 300.0
+
+[node name="InspectTicker" type="Node2D" parent="."]
+position = Vector2(784, 286)
+script = ExtResource("4_insp")
+size = Vector2(56, 56)
+speaker = "打点计时器"
+prompt = "[E] 查看纸带"
+icon_id = "ticker_timer"
+lines = PackedStringArray("（占位文案）纸带上的墨点每隔几格便左右错开半毫，仿佛整条长廊都在随某种非惯性节拍缓慢侧滑。")
+
+[node name="LampWest" type="Node2D" parent="."]
+position = Vector2(420, 294)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）惯性斜廊西侧路灯。")
+
+[node name="LampMid" type="Node2D" parent="."]
+position = Vector2(800, 260)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）惯性斜廊中段路灯。")
+
+[node name="LampEast" type="Node2D" parent="."]
+position = Vector2(1180, 294)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）惯性斜廊东侧路灯。")

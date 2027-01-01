@@ -1,0 +1,75 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_side_coupled_scenery.gd" id="5_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="6_bg"]
+
+[node name="Lv1SideCoupled" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_side_coupled"
+default_spawn = "from_rotary"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1100, 900)
+transition_duration = 0.45
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("6_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("5_scen")
+
+[node name="WallSouthRoadStop" type="Node2D" parent="."]
+position = Vector2(550, 920)
+script = ExtResource("2_rect")
+size = Vector2(180, 32)
+
+[node name="from_rotary" type="Marker2D" parent="."]
+position = Vector2(550, 810)
+
+[node name="BackToRotary" type="Node2D" parent="."]
+position = Vector2(550, 886)
+script = ExtResource("3_portal")
+size = Vector2(130, 36)
+target_map = "lv1_rotary"
+target_spawn = "from_coupled"
+duration_override = 0.45
+
+[node name="InspectCoupled" type="Node2D" parent="."]
+position = Vector2(550, 154)
+script = ExtResource("4_insp")
+size = Vector2(120, 64)
+speaker = "耦合振子"
+prompt = "[E] 观测"
+art_lines = Array[String](["●─ww─○", "│ Ω  │", "○─ww─●"])
+art_color = Color(0.37, 0.95, 0.9, 1)
+lines = PackedStringArray("（Phase 3 战斗占位）一维闭合圆环上的交替大珠 M 与小珠 m，在声学支与光学支之间呼吸振荡。")
+
+[node name="InspectBead1" type="Node2D" parent="."]
+position = Vector2(452, 608)
+script = ExtResource("4_insp")
+size = Vector2(56, 56)
+speaker = "实验记录板"
+prompt = "[E] 查看"
+icon_id = "board_mech"
+lines = PackedStringArray("（占位文案）记录板标注着：1 号大珠被销钉锁死后，仍有部分本征频率完全不依赖其质量变化。")
+
+[node name="LampSW" type="Node2D" parent="."]
+position = Vector2(452, 676)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）简正圆环厅入口西侧路灯。")
+
+[node name="LampSE" type="Node2D" parent="."]
+position = Vector2(648, 676)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）简正圆环厅入口东侧路灯。")

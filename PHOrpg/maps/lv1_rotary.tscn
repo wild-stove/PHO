@@ -47,7 +47,7 @@ size = Vector2(32, 144)
 position = Vector2(100, 800)
 
 [node name="from_coupled" type="Marker2D" parent="."]
-position = Vector2(1520, 324)
+position = Vector2(1520, 354)
 
 [node name="from_hub" type="Marker2D" parent="."]
 position = Vector2(1690, 800)
@@ -57,6 +57,22 @@ position = Vector2(14, 793)
 script = ExtResource("3_portal")
 size = Vector2(36, 130)
 target_map = "lv1_corr_1"
+target_spawn = "from_rotary"
+duration_override = 0.45
+
+[node name="PortalToHub" type="Node2D" parent="."]
+position = Vector2(1786, 793)
+script = ExtResource("3_portal")
+size = Vector2(36, 130)
+target_map = "lv1_hub_shop"
+target_spawn = "from_rotary"
+duration_override = 0.45
+
+[node name="PortalToCoupled" type="Node2D" parent="."]
+position = Vector2(1520, 302)
+script = ExtResource("3_portal")
+size = Vector2(110, 32)
+target_map = "lv1_side_coupled"
 target_spawn = "from_rotary"
 duration_override = 0.45
 

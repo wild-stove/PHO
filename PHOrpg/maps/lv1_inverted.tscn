@@ -1,0 +1,180 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_inverted_scenery.gd" id="6_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="7_bg"]
+[ext_resource type="Script" path="res://overworld/lv1_inverted_landmark.gd" id="8_lm"]
+[ext_resource type="Script" path="res://overworld/lv1_kapitza_pad.gd" id="9_pad"]
+[ext_resource type="Script" path="res://overworld/lv1_kapitza_kick.gd" id="10_kick"]
+[ext_resource type="Script" path="res://overworld/lv1_mech_gate.gd" id="11_gate"]
+
+[node name="Lv1Inverted" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_inverted"
+default_spawn = "from_corr2"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1600, 1800)
+transition_duration = 0.50
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("7_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="InvertedLandmark" type="Node2D" parent="."]
+position = Vector2(800, 486)
+script = ExtResource("8_lm")
+
+[node name="NorthBridgeGate" type="Node2D" parent="."]
+visible = false
+position = Vector2(800, 261)
+script = ExtResource("11_gate")
+size = Vector2(160, 54)
+
+[node name="WallSouthRoadStop" type="Node2D" parent="."]
+position = Vector2(800, 1820)
+script = ExtResource("2_rect")
+size = Vector2(180, 32)
+
+[node name="WallWestRoadStop" type="Node2D" parent="."]
+position = Vector2(-20, 1152)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="WallNorthRoadStop" type="Node2D" parent="."]
+position = Vector2(800, -20)
+script = ExtResource("2_rect")
+size = Vector2(180, 32)
+
+[node name="from_corr2" type="Marker2D" parent="."]
+position = Vector2(800, 1710)
+
+[node name="from_hemi" type="Marker2D" parent="."]
+position = Vector2(96, 1152)
+
+[node name="from_core" type="Marker2D" parent="."]
+position = Vector2(800, 96)
+
+[node name="PortalToCorr2" type="Node2D" parent="."]
+position = Vector2(800, 1786)
+script = ExtResource("3_portal")
+size = Vector2(144, 36)
+target_map = "lv1_corr_2"
+target_spawn = "from_inverted"
+duration_override = 0.45
+
+[node name="SaveInverted" type="Node2D" parent="."]
+position = Vector2(660, 1520)
+script = ExtResource("4_save")
+size = Vector2(44, 52)
+draw_marker = true
+
+[node name="InspectNonInertial" type="Node2D" parent="."]
+position = Vector2(800, 896)
+script = ExtResource("5_insp")
+size = Vector2(228, 72)
+speaker = "非惯性系"
+prompt = "[E] 观测"
+art_lines = Array[String](["┌ S' ┐", "│ ↕a │", "└────┘"])
+art_color = Color(0.37, 0.95, 0.9, 1)
+lines = PackedStringArray("（Phase 3 战斗占位）非惯性系守在中段收束通道正中，不可绕行（首次蓝奇点重力战）。")
+
+[node name="PadOmegaUp" type="Node2D" parent="."]
+position = Vector2(1060, 504)
+script = ExtResource("9_pad")
+size = Vector2(64, 54)
+direction = 1.0
+adjust_rate = 10.0
+
+[node name="PadOmegaDown" type="Node2D" parent="."]
+position = Vector2(540, 504)
+script = ExtResource("9_pad")
+size = Vector2(64, 54)
+direction = -1.0
+adjust_rate = 10.0
+
+[node name="InspectKapitzaKick" type="Node2D" parent="."]
+position = Vector2(800, 672)
+script = ExtResource("10_kick")
+size = Vector2(68, 56)
+speaker = "起摆杠杆"
+prompt = "[E] 向上拉起细杆"
+lines = PackedStringArray("（占位文案）拉动杠杆将细杆从底部向上摆起。")
+
+[node name="InspectLabBoard" type="Node2D" parent="."]
+position = Vector2(656, 672)
+script = ExtResource("5_insp")
+size = Vector2(56, 56)
+speaker = "实验记录板"
+prompt = "[E] 查看"
+icon_id = "board_mech"
+lines = PackedStringArray("（占位文案）记录板写着：z(t)=Acos(ωt)。仅当竖直激振频率足够高，再从底部向上拉起，细杆方能在正上方稳稳倒立。")
+
+[node name="CritterTwoThirds" type="Node2D" parent="."]
+position = Vector2(410, 1152)
+script = ExtResource("5_insp")
+size = Vector2(56, 56)
+speaker = "2/3"
+prompt = "[E] 对话"
+art_lines = Array[String](["(2/3)"])
+art_color = Color(0.95, 0.72, 0.25, 1)
+lines = PackedStringArray("（占位文案）坐在西侧悬桥头的 2/3。")
+
+[node name="LampSW" type="Node2D" parent="."]
+position = Vector2(660, 1510)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）倒立回廊南入口西侧路灯。")
+
+[node name="LampSE" type="Node2D" parent="."]
+position = Vector2(940, 1510)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）倒立回廊南入口东侧路灯。")
+
+[node name="LampNW" type="Node2D" parent="."]
+position = Vector2(540, 680)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）北高台西侧路灯。")
+
+[node name="LampNE" type="Node2D" parent="."]
+position = Vector2(1060, 680)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）北高台东侧路灯。")
+
+[node name="LampTopW" type="Node2D" parent="."]
+position = Vector2(640, 324)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）北桥头西侧路灯。")
+
+[node name="LampTopE" type="Node2D" parent="."]
+position = Vector2(960, 324)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）北桥头东侧路灯。")

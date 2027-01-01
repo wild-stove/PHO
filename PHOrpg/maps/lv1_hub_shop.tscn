@@ -1,0 +1,172 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_hub_shop_scenery.gd" id="6_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="7_bg"]
+
+[node name="Lv1HubShop" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_hub_shop"
+default_spawn = "from_rotary"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1280, 720)
+transition_duration = 0.45
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("7_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="WallWestNorth" type="Node2D" parent="."]
+position = Vector2(108, 315)
+script = ExtResource("2_rect")
+size = Vector2(264, 18)
+
+[node name="WallWestSouth" type="Node2D" parent="."]
+position = Vector2(108, 459)
+script = ExtResource("2_rect")
+size = Vector2(264, 18)
+
+[node name="WallEastNorth" type="Node2D" parent="."]
+position = Vector2(1172, 315)
+script = ExtResource("2_rect")
+size = Vector2(264, 18)
+
+[node name="WallEastSouth" type="Node2D" parent="."]
+position = Vector2(1172, 459)
+script = ExtResource("2_rect")
+size = Vector2(264, 18)
+
+[node name="WallPlazaWestTop" type="Node2D" parent="."]
+position = Vector2(234, 279)
+script = ExtResource("2_rect")
+size = Vector2(12, 90)
+
+[node name="WallPlazaWestBot" type="Node2D" parent="."]
+position = Vector2(234, 495)
+script = ExtResource("2_rect")
+size = Vector2(12, 90)
+
+[node name="WallPlazaEastTop" type="Node2D" parent="."]
+position = Vector2(1046, 279)
+script = ExtResource("2_rect")
+size = Vector2(12, 90)
+
+[node name="WallPlazaEastBot" type="Node2D" parent="."]
+position = Vector2(1046, 495)
+script = ExtResource("2_rect")
+size = Vector2(12, 90)
+
+[node name="WallPlazaSouth" type="Node2D" parent="."]
+position = Vector2(640, 531)
+script = ExtResource("2_rect")
+size = Vector2(824, 18)
+
+[node name="WallNorthLeft" type="Node2D" parent="."]
+position = Vector2(402, 216)
+script = ExtResource("2_rect")
+size = Vector2(348, 72)
+
+[node name="WallNorthRight" type="Node2D" parent="."]
+position = Vector2(878, 216)
+script = ExtResource("2_rect")
+size = Vector2(348, 72)
+
+[node name="WallDoorCap" type="Node2D" parent="."]
+position = Vector2(640, 216)
+script = ExtResource("2_rect")
+size = Vector2(128, 36)
+
+[node name="WallBench" type="Node2D" parent="."]
+position = Vector2(850, 287)
+script = ExtResource("2_rect")
+size = Vector2(108, 26)
+
+[node name="WallWestRoadStop" type="Node2D" parent="."]
+position = Vector2(-20, 396)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="WallEastRoadStop" type="Node2D" parent="."]
+position = Vector2(1300, 396)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="from_rotary" type="Marker2D" parent="."]
+position = Vector2(96, 396)
+
+[node name="from_corr2" type="Marker2D" parent="."]
+position = Vector2(1184, 396)
+
+[node name="from_shop" type="Marker2D" parent="."]
+position = Vector2(640, 290)
+
+[node name="PortalToRotary" type="Node2D" parent="."]
+position = Vector2(14, 396)
+script = ExtResource("3_portal")
+size = Vector2(36, 130)
+target_map = "lv1_rotary"
+target_spawn = "from_hub"
+duration_override = 0.45
+
+[node name="PortalToCorr2" type="Node2D" parent="."]
+position = Vector2(1266, 396)
+script = ExtResource("3_portal")
+size = Vector2(36, 130)
+target_map = "lv1_corr_2"
+target_spawn = "from_hub"
+duration_override = 0.45
+
+[node name="PortalToShop" type="Node2D" parent="."]
+position = Vector2(640, 250)
+script = ExtResource("3_portal")
+size = Vector2(104, 28)
+target_map = "lv1_shop_com"
+target_spawn = "from_outside"
+duration_override = 0.35
+
+[node name="SaveHubShop" type="Node2D" parent="."]
+position = Vector2(510, 326)
+script = ExtResource("4_save")
+size = Vector2(44, 52)
+draw_marker = true
+
+[node name="InspectBench" type="Node2D" parent="."]
+position = Vector2(850, 314)
+script = ExtResource("5_insp")
+size = Vector2(108, 44)
+speaker = "长椅"
+prompt = "[E] 稍作歇息"
+lines = PackedStringArray("（占位文案）质心门店前的一张旧木长椅，在这里听不见风声，也没有转盘的拉扯。")
+
+[node name="InspectFlyer" type="Node2D" parent="."]
+position = Vector2(360, 280)
+script = ExtResource("5_insp")
+size = Vector2(50, 50)
+speaker = "传单"
+prompt = "[E] 阅读"
+icon_id = "flyer_com"
+lines = PackedStringArray("（占位文案）贴在墙上的「质心」传单：现称力学与级数碎片，不售函数。")
+
+[node name="LampHubLeft" type="Node2D" parent="."]
+position = Vector2(510, 276)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）门廊西侧的暖黄立灯。")
+
+[node name="LampHubRight" type="Node2D" parent="."]
+position = Vector2(770, 276)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）门廊东侧的暖黄立灯。")

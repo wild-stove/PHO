@@ -239,3 +239,43 @@ func test_static_ellipse_solid_and_hollow() -> void:
 	var res_open := cs.move_and_collide(Vector2(210.0, 500.0), Vector2(10.0, 10.0), Vector2(-30.0, 0.0))
 	assert_true((res_open["position"] as Vector2).x <= 181.0, "空心椭圆豁口处应允许自由穿出")
 	root_n.free()
+
+func test_lv1_batch2_maps_and_kapitza() -> void:
+	var reg: MapRegistry = load("res://data/map_registry.tres") as MapRegistry
+	for mid in ["lv1_side_coupled", "lv1_hub_shop", "lv1_corr_2", "lv1_inverted"]:
+		assert_true(reg.has_map(mid), "Batch 2 地图 %s 应已注册" % mid)
+		var ps := load(String(reg.entries[mid]["scene"])) as PackedScene
+		assert_true(ps != null, "Batch 2 地图 %s 应能正常加载" % mid)
+		if ps != null:
+			var inst := ps.instantiate()
+			assert_true(bool(inst.get("topdown_mode")), "%s 应启用 Top-Down 模式" % mid)
+			inst.free()
+
+	# 验证 CPhO 40 决 T2 卡皮察倒立摆真实物理：
+	# 1) ω < ω_c 时从底部起摆不能稳定倒立；
+	# 2) ω > ω_c 时从底部起摆能稳定锁在 θ ≈ π 并打开北方悬桥门。
+	var inv_ps := load("res://maps/lv1_inverted.tscn") as PackedScene
+	if inv_ps != null:
+		var inst := inv_ps.instantiate()
+		var lm := inst.get_node_or_null("InvertedLandmark")
+		var kick := inst.get_node_or_null("InspectKapitzaKick")
+		var gate := inst.get_node_or_null("NorthBridgeGate")
+		assert_true(lm != null and kick != null and gate != null, "lv1_inverted 应包含卡皮察地标、起摆杠杆与北桥门")
+		if lm != null and kick != null and gate != null:
+			assert_false(bool(lm.call("is_inverted_stable")), "初始低频下卡皮察细杆不应倒立稳定")
+			assert_true(bool(gate.get("enabled")), "初始时北桥门应关闭阻挡")
+			# 低频 ω = 14 < ω_c ≈ 25.82 轻推，模拟 4 秒后应倒回下方
+			kick.call("kick")
+			for _i in range(200):
+				lm.call("_process", 0.02)
+			assert_false(bool(lm.call("is_inverted_stable")), "低频 ω < ω_c 轻推后不应稳定倒立")
+			# 升频至 ω = 38 > ω_c 后再轻推，模拟 4 秒后应稳稳倒立在 θ ≈ π 并自动打开北桥门
+			lm.call("set_drive_omega", 38.0)
+			lm.set("_theta", 0.08)
+			lm.set("_theta_dot", 0.0)
+			kick.call("kick")
+			for _i in range(200):
+				lm.call("_process", 0.02)
+			assert_true(bool(lm.call("is_inverted_stable")), "高频 ω > ω_c 轻推后应稳定倒立于 θ ≈ π")
+			assert_false(bool(gate.get("enabled")), "卡皮察倒立稳定后北桥门应自动打开")
+		inst.free()

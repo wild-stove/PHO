@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="80" viewBox="0 0 64 80">
+  <ellipse cx="32" cy="72" rx="22" ry="4.5" fill="#05070d" opacity="0.6"/>
+  <!-- Minimalist treadle base -->
+  <rect x="10" y="58" width="44" height="12" rx="2" fill="#232b3d" stroke="#0b0e17" stroke-width="2.2"/>
+  <!-- Clean brass wheel -->
+  <circle cx="32" cy="40" r="14" fill="#161d2b" stroke="#e8a849" stroke-width="3.2"/>
+  <line x1="32" y1="28" x2="32" y2="52" stroke="#e8a849" stroke-width="2.2"/>
+  <line x1="20" y1="40" x2="44" y2="40" stroke="#e8a849" stroke-width="2.2"/>
+  <circle cx="32" cy="40" r="3.5" fill="#f5efe0"/>
+  <!-- Minimalist cyan + badge -->
+  <rect x="20" y="6" width="24" height="16" rx="3" fill="#12222c" stroke="#3df5ea" stroke-width="2"/>
+  <rect x="26" y="12.5" width="12" height="3" fill="#3df5ea"/>
+  <rect x="30.5" y="8" width="3" height="12" fill="#3df5ea"/>
+</svg>
