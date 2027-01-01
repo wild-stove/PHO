@@ -103,6 +103,13 @@ var _turn_expected_cd: float = 0.0
 var _grav_shift_timer: float = 0.0
 var _grav_shift_idx: int = 0
 var _grav_shift_interval: float = 0.0
+## 第 1 关物理装备运行时冷却与边沿状态
+var _ang_shield_cd: float = 0.0
+var _prev_move_dir: Vector2 = Vector2.ZERO
+var _dash_cd: float = 0.0
+var _dash_held: bool = false
+var _was_grav_grounded: bool = false
+var _graze_cd: float = 0.0
 
 func _ready() -> void:
 	add_to_group("battle_layer")
@@ -283,6 +290,14 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 		avatar.velocity = Vector2.ZERO
 		avatar.collider_set = arena_walls()
 		avatar.reset_visual_state()
+		if not avatar.gravity_dir_changed.is_connected(_on_avatar_gravity_changed):
+			avatar.gravity_dir_changed.connect(_on_avatar_gravity_changed)
+	_ang_shield_cd = 0.0
+	_prev_move_dir = Vector2.ZERO
+	_dash_cd = 0.0
+	_dash_held = false
+	_was_grav_grounded = false
+	_graze_cd = 0.0
 	if arena_view != null:
 		arena_view.set_session(session)
 		arena_view.set_arena(ARENA)
@@ -780,6 +795,80 @@ func _sync_equipment(delta: float) -> void:
 	if avatar != null:
 		avatar.extra_air_jumps = 1 if _equipped_amount(ItemDefinition.Effect.NON_INERTIAL_JUMP) > 0.0 else 0
 
+	# --- L⃗（角动量）：急转弯触发 0.35s 切向护盾（冷却 5s）---
+	_ang_shield_cd = maxf(0.0, _ang_shield_cd - delta)
+	var ang_dur := _equipped_amount(ItemDefinition.Effect.ANG_MOM_SHIELD)
+	if ang_dur > 0.0 and avatar != null:
+		var vel_len := avatar.velocity.length()
+		if vel_len > 60.0:
+			var cur_dir := avatar.velocity / vel_len
+			if _prev_move_dir.length_squared() > 0.5 and cur_dir.dot(_prev_move_dir) < 0.25 and _ang_shield_cd <= 0.0:
+				session._invuln = maxf(session._invuln, ang_dur)
+				_ang_shield_cd = maxf(_equipped_duration(ItemDefinition.Effect.ANG_MOM_SHIELD), 2.0)
+			_prev_move_dir = cur_dir
+
+	# --- a⃗（加速度）：Shift 触发短距瞬时冲刺 + 0.18s 穿透无敌（冷却 3.5s）---
+	_dash_cd = maxf(0.0, _dash_cd - delta)
+	var dash_on := _equipped_amount(ItemDefinition.Effect.ACCEL_DASH) > 0.0
+	if dash_on and avatar != null:
+		var shift_now := Input.is_physical_key_pressed(KEY_SHIFT)
+		var shift_edge := shift_now and not _dash_held
+		_dash_held = shift_now
+		if shift_edge and _dash_cd <= 0.0:
+			var d_dir := Vector2(
+				Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+				Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
+			)
+			if d_dir.length_squared() < 0.05 and avatar.velocity.length_squared() > 16.0:
+				d_dir = avatar.velocity.normalized()
+			elif d_dir.length_squared() < 0.05:
+				d_dir = Vector2.RIGHT
+			else:
+				d_dir = d_dir.normalized()
+			var np := avatar.global_position + d_dir * 92.0
+			avatar.global_position = Vector2(
+				clampf(np.x, ARENA.position.x + avatar.half_extent.x, ARENA.end.x - avatar.half_extent.x),
+				clampf(np.y, ARENA.position.y + avatar.half_extent.y, ARENA.end.y - avatar.half_extent.y)
+			)
+			session._invuln = maxf(session._invuln, maxf(_equipped_duration(ItemDefinition.Effect.ACCEL_DASH), 0.18))
+			_dash_cd = 3.5
+
+	# --- μ（纯滚切线）：松键急停稳态，静止期间受击无敌延长 +0.35s ---
+	var mu_bonus := _equipped_amount(ItemDefinition.Effect.MU_BRAKE)
+	if mu_bonus > 0.0 and avatar != null:
+		var stationary := avatar.velocity.length() < 18.0
+		session.invuln_time = 0.8 + (mu_bonus if stationary else 0.0)
+	else:
+		session.invuln_time = 0.8
+
+	# --- Ω（耦合振子）：# 碎片存在时间延长 + 轻微向奇点靠拢 ---
+	var coup_r := _equipped_radius(ItemDefinition.Effect.COUPLED_SYNC)
+	if coup_r > 0.0 and avatar != null and session != null:
+		for f_obj in session.fragments:
+			if f_obj != null and not f_obj.collected:
+				var to_av: Vector2 = avatar.global_position - f_obj.pos
+				var dist_f := to_av.length()
+				if dist_f > 6.0 and dist_f <= coup_r:
+					f_obj.pos += (to_av / dist_f) * 48.0 * delta
+
+	# --- θ_c（半球脱离）：蓝奇点重力落地瞬间清除脚下极近处贴地弹幕 ---
+	var thc_r := _equipped_radius(ItemDefinition.Effect.THETA_C_BOUNCE)
+	if thc_r > 0.0 and avatar != null and avatar.gravity_mode:
+		if not _was_grav_grounded and avatar.gravity_grounded:
+			_clear_bullets_near(avatar.global_position, thc_r)
+		_was_grav_grounded = avatar.gravity_grounded
+
+	# --- δr（虚位移）：极近擦弹（未命中）缩减下一次 # 冷却 -0.60s ---
+	_graze_cd = maxf(0.0, _graze_cd - delta)
+	var dr_trim := _equipped_amount(ItemDefinition.Effect.DELTA_R_GRAZE)
+	var dr_rad := _equipped_radius(ItemDefinition.Effect.DELTA_R_GRAZE)
+	if dr_trim > 0.0 and dr_rad > 0.0 and avatar != null and _graze_cd <= 0.0:
+		var near_d := _nearest_bullet_distance(avatar.global_position)
+		if near_d > 14.0 and near_d <= dr_rad + 14.0:
+			_frag_wave_cd = maxf(0.0, _frag_wave_cd - dr_trim)
+			_frag_timer += dr_trim
+			_graze_cd = 0.90
+
 	# --- 阻尼碎片：全场弹幕减速 ---
 	var damp_mul := Progress.effects.bullet_speed_multiplier()
 	if damp_mul < 0.999:
@@ -845,6 +934,27 @@ func _slow_bullets_near(center: Vector2, radius: float, keep: float, delta: floa
 				continue
 			p.pos -= p.vel * delta * (1.0 - keep)
 			n += 1
+	return n
+
+func _on_avatar_gravity_changed(_new_dir: Vector2) -> void:
+	if session == null:
+		return
+	if _equipped_amount(ItemDefinition.Effect.NON_INERTIAL_JUMP) > 0.0:
+		session._invuln = maxf(session._invuln, maxf(_equipped_duration(ItemDefinition.Effect.NON_INERTIAL_JUMP), 0.40))
+
+func _push_bullets_away(center: Vector2, dist: float) -> int:
+	if dist <= 0.0:
+		return 0
+	var n := 0
+	for f in _fields:
+		if not is_instance_valid(f):
+			continue
+		for p in f.particles():
+			if p.is_bullet and p.alive and p.is_born():
+				var away: Vector2 = p.pos - center
+				var d_dir := away.normalized() if away.length_squared() > 1.0 else Vector2.UP
+				p.pos += d_dir * dist
+				n += 1
 	return n
 
 func _clear_bullets_near(center: Vector2, radius: float) -> int:
@@ -1025,6 +1135,9 @@ func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
 		var pidx_cd := session.enemy.phase_index if session.enemy != null else 0
 		var frag_cd := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx_cd, _frag_seq)
 		_clamp_fragment_for_gravity(frag_cd, _frag_seq)
+		var coup_ext_cd := _equipped_amount(ItemDefinition.Effect.COUPLED_SYNC)
+		if coup_ext_cd > 0.0:
+			frag_cd.max_life *= (1.0 + coup_ext_cd)
 		frag_cd.radius = _effective_fragment_radius(frag_cd.radius)
 		session.add_fragment(frag_cd)
 		_frag_seq += 1
@@ -1058,6 +1171,9 @@ func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
 		_frag_empty_time = 0.0
 		var frag := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx, _frag_seq)
 		_clamp_fragment_for_gravity(frag, _frag_seq)
+		var coup_ext := _equipped_amount(ItemDefinition.Effect.COUPLED_SYNC)
+		if coup_ext > 0.0:
+			frag.max_life *= (1.0 + coup_ext)
 		frag.radius = _effective_fragment_radius(frag.radius)
 		session.add_fragment(frag)
 		_frag_seq += 1
@@ -1107,6 +1223,22 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 		for e in _emitters:
 			if is_instance_valid(e):
 				e.interval_scale = iscale
+	# --- ω（受迫共振）：暴算命中极窄白金核心时回血 +1 HP 并延迟弹幕恢复 +0.35s ---
+	if action == BattleSession.Action.ATTACK and float(out.get("accuracy", 0.0)) >= 1.15:
+		var om_heal := _equipped_amount(ItemDefinition.Effect.OMEGA_RESONANCE)
+		if om_heal > 0.0:
+			Progress.heal(om_heal)
+			_resume_grace += maxf(_equipped_duration(ItemDefinition.Effect.OMEGA_RESONANCE), 0.35)
+	# --- S（哈密顿-雅可比）：菜单恢复时全场弹幕向外退开 28px ---
+	var push_s := _equipped_amount(ItemDefinition.Effect.ACTION_S_PUSH)
+	if push_s > 0.0 and avatar != null:
+		_push_bullets_away(avatar.global_position, push_s)
+	# --- {·,·}（泊松括号）：寻思或回忆结束后缓冲 +0.25s 并清除 36px 内贴脸弹幕 ---
+	if action == BattleSession.Action.PONDER or action == BattleSession.Action.RECALL:
+		var pois_g := _equipped_amount(ItemDefinition.Effect.POISSON_CLEAR)
+		if pois_g > 0.0 and avatar != null:
+			_resume_grace += pois_g
+			_clear_bullets_near(avatar.global_position, maxf(_equipped_radius(ItemDefinition.Effect.POISSON_CLEAR), 36.0))
 	if menu != null:
 		menu.close()
 	_refresh_line()

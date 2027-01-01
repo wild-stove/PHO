@@ -179,6 +179,44 @@ func test_wall_covers_top_and_bottom_edges_and_noether_ring_has_gaps() -> void:
 	assert_true(made > 12 and made < 26, "诺特双对称缺口环必须留有清晰缺口")
 	f.free()
 
+func test_lv1_equipment_runtime_hooks_and_cameo_vanish() -> void:
+	Progress.reset_run()
+	# S（哈密顿-雅可比）推弹验证 + S' 重力切换无敌帧验证
+	var bl := BattleLayer.new()
+	var f := GlyphField.new()
+	var p = f.acquire()
+	p.is_bullet = true
+	p.alive = true
+	p.pos = Vector2(540.0, 370.0)
+	bl._fields = [f]
+	var pushed := bl._push_bullets_away(Vector2(500.0, 370.0), 28.0)
+	assert_eq(pushed, 1, "S 装备应向外推移场上弹幕")
+	assert_true(p.pos.x >= 567.5, "弹幕向外退开 >= 28px")
+
+	var inv := Inventory.new()
+	inv.equip_capacity = 4
+	inv.add("non_inertial", 1)
+	inv.equip("non_inertial")
+	bl.inventory_source = inv
+	var ses := BattleSession.new(load("res://data/npc/non_inertial.tres"), [])
+	ses.start()
+	bl.session = ses
+	bl._on_avatar_gravity_changed(Vector2.UP)
+	assert_true(ses._invuln >= 0.39, "装备 S' 时重力方向切换立刻赋予 0.4s 无敌帧")
+	f.free()
+	bl.free()
+
+	# Lv1ACameo 交互后消失并持久化
+	var cameo_sc := load("res://overworld/lv1_a_cameo.gd") as Script
+	var cameo = cameo_sc.new()
+	cameo.event_flag = "lv1_a_cameo_rotary"
+	cameo.lock_route = "main"
+	cameo._activate()
+	assert_false(cameo.visible, "a 过场现身交互后应立即退场消失")
+	assert_eq(Progress.lv1_route, "main", "旋转回廊 a 初现应同步锁定 main 线")
+	cameo.free()
+	Progress.reset_run()
+
 func test_all_16_lv1_maps_instantiate_cleanly() -> void:
 	var maps := [
 		"lv1_entry", "lv1_plain", "lv1_side_rolling", "lv1_corr_1",

@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://overworld/lv1_route_lock_trigger.gd" id="10_lock"]
 [ext_resource type="Script" path="res://overworld/lv1_hidden_west_portal.gd" id="11_wport"]
 [ext_resource type="Script" path="res://overworld/lv1_sigma_shadow.gd" id="12_sig"]
+[ext_resource type="Script" path="res://overworld/lv1_a_cameo.gd" id="13_acameo"]
 
 [node name="Lv1HVirtual" type="Node2D"]
 script = ExtResource("1_root")
@@ -59,13 +60,15 @@ draw_marker = true
 
 [node name="InspectAFarewell" type="Node2D" parent="."]
 position = Vector2(468, 243)
-script = ExtResource("5_insp")
+script = ExtResource("13_acameo")
 size = Vector2(72, 126)
 speaker = "a"
 prompt = "[E] 停步"
 art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
 art_color = Color(0.75, 0.65, 1.0, 1)
-lines = PackedStringArray("（占位文案）a 在暗廊入口最后一次现身告别，此后隐藏线锁定、身后西门合拢。")
+lines = PackedStringArray("（占位文案）隐藏线事件 5：a 在暗廊入口最后一次现身告别并退场，此后隐藏线锁定、身后西门合拢。")
+event_flag = "lv1_a_farewell_hidden"
+lock_route = "hidden"
 
 [node name="InspectDraftDeadEnd" type="Node2D" parent="."]
 position = Vector2(1380, 234)

@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="11_bt"]
 [ext_resource type="Resource" path="res://data/npc/non_inertial.tres" id="12_npc"]
 [ext_resource type="Script" path="res://overworld/lv1_bridge_hint.gd" id="13_bhint"]
+[ext_resource type="Script" path="res://overworld/lv1_a_cameo.gd" id="14_acameo"]
 [ext_resource type="Script" path="res://overworld/lv1_mech_gate.gd" id="11_gate"]
 
 [node name="Lv1Inverted" type="Node2D"]
@@ -92,6 +93,17 @@ position = Vector2(744, 1530)
 script = ExtResource("4_save")
 size = Vector2(44, 52)
 draw_marker = true
+
+[node name="CameoAInverted" type="Node2D" parent="."]
+position = Vector2(800, 1180)
+script = ExtResource("14_acameo")
+size = Vector2(120, 76)
+speaker = "a"
+prompt = "[E] 停步"
+art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
+art_color = Color(1.0, 0.72, 0.22, 1)
+lines = PackedStringArray("（占位文案）主线事件 9：a 在倒立回廊中段二次现身，短暂回头示意终点将近，随后退场。")
+event_flag = "lv1_a_cameo_inverted"
 
 [node name="InspectNonInertial" type="Node2D" parent="."]
 position = Vector2(800, 896)

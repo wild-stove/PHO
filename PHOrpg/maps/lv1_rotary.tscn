@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://battle/battle_trigger.gd" id="10_bt"]
 [ext_resource type="Resource" path="res://data/npc/ang_momentum.tres" id="11_npc"]
 [ext_resource type="Script" path="res://overworld/lv1_route_lock_trigger.gd" id="12_lock"]
+[ext_resource type="Script" path="res://overworld/lv1_a_cameo.gd" id="13_acameo"]
 
 [node name="Lv1Rotary" type="Node2D"]
 script = ExtResource("1_root")
@@ -98,6 +99,18 @@ position = Vector2(140, 800)
 script = ExtResource("12_lock")
 size = Vector2(120, 140)
 route_to_lock = "main"
+
+[node name="CameoARotary" type="Node2D" parent="."]
+position = Vector2(360, 800)
+script = ExtResource("13_acameo")
+size = Vector2(76, 120)
+speaker = "a"
+prompt = "[E] 停步"
+art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
+art_color = Color(1.0, 0.72, 0.22, 1)
+lines = PackedStringArray("（占位文案）主线事件 5：a 在旋转回廊入口初次现身，短暂停留并示意向前追随，随后退场。")
+event_flag = "lv1_a_cameo_rotary"
+lock_route = "main"
 
 [node name="InspectAngularMom" type="Node2D" parent="."]
 position = Vector2(900, 1110)

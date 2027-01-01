@@ -241,6 +241,28 @@ func _enter_beat(b: int) -> void:
 				_:
 					_finish_now()
 
+		"lv1_chapter_clear_main":
+			match b:
+				0:
+					_set_cmd("第 1 章 · 惯性牢笼（主线通关）", "（占位文案）你穿过方形门，惯性牢笼在身后缓缓静止。")
+					_set_pickup(c + Vector2(0.0, 74.0), "▸", NpcVisual.COL_GOLD)
+				1:
+					_set_cmd("第 1 章 · 惯性牢笼（主线通关）", "（占位文案）第 1 章主线体验到此结束，敬请期待第 2 章。")
+					_clear_pickup(2.0)
+				_:
+					_finish_now()
+
+		"lv1_chapter_clear_hidden":
+			match b:
+				0:
+					_set_cmd("第 1 章 · 惯性牢笼（隐藏线通关）", "（占位文案）你步入泛起青光的圆心，对称的回声在身后收束。")
+					_set_pickup(c + Vector2(0.0, 74.0), "▸", NpcVisual.COL_CYAN)
+				1:
+					_set_cmd("第 1 章 · 惯性牢笼（隐藏线通关）", "（占位文案）第 1 章隐藏线体验到此结束，敬请期待第 2 章。")
+					_clear_pickup(2.0)
+				_:
+					_finish_now()
+
 		"lv0_sigma":
 			match b:
 				0:

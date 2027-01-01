@@ -30,10 +30,17 @@ func open_door() -> void:
 		var scen := parent_n.get_node_or_null("Scenery")
 		if scen != null and scen.has_method("set_door_open"):
 			scen.call("set_door_open", true)
-	lines = PackedStringArray(["厚重的金属方形门缓缓向两侧滑开，前方是大片留白的矢量场内殿。"])
-	prompt = "[E] 观测门框"
+	lines = PackedStringArray(["（占位文案）方形门已向两侧滑开，按 [E] 步入下一章。"])
+	prompt = "[E] 步入方形门"
 
 func _activate() -> void:
 	if Progress.is_resolved("accel_boss") or Progress.is_battle_done("lv1_accel_boss"):
-		open_door()
+		if not is_open:
+			open_door()
+		var bl := get_tree().get_first_node_in_group("battle_layer") as BattleLayer
+		if bl == null:
+			bl = get_tree().root.find_child("BattleLayer", true, false) as BattleLayer
+		if bl != null:
+			bl.start_story("lv1_chapter_clear_main")
+			return
 	super._activate()

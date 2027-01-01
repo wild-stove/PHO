@@ -23,11 +23,14 @@ func _get_battle_layer() -> BattleLayer:
 	return _battle_layer
 
 func _activate() -> void:
+	var bl := _get_battle_layer()
 	if Progress.is_resolved("fake_a") or Progress.is_battle_done("lv1_fake_a"):
 		_unlock_center_exit()
+		if bl != null:
+			bl.start_story("lv1_chapter_clear_hidden")
+			return
 		super._activate()
 		return
-	var bl := _get_battle_layer()
 	if bl == null:
 		super._activate()
 		return
