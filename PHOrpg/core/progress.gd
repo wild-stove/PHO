@@ -140,13 +140,37 @@ func mark_battle_done(battle_id: String) -> void:
 func is_battle_done(battle_id: String) -> bool:
 	return battles_done.has(battle_id)
 
+const LV1_NAMED_NPCS := [
+	"forced_osc", "ang_momentum", "non_inertial",
+	"rolling", "coupled_osc", "hemisphere", "accel_boss",
+	"virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket",
+]
+
+const LV1_MAIN_LOCK_NPCS := ["ang_momentum", "non_inertial", "coupled_osc", "hemisphere", "accel_boss"]
+const LV1_HIDDEN_LOCK_NPCS := ["virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket", "fake_a"]
+
+func _on_npc_resolved_hooks(npc_id: String) -> void:
+	if LV1_MAIN_LOCK_NPCS.has(npc_id):
+		lock_lv1_route("main")
+	elif LV1_HIDDEN_LOCK_NPCS.has(npc_id):
+		lock_lv1_route("hidden")
+	if inventory.equip_capacity < 4:
+		var cnt := 0
+		for id in LV1_NAMED_NPCS:
+			if is_resolved(String(id)):
+				cnt += 1
+		if cnt >= 2:
+			inventory.equip_capacity = 4
+
 func mark_understood(npc_id: String) -> void:
 	understood[npc_id] = true
 	log_resolution(npc_id, Resolution.UNDERSTOOD)
+	_on_npc_resolved_hooks(npc_id)
 
 func mark_defeated(npc_id: String) -> void:
 	defeated[npc_id] = true
 	log_resolution(npc_id, Resolution.DEFEATED)
+	_on_npc_resolved_hooks(npc_id)
 
 ## 只有「理解」才算已理解 —— 「暴算」不算（这是刻意的，见 §2.x 分叉设计）。
 func is_understood(npc_id: String) -> bool:

@@ -19,15 +19,18 @@ extends Resource
 @export_range(0.0, 1.0) var max_hp_ratio: float = 1.0
 @export var required_understood: Array[String] = []
 
-func is_satisfied(u: float, hp_ratio: float, understood: Array) -> bool:
-	if u < min_understanding:
-		return false
+func prerequisites_met(hp_ratio: float, understood: Array) -> bool:
 	if hp_ratio > max_hp_ratio:
 		return false
 	for npc_id in required_understood:
 		if not understood.has(npc_id):
 			return false
 	return true
+
+func is_satisfied(u: float, hp_ratio: float, understood: Array) -> bool:
+	if u < min_understanding:
+		return false
+	return prerequisites_met(hp_ratio, understood)
 
 func describe() -> String:
 	return "u>=%.2f h<=%.2f 已理解%s" % [min_understanding, max_hp_ratio, str(required_understood)]

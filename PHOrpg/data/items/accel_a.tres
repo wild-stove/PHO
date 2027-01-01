@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "accel_a"
+display_name = "a⃗"
+kind = 0
+capacity_cost = 2
+effect = 19
+amount = 1.0
+duration = 0.18
+radius = 0.0
+threshold = 0.5
+description = "解锁短距瞬时冲刺（快速位移 + 0.18s 穿透无敌，冷却 3.5s）。\nF = ma——爆发机动，而非面板加伤。"

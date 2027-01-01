@@ -29,7 +29,24 @@ enum Effect {
 	NEXT_ATTACK_UP,     # 下一次暴算伤害提升
 	NEXT_RECALL_DOUBLE, # 下一次回忆中使用的碎片效果翻倍
 	# ---- 武器/辅助装备类（对标 Undertale 玩具刀等隐藏装备）----
-	CALC_ATTACK,        # 常驻提升暴算伤害（如 CASIO fx-991CN X）
+	CALC_ATTACK,        # 11: 常驻提升暴算伤害（如 CASIO fx-82EX / fx-991CN X）
+	# ---- 第 1 关消耗品（力学碎片）----
+	BULLET_DAMPING,     # 12: 阻尼碎片（15s 全场弹幕减速 32%）
+	PULL_FRAGMENT,      # 13: 张力碎片（立即拉来 1 枚 # + 接下来 2 回合 # 冷却 -35%）
+	IMPULSE_BURST,      # 14: 冲量碎片（下次暴算极限暴击 + 瞬时冲量直伤）
+	INSTANT_HEAL,       # 15: 谐振碎片（立即回复 7 HP）
+	# ---- 第 1 关物理定理装备（纯机制能力，不做纯数值增伤）----
+	OMEGA_RESONANCE,    # 16: ω（白金核心命中回血 +1 HP，下波弹幕延迟 +0.35s）
+	ANG_MOM_SHIELD,     # 17: L⃗（急转弯触发 0.35s 切向护盾，冷却 5s）
+	NON_INERTIAL_JUMP,  # 18: S'（蓝奇点空中二段轻跳 + 重力切换 0.4s 无敌）
+	ACCEL_DASH,         # 19: a⃗（短距瞬时冲刺 + 0.18s 无敌，冷却 3.5s）
+	MU_BRAKE,           # 20: μ（松键急停稳态，静止期间受击无敌 +0.35s）
+	COUPLED_SYNC,       # 21: Ω（# 碎片存在 +35% 并轻微向奇点靠拢）
+	THETA_C_BOUNCE,     # 22: θ_c（重力落地宽容弹跳缓冲 + 清除脚下贴地弹幕）
+	DELTA_R_GRAZE,      # 23: δr（擦弹不扣血并缩减下次 # 冷却 -0.6s）
+	LAGRANGIAN_PATH,    # 24: L（常驻减伤 15% + 标出弹幕未来 0.3s 轨迹）
+	ACTION_S_PUSH,      # 25: S（菜单恢复时全场弹幕向外退开 28px）
+	POISSON_CLEAR,      # 26: {·,·}（寻思/回忆后缓冲 +0.25s + 清除 36px 贴脸弹幕）
 }
 
 @export var id: String = ""

@@ -195,6 +195,15 @@ func perform(action: Dictionary) -> String:
 	match String(action.get("kind", "")):
 		"equip":
 			if inv.equip(id):
+				var calc_cnt := 0
+				for eid in inv.equipped:
+					var ed := ItemLibrary.get_item(String(eid))
+					if ed != null and ed.effect == ItemDefinition.Effect.CALC_ATTACK:
+						calc_cnt += 1
+				if calc_cnt >= 2 and is_inside_tree():
+					var bar := get_tree().get_first_node_in_group("world_cmd_bar")
+					if bar != null and bar.has_method("show_toast"):
+						bar.call("show_toast", "（占位彩蛋）复赛带两台计算器并没有什么用——只有最强那台生效。", Color("#ffcb57"), 3.8)
 				return "穿上 %s（容量 %d / %d）" % [name, int(inv.used_capacity()), int(inv.equip_capacity)]
 			return "容量不够：已用 %d / %d，%s 要 %d —— 先脱下别的" % [
 				int(inv.used_capacity()), int(inv.equip_capacity), name, Inventory.cost_of(id)]

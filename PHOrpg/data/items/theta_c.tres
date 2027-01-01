@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "theta_c"
+display_name = "θ_c"
+kind = 0
+capacity_cost = 1
+effect = 22
+amount = 1.0
+duration = 0.16
+radius = 48.0
+threshold = 0.5
+description = "蓝奇点重力落地前拥有更宽容的弹跳缓冲，并清除脚下贴地弹幕。\n临界角 cosθ = 2/3 脱离抛射。"

@@ -12,6 +12,16 @@ const STOCK := [
 	{"id": "frag_product", "price": 3},
 ]
 
+const STOCK_COM := [
+	{"id": "frag_damping", "price": 3},
+	{"id": "frag_tension", "price": 3},
+	{"id": "frag_impulse", "price": 4},
+	{"id": "frag_resonance", "price": 3},
+]
+
+func _current_stock() -> Array:
+	return STOCK_COM if shop_name == "质心" else STOCK
+
 var shop_name: String = "圆辅导"
 var tagline: String = "同学，这水平得报个冲刺班。"
 var status_msg: String = ""
@@ -37,7 +47,7 @@ func header_lines() -> Array:
 
 func rows() -> Array:
 	var out: Array = []
-	for entry in STOCK:
+	for entry in _current_stock():
 		var id := String(entry["id"])
 		var price := int(entry["price"])
 		var nm := ItemLibrary.display_name_of(id)
@@ -50,15 +60,16 @@ func rows() -> Array:
 	return out
 
 func selected_item_id() -> String:
-	if cursor < 0 or cursor >= STOCK.size():
+	var st := _current_stock()
+	if cursor < 0 or cursor >= st.size():
 		return ""
-	return String(STOCK[cursor]["id"])
+	return String(st[cursor]["id"])
 
 func _draw() -> void:
 	super()
 	var item_id := selected_item_id()
 	if item_id != "":
-		var entry: Dictionary = STOCK[cursor]
+		var entry: Dictionary = _current_stock()[cursor]
 		ItemDescBox.draw_for_item(self, item_id, {
 			"inv": Progress.inventory,
 			"price": int(entry["price"]),
@@ -69,10 +80,11 @@ func _draw() -> void:
 		})
 
 func on_row(index: int) -> void:
-	if index < 0 or index >= STOCK.size():
+	var st := _current_stock()
+	if index < 0 or index >= st.size():
 		on_cancel()
 		return
-	var entry: Dictionary = STOCK[index]
+	var entry: Dictionary = st[index]
 	var id := String(entry["id"])
 	var price := int(entry["price"])
 	var nm := ItemLibrary.display_name_of(id)

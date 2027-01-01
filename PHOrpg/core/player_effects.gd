@@ -28,10 +28,23 @@ var next_attack_bonus: float = 0.0
 ## 下一次回忆使用的碎片效果翻倍（连乘碎片）
 var next_recall_double: bool = false
 
+## 第 1 关力学碎片临时状态
+## 阻尼碎片：全场弹幕减速比例与剩余时间
+var bullet_damp_ratio: float = 0.0
+var bullet_damp_time: float = 0.0
+## 张力碎片：待立即拉取 1 枚 # 标志 + 剩余缩短 # 冷却的回合数
+var pending_pull_fragment: bool = false
+var tension_turns_left: int = 0
+## 冲量碎片：下一次暴算强制高倍率 + 附加直伤
+var next_impulse_crit: float = 0.0
+var next_impulse_bonus: float = 0.0
+
 func is_idle() -> bool:
 	return heal_ticks_left <= 0 and speed_time_left <= 0.0 \
 		and is_zero_approx(proximity_haste) and is_zero_approx(next_attack_bonus) \
-		and not next_recall_double
+		and not next_recall_double and bullet_damp_time <= 0.0 \
+		and tension_turns_left <= 0 and not pending_pull_fragment \
+		and is_zero_approx(next_impulse_bonus)
 
 func speed_multiplier() -> float:
 	return clampf(1.0 + speed_bonus + proximity_haste, 0.1, 4.0)
@@ -61,6 +74,23 @@ func apply(effect: int, amount: float, duration: float, target: Object) -> Strin
 		ItemDefinition.Effect.NEXT_RECALL_DOUBLE:
 			next_recall_double = true
 			return "下一次回忆里用的碎片效果提升至 2.5 倍"
+		ItemDefinition.Effect.BULLET_DAMPING:
+			bullet_damp_time = maxf(bullet_damp_time, duration)
+			bullet_damp_ratio = clampf(maxf(bullet_damp_ratio, amount * mul), 0.0, 0.72)
+			return "全场弹幕减速 %d%%（%.0f 秒）" % [int(round(bullet_damp_ratio * 100.0)), duration]
+		ItemDefinition.Effect.PULL_FRAGMENT:
+			pending_pull_fragment = true
+			tension_turns_left += maxi(int(round(duration * mul)), 1)
+			return "立即拉来 1 枚 #，接下来 %d 回合 # 冷却缩短 35%%" % tension_turns_left
+		ItemDefinition.Effect.IMPULSE_BURST:
+			next_impulse_crit = maxf(next_impulse_crit, 1.65)
+			next_impulse_bonus += amount * mul
+			return "下一次暴算触发极限冲量（+%.1f 直伤）" % (amount * mul)
+		ItemDefinition.Effect.INSTANT_HEAL:
+			var heal_amt := amount * mul
+			if target != null and target.has_method("heal"):
+				target.call("heal", heal_amt)
+			return "立即回复 %.0f 点生命" % heal_amt
 		_:
 			return "这件物品的效果还没实现"
 
@@ -71,6 +101,10 @@ func tick(delta: float, target: Object) -> void:
 		speed_time_left = maxf(speed_time_left - delta, 0.0)
 		if speed_time_left <= 0.0:
 			speed_bonus = 0.0
+	if bullet_damp_time > 0.0:
+		bullet_damp_time = maxf(bullet_damp_time - delta, 0.0)
+		if bullet_damp_time <= 0.0:
+			bullet_damp_ratio = 0.0
 	if heal_ticks_left > 0 and not in_battle:
 		_heal_timer += delta
 		while _heal_timer >= heal_interval and heal_ticks_left > 0:
@@ -99,13 +133,30 @@ func _consume_heal_tick(target: Object) -> float:
 
 ## 取走「下一次暴算」的加成（取完清零 —— 它就是一次性的）。
 func take_attack_bonus() -> float:
-	var v := next_attack_bonus
+	var v := next_attack_bonus + next_impulse_bonus
 	next_attack_bonus = 0.0
+	next_impulse_bonus = 0.0
 	return v
+
+func take_impulse_crit() -> float:
+	var v := next_impulse_crit
+	next_impulse_crit = 0.0
+	return v
+
+func consume_tension_turn() -> bool:
+	if tension_turns_left <= 0:
+		return false
+	tension_turns_left -= 1
+	return true
+
+func bullet_speed_multiplier() -> float:
+	if bullet_damp_time <= 0.0:
+		return 1.0
+	return clampf(1.0 - bullet_damp_ratio, 0.25, 1.0)
 
 ## 只查看，不取走。
 func peek_attack_bonus() -> float:
-	return next_attack_bonus
+	return next_attack_bonus + next_impulse_bonus
 
 func clear() -> void:
 	heal_per_tick = 0.0
@@ -116,6 +167,12 @@ func clear() -> void:
 	proximity_haste = 0.0
 	next_attack_bonus = 0.0
 	next_recall_double = false
+	bullet_damp_ratio = 0.0
+	bullet_damp_time = 0.0
+	pending_pull_fragment = false
+	tension_turns_left = 0
+	next_impulse_crit = 0.0
+	next_impulse_bonus = 0.0
 
 ## 给面板 / 控制台显示的一行行状态。
 func lines() -> Array:

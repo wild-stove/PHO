@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
 [ext_resource type="Script" path="res://overworld/lv1_side_hemi_scenery.gd" id="5_scen"]
 [ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="6_bg"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="7_bt"]
+[ext_resource type="Resource" path="res://data/npc/hemisphere.tres" id="8_npc"]
 
 [node name="Lv1SideHemi" type="Node2D"]
 script = ExtResource("1_root")
@@ -39,13 +41,10 @@ duration_override = 0.45
 
 [node name="InspectHemi" type="Node2D" parent="."]
 position = Vector2(144, 420)
-script = ExtResource("4_insp")
+script = ExtResource("7_bt")
 size = Vector2(96, 96)
-speaker = "半球脱离"
-prompt = "[E] 观测"
-art_lines = Array[String](["  ╭─●─╮ ", " ╱  θc ╲", "════════"])
-art_color = Color(0.95, 0.72, 0.25, 1)
-lines = PackedStringArray("（Phase 3 战斗占位）临界穹顶台上的半球脱离挑战（蓝奇点重力战，解锁 θ_c）。")
+definition = ExtResource("8_npc")
+visual_offset = Vector2(0, -10)
 
 [node name="InspectBoard35" type="Node2D" parent="."]
 position = Vector2(688, 340)

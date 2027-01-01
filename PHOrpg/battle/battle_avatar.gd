@@ -27,10 +27,10 @@ const GRAV_BUFFER := 0.10
 ## 蓝奇点重力控制 + 盒内平台跳跃参数（默认 false，第 0 关保持 100% 自由态不变）
 var gravity_mode: bool = false
 var gravity_dir: Vector2 = Vector2.DOWN
-var gravity_accel: float = 960.0
-var gravity_move_speed: float = 240.0
-var gravity_jump_speed: float = 410.0
-var gravity_max_fall: float = 560.0
+var gravity_accel: float = 680.0
+var gravity_move_speed: float = 265.0
+var gravity_jump_speed: float = 460.0
+var gravity_max_fall: float = 620.0
 var extra_air_jumps: int = 0
 var arena_bounds: Rect2 = Rect2(190.0, 140.0, 900.0, 460.0)
 var platforms: Array = []
@@ -113,7 +113,8 @@ func _process(delta: float) -> void:
 		Input.get_action_strength("move_down") - Input.get_action_strength("move_up"))
 	if gravity_mode:
 		var anti_g := -gravity_dir
-		var jump_held_now := input.dot(anti_g) > 0.45
+		var space_jump := (InputMap.has_action("jump") and Input.is_action_pressed("jump")) or Input.is_physical_key_pressed(KEY_SPACE)
+		var jump_held_now := space_jump or (input.dot(anti_g) > 0.45)
 		var jump_edge := jump_held_now and not _grav_jump_held
 		_grav_jump_held = jump_held_now
 		step_gravity(delta, input, jump_edge, jump_held_now)
@@ -142,6 +143,8 @@ func step_gravity(delta: float, input: Vector2, jump_pressed: bool, jump_held: b
 				gravity_dir = next_d
 				gravity_grounded = false
 				_riding_platform = null
+				# Undertale Sans 风格重力猛摔：切向瞬间赋予贴壁冲量，干脆利落落向新底壁
+				velocity = next_d * 520.0
 				gravity_dir_changed.emit(gravity_dir)
 
 	var n_dir := _cardinal_dir(gravity_dir)          # 重力正方向（局部“向下”）
@@ -185,9 +188,9 @@ func step_gravity(delta: float, input: Vector2, jump_pressed: bool, jump_held: b
 			_air_jumps_left -= 1
 			_grav_buffer = 0.0
 
-	# 可变跳高：松开跳跃键时收短上升势能，手感利落
-	if not jump_held and v_n < -gravity_jump_speed * 0.35:
-		v_n = maxf(v_n, -gravity_jump_speed * 0.52)
+	# Undertale 蓝心核心手感：松开跳跃键立刻削短上升速度（轻点低跳 45px，长按满跳 155px！）
+	if not jump_held and v_n < -85.0:
+		v_n = lerpf(v_n, -85.0, clampf(delta * 26.0, 0.0, 1.0))
 
 	# 4) 施加重力加速度
 	v_n = minf(v_n + gravity_accel * delta, gravity_max_fall)

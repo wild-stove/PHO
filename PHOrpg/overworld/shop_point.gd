@@ -45,12 +45,14 @@ func open_shop() -> bool:
 		push_warning("ShopPoint: 场景里没有 " + UI_GROUP)
 		return false
 	var line := tagline
-	if interior_counter_mode:
+	if interior_counter_mode and shop_name != "质心":
 		if Progress.coupons <= 0:
 			line = "没卷了？多去理解几个，卷自然就有了。"
 		elif not TAGLINE_POOL.is_empty():
 			line = String(TAGLINE_POOL[_tagline_idx % TAGLINE_POOL.size()])
 			_tagline_idx += 1
+	elif shop_name == "质心" and Progress.coupons <= 0:
+		line = "卷用完了？走廊里多走几趟，或者多理解几个，随时回来。"
 	_ui.call("begin_shop", shop_name, line)
 	return true
 

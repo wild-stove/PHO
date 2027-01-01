@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "frag_impulse"
+display_name = "冲量碎片"
+kind = 1
+capacity_cost = 0
+effect = 14
+amount = 1.2
+duration = 0.0
+radius = 0.0
+threshold = 0.5
+description = "下一次暴算触发 1.65 倍极限冲量，并额外附加 +1.2 瞬时直伤。\nI = ∫Fdt，一击定音。"

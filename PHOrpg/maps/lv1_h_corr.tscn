@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
-[ext_resource type="Script" path="res://overworld/random_encounter.gd" id="5_enc"]
 [ext_resource type="Script" path="res://overworld/lv1_h_corr_scenery.gd" id="6_scen"]
 
 [node name="Lv1HCorr" type="Node2D"]
@@ -50,20 +49,12 @@ target_map = "lv1_shop_com"
 target_spawn = "from_outside"
 duration_override = 0.35
 
-[node name="EncounterHCorr" type="Node2D" parent="."]
-position = Vector2(864, 513)
-script = ExtResource("5_enc")
-size = Vector2(132, 396)
-zone_id = "lv1"
-min_steps = 140.0
-max_steps = 260.0
-
 [node name="InspectPhaseNote" type="Node2D" parent="."]
 position = Vector2(504, 252)
 script = ExtResource("4_insp")
 size = Vector2(56, 56)
 speaker = "δq"
 prompt = "[E] 对话"
-art_lines = Array[String](["(δq)"])
+art_lines = Array[String]([" ╭──╮ ", " │δq│ ", " ╰──╯ "])
 art_color = Color(0.78, 0.72, 0.96, 1)
 lines = PackedStringArray("（占位文案）守在「质心」门外的广义虚位移 δq，暗紫岩壁上刻着闭合的等能相轨椭圆 (q, p)。")

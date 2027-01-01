@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BulletPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
+
+[resource]
+script = ExtResource("1_pat")
+id = "lv1_hj_wave"
+glyphs = "∂S/∂t+H"
+interval = 0.46
+emitters = 4
+phase_index = -1
+origin_offset = Vector2(0.0, -20.0)
+preset = 5
+speed = 155.0
+direction = Vector2(1.0, 0.0)
+spread_degrees = 90.0
+emitter_radius = 32.0
+drag = 0.15
+gravity = 0.0
+angular = 1.1
+hit_radius = 9.0
+font_size = 20
+color = Color(0.76, 0.64, 1.0, 1.0)
+lifetime = 7.5

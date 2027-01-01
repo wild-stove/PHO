@@ -4,6 +4,16 @@ extends InspectPoint
 
 var is_open: bool = false
 
+func _ready() -> void:
+	super()
+	if Progress.is_resolved("accel_boss") or Progress.is_battle_done("lv1_accel_boss"):
+		open_door()
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not is_open and (Progress.is_resolved("accel_boss") or Progress.is_battle_done("lv1_accel_boss")):
+		open_door()
+
 func open_door() -> void:
 	if is_open:
 		return
@@ -24,5 +34,6 @@ func open_door() -> void:
 	prompt = "[E] 观测门框"
 
 func _activate() -> void:
-	open_door()
+	if Progress.is_resolved("accel_boss") or Progress.is_battle_done("lv1_accel_boss"):
+		open_door()
 	super._activate()

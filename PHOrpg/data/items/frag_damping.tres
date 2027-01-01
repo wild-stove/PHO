@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "frag_damping"
+display_name = "阻尼碎片"
+kind = 1
+capacity_cost = 0
+effect = 12
+amount = 0.32
+duration = 15.0
+radius = 0.0
+threshold = 0.5
+description = "接下来 15 秒内，全场弹幕速度降低 32%。\n粘滞阻尼 f = -γv，强行拖慢一切躁动的轨道。"

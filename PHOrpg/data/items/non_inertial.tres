@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "non_inertial"
+display_name = "S'"
+kind = 0
+capacity_cost = 1
+effect = 18
+amount = 1.0
+duration = 0.4
+radius = 0.0
+threshold = 0.5
+description = "蓝奇点重力战允许空中二段轻跳，且重力切换瞬间获得 0.40s 无敌帧。\n切换参考系，把加速度化作惯性力。"

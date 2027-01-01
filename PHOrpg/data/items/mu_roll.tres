@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "mu_roll"
+display_name = "μ"
+kind = 0
+capacity_cost = 1
+effect = 20
+amount = 0.35
+duration = 0.25
+radius = 0.0
+threshold = 0.5
+description = "松开方向键时急速刹停进入稳态，静止期间受击无敌延长 +0.35s。\n滑动摩擦向纯滚稳态过渡。"

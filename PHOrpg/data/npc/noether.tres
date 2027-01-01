@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="NPCDefinition" format=3]
+
+[ext_resource type="Script" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
+[ext_resource type="Script" path="res://battle/battle_phase.gd" id="2_ph"]
+[ext_resource type="Script" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/lv1_pois_dual_l.tres" id="3_p1"]
+[ext_resource type="Resource" path="res://data/patterns/lv1_pois_dual_r.tres" id="3_p2"]
+
+[sub_resource type="Resource" id="Rule"]
+script = ExtResource("2_rule")
+min_understanding = 0.60
+max_hp_ratio = 0.40
+required_understood = Array[String](["virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket"])
+
+[sub_resource type="Resource" id="Phase1"]
+script = ExtResource("2_ph")
+phase_id = "sym_translation"
+hp_below = 1.0
+lines = Array[String](["（占位文案）阶段 1：空间平移对称 -> 动量守恒。"])
+
+[sub_resource type="Resource" id="Phase2"]
+script = ExtResource("2_ph")
+phase_id = "sym_rotation"
+hp_below = 0.68
+min_understanding = 0.22
+lines = Array[String](["（占位文案）阶段 2：空间旋转对称 -> 角动量守恒。"])
+
+[sub_resource type="Resource" id="Phase3"]
+script = ExtResource("2_ph")
+phase_id = "sym_time"
+hp_below = 0.36
+min_understanding = 0.44
+lines = Array[String](["（占位文案）阶段 3：时间平移对称 -> 能量守恒。"])
+
+[resource]
+script = ExtResource("1_def")
+id = "noether"
+display_name = "诺特定理"
+kind = 2
+patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2")])
+max_hp = 11.5
+ponder_step = 0.22
+attack_sequence = Array[String](["confirm", "confirm", "confirm", "confirm"])
+attack_beat = 0.46
+attack_window = 0.20
+ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_correct = 1
+intro_lines = Array[String](["（占位文案）noether 开场台词。"])
+ponder_lines = Array[String](["（占位文案）noether 寻思反馈 1。", "（占位文案）noether 寻思反馈 2。", "（占位文案）noether 理解就绪。"])
+outro_lines = Array[String](["（占位文案）noether 收束台词。"])
+understand_rule = SubResource("Rule")
+phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2"), SubResource("Phase3")])

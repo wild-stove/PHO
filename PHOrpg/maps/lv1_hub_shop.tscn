@@ -131,7 +131,7 @@ target_spawn = "from_outside"
 duration_override = 0.35
 
 [node name="SaveHubShop" type="Node2D" parent="."]
-position = Vector2(510, 326)
+position = Vector2(420, 356)
 script = ExtResource("4_save")
 size = Vector2(44, 52)
 draw_marker = true

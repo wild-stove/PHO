@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "ang_mom"
+display_name = "L⃗"
+kind = 0
+capacity_cost = 1
+effect = 17
+amount = 0.35
+duration = 5.0
+radius = 0.0
+threshold = 0.5
+description = "战场内急转弯时触发 0.35s 切向护盾（抵挡 1 发擦弹，冷却 5s）。\n角动量守恒——转动状态抵抗外力矩扰动。"

@@ -122,6 +122,12 @@ func _draw() -> void:
 		if w > 0.5:
 			var col := BAR_PLAYER if bool(row["is_player"]) else BAR_ENEMY
 			draw_rect(Rect2(bar.position + Vector2(2.0, 2.0), Vector2(w, bar.size.y - 4.0)), col, true)
+		# 隐藏线「先算后悟」推演刻度线（当敌人 understand_rule.max_hp_ratio < 1.0 时绘制银紫竖刻度）
+		if not bool(row["is_player"]) and session != null and session.enemy != null and session.enemy.definition != null:
+			var ur := session.enemy.definition.understand_rule
+			if ur != null and ur.max_hp_ratio < 0.999 and ur.max_hp_ratio > 0.01:
+				var tick_x := bar.position.x + 2.0 + (bar.size.x - 4.0) * ur.max_hp_ratio
+				draw_line(Vector2(tick_x, bar.position.y - 1.0), Vector2(tick_x, bar.end.y + 1.0), Color("#d6b8ff"), 2.0)
 		var val_text := "%d%%" % int(round(ratio * 100.0))
 		if bool(row["is_player"]) and session != null:
 			val_text = "%d/%d" % [int(ceil(session.player_hp)), int(round(session.player_max_hp))]

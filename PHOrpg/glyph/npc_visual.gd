@@ -420,6 +420,8 @@ func fragment_spec(p_index: int) -> Dictionary:
 			return {"max_active": 2, "interval": 2.8, "first_delay": 1.1, "life": 7.2}
 		"contour":
 			return {"max_active": 2, "interval": 3.0, "first_delay": 1.2, "life": 7.5}
+		"fake_a":
+			return {"max_active": 2, "interval": 0.9, "first_delay": 0.25, "life": 12.0}
 		_:
 			return {"max_active": 2, "interval": 2.2, "first_delay": 0.9, "life": 8.5}
 
@@ -907,6 +909,93 @@ func _draw() -> void:
 			_draw_sub(_p(30.0, 6.0 + bob), "a", "k", 26, _a(COL_IVORY, 1.0), _a(COL_GOLD, 1.0))
 			_draw_str_c(_p(-18.0, -40.0 + bob), "n", 16, _a(COL_GOLD, 0.78))
 			_draw_str_c(_p(-18.0, 42.0 + bob), "k=1", 14, _a(COL_IVORY, 0.72))
+
+		# ---- 第 1 关《惯性牢笼》全 16 名 NPC 符号形象 ----
+		"forced_osc":
+			var sw := sin(_time * 3.4) * 14.0
+			_draw_str_c(_p(sw, -28.0 + bob), "∿∿∿", 32, _a(COL_GOLD, 0.85))
+			_draw_str_c(_p(0.0, 4.0 + bob), "◉", 58, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(-sw, 36.0 + bob), "∿ω∿", 24, _a(COL_CYAN, 0.85))
+
+		"ang_momentum":
+			_draw_ring(52.0, 38.0, ["↻", "●", "↻", "●"], 22, _a(COL_CYAN, 0.78), 1.6)
+			_draw_str_c(_p(0.0, bob), "L⃗", 64, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(0.0, 44.0), "r × p", 16, _a(COL_IVORY, 0.82))
+
+		"non_inertial":
+			var fl := 1.0 if fmod(_time, 1.6) < 0.8 else -1.0
+			_draw_str_c(_p(-22.0 * fl, -6.0 + bob), "S'", 54, _a(COL_CYAN, 1.0))
+			_draw_str_c(_p(24.0 * fl, 6.0 - bob), "S''", 48, _a(COL_GOLD, 0.72))
+			_draw_str_c(_p(0.0, 46.0), "-ma₀", 16, _a(COL_CRIM, 0.88))
+
+		"rolling":
+			_draw_str_c(_p(-24.0, -8.0 + bob), "●", 42, _a(COL_IVORY, 1.0))
+			_draw_str_c(_p(22.0, 12.0 - bob), "●", 42, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(0.0, 42.0), "30° · μ", 16, _a(COL_CYAN, 0.85))
+
+		"coupled_osc":
+			_draw_ring(48.0, 34.0, ["●", "·", "●", "·", "●", "·"], 20, _a(COL_CYAN, 0.85), 0.9)
+			_draw_str_c(_p(0.0, bob), "Ω", 62, _a(COL_GOLD, 1.0))
+
+		"hemisphere":
+			draw_arc(_p(0.0, 24.0), 48.0 * scale_factor, PI, TAU, 28, _a(COL_GOLD, 0.85), 2.5)
+			_draw_str_c(_p(18.0, -24.0 + bob), "●", 26, _a(COL_CYAN, 1.0))
+			_draw_str_c(_p(0.0, 42.0), "cosθ=2/3", 15, _a(COL_IVORY, 0.85))
+
+		"accel_boss":
+			var ph_col := COL_GOLD if phase_index == 0 else (COL_CYAN if phase_index == 1 else COL_CRIM)
+			_draw_ring(64.0, 44.0, ["→", "↓", "←", "↑"], 22, _a(ph_col, 0.72), 1.8 if phase_index >= 2 else 0.7)
+			_draw_str_c(_p(0.0, -4.0 + bob), "a", 86, _a(ph_col, 0.24))
+			_draw_str_c(_p(0.0, -6.0 + bob), "a", 72, _a(ph_col, 1.0))
+			_draw_str_c(_p(0.0, -48.0 + bob), "───►", 18, _a(COL_IVORY, 0.92))
+
+		"virtual_work":
+			_draw_str_c(_p(0.0, -6.0 + bob), "δW", 62, _a(COL_VIO, 0.92))
+			_draw_str_c(_p(0.0, 38.0), "N ⊥ δr = 0", 16, _a(COL_IVORY, 0.78))
+
+		"lagrangian":
+			_draw_str_c(_p(0.0, -6.0 + bob), "L", 74, _a(COL_VIO, 1.0))
+			_draw_str_c(_p(0.0, 40.0), "T - V", 18, _a(COL_IVORY, 0.88))
+
+		"hamilton_jacobi":
+			_draw_str_c(_p(0.0, -6.0 + bob), "∂S/∂t", 42, _a(COL_VIO, 1.0))
+			_draw_str_c(_p(0.0, 36.0), "+ H = 0", 20, _a(COL_ICE, 0.85))
+
+		"poisson_bracket":
+			_draw_str_c(_p(-36.0, bob), "{", 68, _a(COL_VIO, 0.95))
+			_draw_str_c(_p(0.0, bob), "f , H", 30, _a(COL_IVORY, 0.95))
+			_draw_str_c(_p(36.0, bob), "}", 68, _a(COL_VIO, 0.95))
+
+		"fake_a":
+			var jit := sin(_time * 28.0) * 4.5
+			var flick := 0.35 + 0.45 * absf(sin(_time * 13.0))
+			_draw_str_c(_p(jit - 18.0, -24.0 + bob), "─", 22, _a(COL_VIO, flick * 0.7))
+			_draw_str_c(_p(-jit + 22.0, -20.0 - bob), "►", 22, _a(COL_GOLD, flick * 0.6))
+			_draw_str_c(_p(jit, -4.0 + bob), "a", 74, _a(COL_VIO, flick))
+			_draw_str_c(_p(-jit * 1.4, -4.0 + bob), "a", 74, _a(COL_CRIM, flick * 0.38))
+			_draw_str_c(_p(0.0, 38.0), "× · ×", 16, _a(COL_IVORY, 0.48))
+
+		"noether":
+			draw_arc(Vector2.ZERO, 54.0 * scale_factor, 0.0, TAU, 36, _a(COL_IVORY, 0.55), 1.8)
+			_draw_str_c(_p(-26.0, bob), "⟨", 56, _a(COL_VIO, 0.92))
+			_draw_str_c(_p(0.0, bob), "○", 54, _a(COL_IVORY, 1.0))
+			_draw_str_c(_p(26.0, bob), "⟩", 56, _a(COL_VIO, 0.92))
+
+		"lv1_friction":
+			_draw_str_c(_p(0.0, bob), "f", 62, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(0.0, 38.0), "-μN", 16, _a(COL_IVORY, 0.82))
+
+		"lv1_constraint":
+			_draw_str_c(_p(0.0, bob), "N/T", 46, _a(COL_CYAN, 1.0))
+			_draw_str_c(_p(0.0, 38.0), "⊥", 20, _a(COL_IVORY, 0.85))
+
+		"lv1_coord_q":
+			_draw_str_c(_p(0.0, bob), "q", 62, _a(COL_VIO, 1.0))
+			_draw_str_c(_p(0.0, 38.0), "q(t)", 16, _a(COL_ICE, 0.85))
+
+		"lv1_mom_p":
+			_draw_str_c(_p(0.0, bob), "p", 62, _a(COL_VIO, 1.0))
+			_draw_str_c(_p(0.0, 38.0), "∂L/∂q̇", 15, _a(COL_IVORY, 0.85))
 
 		_:
 			_draw_str_c(_p(0.0, bob), npc_id, 42, _a(COL_IVORY, 0.9))

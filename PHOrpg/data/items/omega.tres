@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "omega"
+display_name = "ω"
+kind = 0
+capacity_cost = 1
+effect = 16
+amount = 1.0
+duration = 0.35
+radius = 0.0
+threshold = 0.5
+description = "暴算命中极窄核心时回复 +1 HP，并使下波弹幕额外延迟 0.35s。\n受迫共振——对准固有频率获得额外反馈。"

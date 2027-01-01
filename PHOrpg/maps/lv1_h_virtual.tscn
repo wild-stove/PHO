@@ -5,6 +5,12 @@
 [ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
 [ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
 [ext_resource type="Script" path="res://overworld/lv1_h_virtual_scenery.gd" id="6_scen"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="7_bt"]
+[ext_resource type="Resource" path="res://data/npc/virtual_work.tres" id="8_vw"]
+[ext_resource type="Resource" path="res://data/npc/lagrangian.tres" id="9_lag"]
+[ext_resource type="Script" path="res://overworld/lv1_route_lock_trigger.gd" id="10_lock"]
+[ext_resource type="Script" path="res://overworld/lv1_hidden_west_portal.gd" id="11_wport"]
+[ext_resource type="Script" path="res://overworld/lv1_sigma_shadow.gd" id="12_sig"]
 
 [node name="Lv1HVirtual" type="Node2D"]
 script = ExtResource("1_root")
@@ -22,6 +28,20 @@ position = Vector2(186, 252)
 
 [node name="from_h_corr" type="Marker2D" parent="."]
 position = Vector2(1278, 1134)
+
+[node name="PortalToPlain" type="Node2D" parent="."]
+position = Vector2(124, 252)
+script = ExtResource("11_wport")
+size = Vector2(28, 72)
+target_map = "lv1_plain"
+target_spawn = "from_hidden"
+duration_override = 0.45
+
+[node name="RouteLockHidden" type="Node2D" parent="."]
+position = Vector2(468, 243)
+script = ExtResource("10_lock")
+size = Vector2(72, 126)
+route_to_lock = "hidden"
 
 [node name="PortalToHCorr" type="Node2D" parent="."]
 position = Vector2(1278, 1210)
@@ -43,9 +63,9 @@ script = ExtResource("5_insp")
 size = Vector2(72, 126)
 speaker = "a"
 prompt = "[E] 停步"
-art_lines = Array[String]([" ( a ) "])
+art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
 art_color = Color(0.75, 0.65, 1.0, 1)
-lines = PackedStringArray("（Phase 4 隐藏线锁定占位）a 在暗廊入口最后一次现身告别，此后隐藏线锁定、身后西门合拢。")
+lines = PackedStringArray("（占位文案）a 在暗廊入口最后一次现身告别，此后隐藏线锁定、身后西门合拢。")
 
 [node name="InspectDraftDeadEnd" type="Node2D" parent="."]
 position = Vector2(1380, 234)
@@ -57,23 +77,17 @@ lines = PackedStringArray("（占位文案）死胡同尽头散落着未写完�
 
 [node name="InspectVirtualWork" type="Node2D" parent="."]
 position = Vector2(744, 549)
-script = ExtResource("5_insp")
+script = ExtResource("7_bt")
 size = Vector2(88, 126)
-speaker = "虚功 δW"
-prompt = "[E] 观测"
-art_lines = Array[String]([" N ⊥ δr ", " δW = 0 "])
-art_color = Color(0.71, 0.58, 1.0, 1)
-lines = PackedStringArray("（Phase 4 战斗占位）虚功 δW 守在中层折返廊道（2 寻思，解锁 δr）。")
+definition = ExtResource("8_vw")
+visual_offset = Vector2(0, -10)
 
 [node name="InspectLagrangian" type="Node2D" parent="."]
 position = Vector2(840, 855)
-script = ExtResource("5_insp")
+script = ExtResource("7_bt")
 size = Vector2(88, 126)
-speaker = "拉格朗日量 L"
-prompt = "[E] 观测"
-art_lines = Array[String]([" L = T - V "])
-art_color = Color(0.85, 0.80, 1.0, 1)
-lines = PackedStringArray("（Phase 4 战斗占位）拉格朗日量 L 守在南层主横道（双势阱蓝奇点跳跃战，解锁 L）。")
+definition = ExtResource("9_lag")
+visual_offset = Vector2(0, -10)
 
 [node name="CritterDeltaQ" type="Node2D" parent="."]
 position = Vector2(1116, 840)
@@ -81,17 +95,16 @@ script = ExtResource("5_insp")
 size = Vector2(56, 56)
 speaker = "δq"
 prompt = "[E] 对话"
-art_lines = Array[String](["(δq)"])
+art_lines = Array[String]([" ╭──╮ ", " │δq│ ", " ╰──╯ "])
 art_color = Color(0.78, 0.72, 0.96, 1)
 lines = PackedStringArray("（占位文案）沿着约束流形漂浮的广义虚位移 δq。")
 
-[node name="InspectShadowFlash" type="Node2D" parent="."]
+[node name="SigmaShadowFlash" type="Node2D" parent="."]
 position = Vector2(1278, 1036)
-script = ExtResource("5_insp")
-size = Vector2(84, 56)
-speaker = "影子"
-prompt = "[E] 观测"
-lines = PackedStringArray("（占位文案）门前拐角处一道极淡的影子一闪而过，仿佛沿着另一条未走过的路径滑行。")
+script = ExtResource("12_sig")
+clarity = 0.38
+trigger_dist = 135.0
+drift_dir = Vector2(0, 1)
 
 [node name="PickupFx991" type="Node2D" parent="."]
 position = Vector2(1668, 432)

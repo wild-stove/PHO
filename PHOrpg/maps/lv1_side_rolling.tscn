@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
 [ext_resource type="Script" path="res://overworld/lv1_side_rolling_scenery.gd" id="5_scen"]
 [ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="6_bg"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="7_bt"]
+[ext_resource type="Resource" path="res://data/npc/rolling.tres" id="8_npc"]
 
 [node name="Lv1SideRolling" type="Node2D"]
 script = ExtResource("1_root")
@@ -109,13 +111,10 @@ duration_override = 0.45
 
 [node name="InspectRollingBoss" type="Node2D" parent="."]
 position = Vector2(550, 390)
-script = ExtResource("4_insp")
+script = ExtResource("7_bt")
 size = Vector2(92, 92)
-speaker = "纯滚台球"
-prompt = "[E] 观测"
-art_lines = Array[String]([" (Q) ", "  ↘  ", " (T) "])
-art_color = Color(0.95, 0.78, 0.32, 1)
-lines = PackedStringArray("（Phase 3 战斗占位）纯滚台球支线精英（CPhO 41 复 T2），后续接入 μ 解锁战。")
+definition = ExtResource("8_npc")
+visual_offset = Vector2(0, -10)
 
 [node name="InspectCueStick" type="Node2D" parent="."]
 position = Vector2(815, 565)

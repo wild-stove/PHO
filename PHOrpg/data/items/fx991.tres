@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "fx991"
+display_name = "CASIO fx-991CN X"
+kind = 0
+capacity_cost = 1
+effect = 11
+amount = 0.45
+duration = 0.0
+radius = 0.0
+threshold = 0.5
+description = "暴算基础伤害永久 +0.45（多台计算器不叠加，仅取最强一台生效）。\n曾经的 CPhO 指定神机。机身漆面几乎磨光，背面电池仓那颗螺丝拧得严重磨损。"

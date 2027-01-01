@@ -58,6 +58,13 @@ func ponder() -> int:
 	refresh_phase()
 	return ponder_count
 
+func can_ponder(understood: Array) -> bool:
+	if definition == null or definition.understand_rule == null:
+		return true
+	if definition.understand_rule.min_understanding > 1.01:
+		return false
+	return definition.understand_rule.prerequisites_met(hp_ratio(), understood)
+
 func can_understand(understood: Array) -> bool:
 	if definition == null or definition.understand_rule == null:
 		return false

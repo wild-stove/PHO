@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BulletPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
+
+[resource]
+script = ExtResource("1_pat")
+id = "lv1_ang_spiral"
+glyphs = "↻L=r×p"
+interval = 0.38
+emitters = 3
+phase_index = -1
+origin_offset = Vector2(0.0, -40.0)
+preset = 4
+speed = 150.0
+direction = Vector2(1.0, 0.0)
+spread_degrees = 120.0
+emitter_radius = 36.0
+drag = 0.15
+gravity = 0.0
+angular = 2.1
+hit_radius = 9.0
+font_size = 20
+color = Color(0.42, 0.92, 0.96, 1.0)
+lifetime = 7.5

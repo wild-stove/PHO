@@ -9,6 +9,9 @@
 [ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="7_bg"]
 [ext_resource type="Script" path="res://overworld/lv1_rotary_landmark.gd" id="8_rot"]
 [ext_resource type="Script" path="res://overworld/lv1_rotary_switch.gd" id="9_rsw"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="10_bt"]
+[ext_resource type="Resource" path="res://data/npc/ang_momentum.tres" id="11_npc"]
+[ext_resource type="Script" path="res://overworld/lv1_route_lock_trigger.gd" id="12_lock"]
 
 [node name="Lv1Rotary" type="Node2D"]
 script = ExtResource("1_root")
@@ -90,15 +93,18 @@ speaker = "冲量击锤"
 prompt = "[E] 瞄准敲击小球 a"
 lines = PackedStringArray("盯住正西准星圈，等小球 a 扫入高亮瞬间按 [E] 施加瞬时冲量。")
 
+[node name="RouteLockMain" type="Node2D" parent="."]
+position = Vector2(140, 800)
+script = ExtResource("12_lock")
+size = Vector2(120, 140)
+route_to_lock = "main"
+
 [node name="InspectAngularMom" type="Node2D" parent="."]
 position = Vector2(900, 1110)
-script = ExtResource("5_insp")
+script = ExtResource("10_bt")
 size = Vector2(110, 190)
-speaker = "角动量定理"
-prompt = "[E] 观测"
-art_lines = Array[String]([" ↻ L ↻ ", "  (◉)  ", " ↻ Iω ↻"])
-art_color = Color(0.37, 0.95, 0.9, 1)
-lines = PackedStringArray("（Phase 3 战斗占位）角动量定理镇守南弧主通道，北弧已设隔断墙不可绕行。")
+definition = ExtResource("11_npc")
+visual_offset = Vector2(0, -10)
 
 [node name="PickupFx991" type="Node2D" parent="."]
 position = Vector2(1500, 404)
@@ -116,7 +122,7 @@ script = ExtResource("5_insp")
 size = Vector2(64, 64)
 speaker = "ω₀"
 prompt = "[E] 对话"
-art_lines = Array[String](["(ω₀)"])
+art_lines = Array[String]([" ↻ω₀↻ ", " ╰──╯ "])
 art_color = Color(0.95, 0.72, 0.25, 1)
 lines = PackedStringArray("（占位文案）沿着外环转得晕头转向的初始角速度 ω₀。")
 

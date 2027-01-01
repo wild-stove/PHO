@@ -100,6 +100,9 @@ var _battle_wall_start_ms: int = 0
 var _turn_dodge_time: float = 0.0
 var _turn_first_frag_at: float = -1.0
 var _turn_expected_cd: float = 0.0
+var _grav_shift_timer: float = 0.0
+var _grav_shift_idx: int = 0
+var _grav_shift_interval: float = 0.0
 
 func _ready() -> void:
 	add_to_group("battle_layer")
@@ -257,6 +260,7 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 	_push_afterimages()
 	clear_battle_platforms()
 	set_battle_gravity(false, Vector2.DOWN)
+	_setup_lv1_gravity_arena(primary_def.id, _last_phase_index)
 
 	_build_group_visuals(valid_defs)
 	_build_group_emitters(valid_defs)
@@ -287,6 +291,12 @@ func start_group_battle(definitions: Array, fragment_positions: Array = []) -> b
 		arena_view.guide_fragment_enabled = (primary_def.id == "int_face")
 	_sync_emitters_to_npc()
 	if menu != null:
+		var is_lv1_npc := primary_def.id in [
+			"forced_osc", "ang_momentum", "non_inertial", "rolling", "coupled_osc", "hemisphere",
+			"accel_boss", "virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket",
+			"noether", "fake_a", "lv1_friction", "lv1_constraint", "lv1_coord_q", "lv1_mom_p",
+		]
+		menu.set_chapter_skin("lv1" if is_lv1_npc else "lv0")
 		menu.start_unselected = true
 		menu.close()
 	if health_panel != null:
@@ -621,6 +631,8 @@ func _process(delta: float) -> void:
 			var pidx := session.enemy.phase_index if session.enemy != null else 0
 			_apply_cadence_active(true)
 			if _formation_phase:
+				if avatar != null:
+					_formations.gravity_dir = avatar.gravity_dir
 				_formations.step(delta, _formation_field, ARENA, av_pos, npc_visual.position, pidx, _bullet_interval_scale())
 		# 4 种随机小怪的专属错峰特色弹幕（series 长矛 / diff 切线 / remainder 缺口环 / product 交替短棍）
 		var alive_mobs := session.active_enemy_indices().size()
@@ -644,6 +656,18 @@ func _process(delta: float) -> void:
 				_mob_timers[ei] = cd * p_scale * group_polite
 
 	if avatar != null:
+		_step_battle_platforms(delta)
+		if _grav_shift_interval > 0.0 and avatar.gravity_mode:
+			_grav_shift_timer -= delta
+			if _grav_shift_timer <= 0.0:
+				_grav_shift_timer = _grav_shift_interval
+				var dirs := [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
+				_grav_shift_idx = (_grav_shift_idx + 1) % dirs.size()
+				var next_g: Vector2 = dirs[_grav_shift_idx]
+				schedule_battle_gravity(next_g, 0.55)
+				# Sans 风格：重力摔向新壁后立刻沿新底壁亮起 0.95s 预警刺带，逼玩家摔壁即跳！
+				if _formation_field != null and is_instance_valid(_formation_field):
+					GlyphFormations.spawn_wall_slam_spikes(_formation_field, ARENA, next_g, 0.95, 0.36, "▲▲▲", Color(0.38, 0.90, 1.0, 1.0), 2.0)
 		avatar.invulnerable = session.is_invulnerable()
 		for f in _fields:
 			if is_instance_valid(f):
@@ -686,6 +710,8 @@ func _process(delta: float) -> void:
 			_last_phase_index = session.enemy.phase_index
 			if npc_visual != null:
 				npc_visual.phase_index = _last_phase_index
+			if session.enemy.definition != null:
+				_setup_lv1_gravity_arena(session.enemy.definition.id, _last_phase_index)
 			# 切阶段时加快下一枚新阶段特色 # 的释放
 			_frag_timer = maxf(_frag_timer, 2.0)
 
@@ -741,11 +767,35 @@ func _player_hp_ratio() -> float:
 	return clampf(session.player_hp / maxf(session.player_max_hp, 0.001), 0.0, 1.0)
 
 func _sync_equipment(delta: float) -> void:
-	# --- 减伤：矩阵方块常驻，ε-δ 对低血量再叠一层 ---
+	# --- 减伤：矩阵方块常驻，ε-δ 低血量叠一层，拉格朗日量 L 常驻再减 15% ---
 	var scale := 1.0 - _equipped_amount(ItemDefinition.Effect.MATRIX_REDUCE)
 	if _player_hp_ratio() <= _equipped_threshold(ItemDefinition.Effect.EPSDELTA_REDUCE):
 		scale *= 1.0 - _equipped_amount(ItemDefinition.Effect.EPSDELTA_REDUCE)
+	var lag_red := _equipped_amount(ItemDefinition.Effect.LAGRANGIAN_PATH)
+	if lag_red > 0.0:
+		scale *= 1.0 - lag_red
 	session.damage_scale = clampf(scale, 0.0, 1.0)
+
+	# --- S'：蓝奇点重力战允许空中二段轻跳 ---
+	if avatar != null:
+		avatar.extra_air_jumps = 1 if _equipped_amount(ItemDefinition.Effect.NON_INERTIAL_JUMP) > 0.0 else 0
+
+	# --- 阻尼碎片：全场弹幕减速 ---
+	var damp_mul := Progress.effects.bullet_speed_multiplier()
+	if damp_mul < 0.999:
+		_slow_bullets_near(ARENA.get_center(), 2000.0, damp_mul, delta)
+
+	# --- 张力碎片：立刻在玩家身旁安全位置拉来 1 枚 # ---
+	if Progress.effects.pending_pull_fragment and avatar != null and session != null:
+		Progress.effects.pending_pull_fragment = false
+		var pull_pos := Vector2(
+			clampf(avatar.global_position.x + 76.0, ARENA.position.x + 48.0, ARENA.end.x - 48.0),
+			clampf(avatar.global_position.y - 36.0, ARENA.position.y + 48.0, ARENA.end.y - 48.0)
+		)
+		var f_pull := ActionFragment.new(_frag_seq, pull_pos, "#")
+		_frag_seq += 1
+		f_pull.max_life = 9.0
+		session.fragments.append(f_pull)
 
 	# --- ▽：贴危险加速。离最近的弹幕越近越快 ---
 	var haste := 0.0
@@ -974,6 +1024,7 @@ func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
 			return
 		var pidx_cd := session.enemy.phase_index if session.enemy != null else 0
 		var frag_cd := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx_cd, _frag_seq)
+		_clamp_fragment_for_gravity(frag_cd, _frag_seq)
 		frag_cd.radius = _effective_fragment_radius(frag_cd.radius)
 		session.add_fragment(frag_cd)
 		_frag_seq += 1
@@ -1006,6 +1057,7 @@ func _tick_boss_fragments(delta: float, av_pos: Vector2) -> void:
 		_frag_timer = 0.0
 		_frag_empty_time = 0.0
 		var frag := npc_visual.spawn_fragment(_frag_seq, ARENA, av_pos, pidx, _frag_seq)
+		_clamp_fragment_for_gravity(frag, _frag_seq)
 		frag.radius = _effective_fragment_radius(frag.radius)
 		session.add_fragment(frag)
 		_frag_seq += 1
@@ -1080,6 +1132,9 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 			_victory_outro_elapsed = 0.0
 			_victory_orb_pos = ARENA.get_center()
 			_outro_gate.reset(["confirm", "interact"])
+			# 战斗结束立刻关闭蓝奇点重力与踏板，让奇点自由飞向中央胜利光点！
+			set_battle_gravity(false, Vector2.DOWN)
+			clear_battle_platforms()
 			session.fragments.clear()
 			for f in _fields:
 				if is_instance_valid(f):
@@ -1129,7 +1184,17 @@ func _on_action_resolved(action: int, payload: Dictionary) -> void:
 	# 按回合交替切换「规整编队 ↔ 散弹/螺旋阵型」机制（取代中途按秒硬切）
 	_turn_index += 1
 	if _use_formations:
-		_formation_phase = not _formation_phase
+		var pid_keep := session.primary_definition().id if session.primary_definition() != null else ""
+		var always_choreo := pid_keep in [
+			"forced_osc", "ang_momentum", "non_inertial",
+			"rolling", "coupled_osc", "hemisphere", "accel_boss",
+			"virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket",
+			"noether", "fake_a",
+		]
+		if always_choreo:
+			_formation_phase = true
+		else:
+			_formation_phase = not _formation_phase
 		if _formation_phase and session.primary_definition() != null:
 			_formations.reset(session.primary_definition().id)
 		else:
@@ -1352,6 +1417,7 @@ func _apply_battle_result(reason: int) -> void:
 	var won := reason == BattleSession.Reason.ENEMY_DEFEATED or reason == BattleSession.Reason.UNDERSTOOD
 	if not won:
 		return
+	var random_coupon_awarded := false
 	for act in session.enemies:
 		if act == null or act.definition == null or act.definition.id == "":
 			continue
@@ -1365,14 +1431,23 @@ func _apply_battle_result(reason: int) -> void:
 		for item_id in d.drop_table:
 			if _rolls_drop(d.drop_chance):
 				Progress.inventory.add(String(item_id))
-		# 货币「机构卷」：按战斗等级给基础卷（暴算与理解平等，不再给理解额外加卷）
+		# 货币「机构卷」防通胀：随机小怪整场只掉 1 张（不按同场只数翻倍），支线 1 张，小 BOSS 2 张，大 BOSS 3 张
 		var base_coupons := 1
 		match int(d.kind):
-			NPCDefinition.Kind.MINI_BOSS, NPCDefinition.Kind.BRANCH:
+			NPCDefinition.Kind.RANDOM:
+				if random_coupon_awarded:
+					base_coupons = 0
+				else:
+					random_coupon_awarded = true
+					base_coupons = 1
+			NPCDefinition.Kind.BRANCH, NPCDefinition.Kind.TUTORIAL:
+				base_coupons = 1
+			NPCDefinition.Kind.MINI_BOSS:
 				base_coupons = 2
 			NPCDefinition.Kind.BOSS:
 				base_coupons = 3
-		Progress.add_coupons(base_coupons)
+		if base_coupons > 0:
+			Progress.add_coupons(base_coupons)
 		if act_understood:
 			Progress.mark_understood(d.id)
 			Progress.bump("understood_count")
@@ -1454,6 +1529,79 @@ func clear_battle_platforms() -> void:
 	_platforms.clear()
 	if avatar != null:
 		avatar.platforms = _platforms
+
+## 蓝奇点重力模式下，保证每枚 # 行动碎片都落在当前重力地面或踏板的可跳及高度内，绝不悬空吃不到！
+func _clamp_fragment_for_gravity(frag: ActionFragment, seq: int) -> void:
+	if frag == null or avatar == null or not avatar.gravity_mode:
+		return
+	frag.mode = ActionFragment.Mode.STATIC
+	frag.vel = Vector2.ZERO
+	var gd := avatar.gravity_dir
+	var c := ARENA.get_center()
+	if gd == Vector2.DOWN and not _platforms.is_empty() and (seq % 2 == 0):
+		var bp := _platforms[seq % _platforms.size()] as BattlePlatform
+		if is_instance_valid(bp):
+			frag.pos = bp.global_position + Vector2(0.0, -34.0)
+			return
+	var alt := -1.0 if (seq % 2 == 0) else 1.0
+	if gd == Vector2.DOWN:
+		frag.pos = Vector2(clampf(c.x + alt * 190.0, ARENA.position.x + 80.0, ARENA.end.x - 80.0), ARENA.end.y - 54.0)
+	elif gd == Vector2.UP:
+		frag.pos = Vector2(clampf(c.x + alt * 190.0, ARENA.position.x + 80.0, ARENA.end.x - 80.0), ARENA.position.y + 54.0)
+	elif gd == Vector2.LEFT:
+		frag.pos = Vector2(ARENA.position.x + 54.0, clampf(c.y + alt * 110.0, ARENA.position.y + 70.0, ARENA.end.y - 70.0))
+	else:
+		frag.pos = Vector2(ARENA.end.x - 54.0, clampf(c.y + alt * 110.0, ARENA.position.y + 70.0, ARENA.end.y - 70.0))
+
+## 第 1 关《惯性牢笼》蓝奇点重力 + 盒内三层立体平台配置（减重力至 680，满跳 155px，铺满整屏无空旷区！）
+## 地面 y=600：下层 y=502（+98px）、中层 y=392（+110px）、上层 y=282（+110px），全屏三层皆可流畅登顶！
+func _setup_lv1_gravity_arena(npc_id: String, phase_idx: int) -> void:
+	clear_battle_platforms()
+	_grav_shift_interval = 0.0
+	_grav_shift_timer = 0.0
+	_grav_shift_idx = 0
+	var c := ARENA.get_center()
+	var floor_y := ARENA.end.y
+	match npc_id:
+		"non_inertial":
+			set_battle_gravity(true, Vector2.DOWN)
+			add_battle_platform(Vector2(c.x - 240.0, floor_y - 98.0), Vector2(180.0, 14.0), Vector2(28.0, 0.0), 1.4, 0.0)
+			add_battle_platform(Vector2(c.x + 240.0, floor_y - 98.0), Vector2(180.0, 14.0), Vector2(28.0, 0.0), 1.4, PI)
+			add_battle_platform(Vector2(c.x, floor_y - 208.0), Vector2(200.0, 14.0))
+			add_battle_platform(Vector2(c.x - 230.0, floor_y - 314.0), Vector2(170.0, 14.0))
+			add_battle_platform(Vector2(c.x + 230.0, floor_y - 314.0), Vector2(170.0, 14.0))
+			_grav_shift_interval = 6.2 if phase_idx >= 1 else 7.8
+			_grav_shift_timer = _grav_shift_interval
+		"hemisphere":
+			set_battle_gravity(true, Vector2.DOWN)
+			add_battle_platform(Vector2(c.x - 280.0, floor_y - 98.0), Vector2(175.0, 14.0))
+			add_battle_platform(Vector2(c.x + 280.0, floor_y - 98.0), Vector2(175.0, 14.0))
+			add_battle_platform(Vector2(c.x - 140.0, floor_y - 204.0), Vector2(170.0, 14.0), Vector2(24.0, 0.0), 1.3, 0.0)
+			add_battle_platform(Vector2(c.x + 140.0, floor_y - 204.0), Vector2(170.0, 14.0), Vector2(24.0, 0.0), 1.3, PI)
+			add_battle_platform(Vector2(c.x, floor_y - 310.0), Vector2(185.0, 14.0))
+		"lagrangian":
+			# 双势阱 W 形五板立体结构：填满中上屏，左右双势阱与中央势垒形成完整跳跃动线！
+			set_battle_gravity(true, Vector2.DOWN)
+			add_battle_platform(Vector2(c.x - 260.0, floor_y - 98.0), Vector2(185.0, 14.0))
+			add_battle_platform(Vector2(c.x + 260.0, floor_y - 98.0), Vector2(185.0, 14.0))
+			add_battle_platform(Vector2(c.x, floor_y - 208.0), Vector2(195.0, 14.0), Vector2(54.0, 0.0), 1.5, 0.0)
+			add_battle_platform(Vector2(c.x - 250.0, floor_y - 316.0), Vector2(180.0, 14.0))
+			add_battle_platform(Vector2(c.x + 250.0, floor_y - 316.0), Vector2(180.0, 14.0))
+		"accel_boss":
+			if phase_idx >= 1:
+				set_battle_gravity(true, Vector2.DOWN)
+				var w_spd := 2.0 if phase_idx >= 2 else 1.4
+				add_battle_platform(Vector2(c.x - 250.0, floor_y - 98.0), Vector2(180.0, 14.0), Vector2(34.0, 0.0), w_spd, 0.0)
+				add_battle_platform(Vector2(c.x + 250.0, floor_y - 98.0), Vector2(180.0, 14.0), Vector2(34.0, 0.0), w_spd, PI)
+				add_battle_platform(Vector2(c.x, floor_y - 208.0), Vector2(190.0, 14.0), Vector2(0.0, 22.0), w_spd, PI * 0.5)
+				add_battle_platform(Vector2(c.x - 230.0, floor_y - 316.0), Vector2(170.0, 14.0))
+				add_battle_platform(Vector2(c.x + 230.0, floor_y - 316.0), Vector2(170.0, 14.0))
+				_grav_shift_interval = 5.2 if phase_idx >= 2 else 6.4
+				_grav_shift_timer = _grav_shift_interval
+			else:
+				set_battle_gravity(false, Vector2.DOWN)
+		_:
+			set_battle_gravity(false, Vector2.DOWN)
 
 func _step_battle_platforms(delta: float) -> void:
 	for bp in _platforms:

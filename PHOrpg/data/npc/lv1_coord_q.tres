@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="NPCDefinition" format=3]
+
+[ext_resource type="Script" path="res://battle/npc_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
+[ext_resource type="Script" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Resource" path="res://data/patterns/lv1_mob_q.tres" id="3_p1"]
+
+[sub_resource type="Resource" id="Rule"]
+script = ExtResource("2_rule")
+min_understanding = 0.35
+max_hp_ratio = 1.0
+
+[resource]
+script = ExtResource("1_def")
+id = "lv1_coord_q"
+display_name = "广义坐标 q"
+kind = 4
+patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1")])
+max_hp = 2.5
+ponder_step = 0.2
+attack_sequence = Array[String](["confirm", "confirm"])
+attack_beat = 0.6
+attack_window = 0.24
+ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_correct = 1
+intro_lines = Array[String](["（占位文案）lv1_coord_q 开场台词。"])
+ponder_lines = Array[String](["（占位文案）lv1_coord_q 寻思反馈 1。", "（占位文案）lv1_coord_q 寻思反馈 2。", "（占位文案）lv1_coord_q 理解就绪。"])
+outro_lines = Array[String](["（占位文案）lv1_coord_q 收束台词。"])
+understand_rule = SubResource("Rule")
+drop_table = Array[String](["frag_impulse"])
+drop_chance = 0.85

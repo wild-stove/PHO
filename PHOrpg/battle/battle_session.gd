@@ -47,18 +47,19 @@ func _effects() -> Object:
 		return player_state.get("effects")
 	return null
 
-## 已装备暴算增强类装备（如 CASIO fx-991CN X）提供的常驻暴算伤害加成。
+## 已装备暴算增强类装备（如 CASIO fx-82EX / fx-991CN X）提供的常驻暴算伤害加成。
+## 复赛真实体验：同时带两台计算器并没有什么用——只取最强那一台生效，绝不叠加！
 func _equipped_attack_bonus() -> float:
 	if inventory == null or not ("equipped" in inventory):
 		return 0.0
 	var eq = inventory.get("equipped")
 	var ids: Array = eq.keys() if eq is Dictionary else (eq if eq is Array else [])
-	var total := 0.0
+	var best := 0.0
 	for id in ids:
 		var def := ItemLibrary.get_item(String(id))
 		if def != null and def.effect == ItemDefinition.Effect.CALC_ATTACK:
-			total += float(def.amount)
-	return total
+			best = maxf(best, float(def.amount))
+	return best
 
 var _own_max_hp: float = 20.0
 var _own_hp: float = 20.0
@@ -347,6 +348,20 @@ func ponder_correct() -> int:
 				return i
 	return d.ponder_correct
 
+func can_ponder_target(idx: int) -> bool:
+	if not running:
+		return false
+	var e := target_actor(idx)
+	if e == null or e.is_resolved():
+		return false
+	return e.can_ponder(understood)
+
+func can_ponder() -> bool:
+	for i in active_enemy_indices():
+		if can_ponder_target(i):
+			return true
+	return false
+
 func can_understand_target(idx: int) -> bool:
 	if not running:
 		return false
@@ -396,6 +411,9 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 		Action.ATTACK:
 			var acc: float = clampf(float(payload.get("accuracy", 1.0)), 0.0, 2.0)
 			var fx := _effects()
+			var imp_crit: float = float(fx.call("take_impulse_crit")) if fx != null and fx.has_method("take_impulse_crit") else 0.0
+			if imp_crit > 0.0:
+				acc = maxf(acc, imp_crit)
 			var item_bonus: float = float(fx.call("take_attack_bonus")) if fx != null and fx.has_method("take_attack_bonus") else 0.0
 			var lv_bonus: float = float(player_state.call("lv_attack_bonus")) if player_state != null and player_state.has_method("lv_attack_bonus") else 0.0
 			var equip_bonus: float = _equipped_attack_bonus()

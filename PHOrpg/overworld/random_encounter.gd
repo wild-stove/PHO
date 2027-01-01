@@ -14,6 +14,13 @@ const MOB_PATHS := [
 	"res://data/npc/product.tres",
 ]
 
+const MOB_PATHS_LV1 := [
+	"res://data/npc/lv1_friction.tres",
+	"res://data/npc/lv1_constraint.tres",
+	"res://data/npc/lv1_coord_q.tres",
+	"res://data/npc/lv1_mom_p.tres",
+]
+
 ## 按地图返回 {step_min, step_max, cooldown}；未列出（空字典）表示含 NPC 的安全区，不遇敌
 const ZONE_RATES := {
 	"lv0_trunk_low":    {"step_min": 520.0, "step_max": 760.0, "cooldown": 8.0},
@@ -23,6 +30,9 @@ const ZONE_RATES := {
 	"lv0_twig_epsdelta":{"step_min": 460.0, "step_max": 680.0, "cooldown": 7.5},
 	"lv0_trunk_high":   {"step_min": 400.0, "step_max": 620.0, "cooldown": 7.0},
 	"lv0_twig_contour": {"step_min": 440.0, "step_max": 660.0, "cooldown": 7.0},
+	"lv1_corr_1":       {"step_min": 180.0, "step_max": 290.0, "cooldown": 2.8},
+	"lv1_corr_2":       {"step_min": 180.0, "step_max": 290.0, "cooldown": 2.8},
+	"lv1_h_corr":       {"step_min": 190.0, "step_max": 300.0, "cooldown": 2.8},
 }
 
 const SAFE_TRIGGER_DIST := 88.0
@@ -64,6 +74,7 @@ var player: Node2D = null
 
 var _rng := RandomNumberGenerator.new()
 var _mobs: Array[NPCDefinition] = []
+var _mobs_lv1: Array[NPCDefinition] = []
 var _last_mob_id: String = ""
 var _last_pos: Vector2 = Vector2.ZERO
 var _has_last_pos: bool = false
@@ -89,6 +100,12 @@ func _load_mobs() -> void:
 			var d := load(p) as NPCDefinition
 			if d != null:
 				_mobs.append(d)
+	_mobs_lv1.clear()
+	for p in MOB_PATHS_LV1:
+		if ResourceLoader.exists(p):
+			var d := load(p) as NPCDefinition
+			if d != null:
+				_mobs_lv1.append(d)
 
 func _resolve_refs() -> void:
 	var host := get_parent()
@@ -104,7 +121,7 @@ func _resolve_refs() -> void:
 
 func _on_battle_finished(_reason: int) -> void:
 	var cfg := _zone_cfg(_current_map_id())
-	_cooldown = float(cfg.get("cooldown", 12.0))
+	_cooldown = float(cfg.get("cooldown", 3.5))
 	_dist_acc = 0.0
 	_roll_threshold(cfg)
 	_has_last_pos = false
@@ -150,8 +167,8 @@ func _process(delta: float) -> void:
 		_has_last_pos = false
 		var new_cfg := _zone_cfg(map_id)
 		_roll_threshold(new_cfg)
-		# 刚进新图给 1.2 秒喘息，避免踩传送门立刻撞怪，同时不浪费树枝段中段遇敌距离
-		_cooldown = maxf(_cooldown, 1.2)
+		# 进新图直接重置为 0.7s 短喘息（绝不沿用上一张非刷怪图 BOSS 战残余的 12s 冷却！）
+		_cooldown = 0.7
 		return
 
 	var cfg := _zone_cfg(map_id)
@@ -205,15 +222,21 @@ func _is_near_safe_node(ppos: Vector2) -> bool:
 				return true
 	return false
 
+func _active_mob_pool() -> Array[NPCDefinition]:
+	if _current_map_id().begins_with("lv1_") and not _mobs_lv1.is_empty():
+		return _mobs_lv1
+	return _mobs
+
 func _pick_mob() -> NPCDefinition:
-	if _mobs.size() == 1:
-		return _mobs[0]
+	var src := _active_mob_pool()
+	if src.size() == 1:
+		return src[0]
 	var pool: Array[NPCDefinition] = []
-	for m in _mobs:
+	for m in src:
 		if m.id != _last_mob_id:
 			pool.append(m)
 	if pool.is_empty():
-		pool = _mobs
+		pool = src
 	var chosen := pool[_rng.randi() % pool.size()]
 	_last_mob_id = chosen.id
 	return chosen

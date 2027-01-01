@@ -94,6 +94,34 @@ func bag_page_count() -> int:
 func bag_rows() -> Array:
 	return BagView.rows(_inv(), bag_page)
 
+var chapter_skin: String = "lv0"
+
+func set_chapter_skin(skin: String) -> void:
+	chapter_skin = skin
+	if skin == "lv1":
+		attack_theme = {
+			"target_mark": "ω₀",
+			"zone_mark": "±Δφ",
+			"grade_super": "共振!!",
+			"grade_perfect": "同步",
+			"grade_good": "耦合",
+			"grade_graze": "阻尼",
+			"grade_miss": "失谐",
+			"hint": "脉冲经过 [ω₀] 时按确认键 / 左键（压中白金细线 1.65×）",
+		}
+	else:
+		attack_theme = {
+			"target_mark": "L",
+			"zone_mark": "±ε",
+			"grade_super": "极限!!",
+			"grade_perfect": "精确",
+			"grade_good": "收敛",
+			"grade_graze": "近似",
+			"grade_miss": "发散",
+			"hint": "标尺经过 [L] 时按确认键 / 左键（压中白金细线 1.65×）",
+		}
+	queue_redraw()
+
 ## 暴算标尺的主题文案（Lv0 为高数收敛主题；下一章节更换主题时按章节替换此字典即可）
 var attack_theme: Dictionary = {
 	"target_mark": "L",
@@ -267,6 +295,8 @@ func action_of(index: int) -> int:
 func is_enabled(index: int) -> bool:
 	if session == null:
 		return false
+	if index == IDX_PONDER:
+		return session.can_ponder()
 	if index == IDX_UNDERSTAND:
 		return session.can_understand()
 	return true
@@ -820,14 +850,29 @@ func _draw_attack_rows() -> void:
 	var gauge_outer := Rect2(r1.position, Vector2(r1.size.x, r2.end.y - r1.position.y))
 	_draw_sunken(gauge_outer, FACE)
 	var inner := Rect2(gauge_outer.position + Vector2(5.0, 5.0), gauge_outer.size - Vector2(10.0, 10.0))
-	draw_rect(inner, TRACK_BG, true)
+	draw_rect(inner, Color("09171e") if chapter_skin == "lv1" else TRACK_BG, true)
 
-	# 数轴中线与刻度
+	# 数轴中线与刻度（第 1 章切换为示波器谐振网格 + 实时载波正弦！）
 	var mid_y := inner.position.y + inner.size.y * 0.5
-	draw_line(Vector2(inner.position.x, mid_y), Vector2(inner.end.x, mid_y), Color(1, 1, 1, 0.14), 1.0)
-	for k in range(1, 10):
-		var tx := inner.position.x + inner.size.x * (float(k) * 0.1)
-		draw_line(Vector2(tx, inner.end.y - 8.0), Vector2(tx, inner.end.y), Color(1, 1, 1, 0.16), 1.0)
+	if chapter_skin == "lv1":
+		for k in range(1, 10):
+			var tx := inner.position.x + inner.size.x * (float(k) * 0.1)
+			draw_line(Vector2(tx, inner.position.y), Vector2(tx, inner.end.y), Color(0.24, 0.72, 0.76, 0.18), 1.0)
+		for row_g in [-1.0, 0.0, 1.0]:
+			var gy: float = mid_y + float(row_g) * (inner.size.y * 0.28)
+			draw_line(Vector2(inner.position.x, gy), Vector2(inner.end.x, gy), Color(0.24, 0.72, 0.76, 0.22 if is_zero_approx(float(row_g)) else 0.12), 1.0)
+		var wave_pts := PackedVector2Array()
+		for wi in range(41):
+			var frac := float(wi) / 40.0
+			var wx := inner.position.x + inner.size.x * frac
+			var wy := mid_y + sin(frac * TAU * 3.0 - _attack_time * 7.5) * (inner.size.y * 0.26)
+			wave_pts.append(Vector2(wx, wy))
+		draw_polyline(wave_pts, Color(0.37, 0.95, 0.90, 0.34), 1.6)
+	else:
+		draw_line(Vector2(inner.position.x, mid_y), Vector2(inner.end.x, mid_y), Color(1, 1, 1, 0.14), 1.0)
+		for k in range(1, 10):
+			var tx := inner.position.x + inner.size.x * (float(k) * 0.1)
+			draw_line(Vector2(tx, inner.end.y - 8.0), Vector2(tx, inner.end.y), Color(1, 1, 1, 0.16), 1.0)
 
 	# 判定区带（外围近似 -> 绿区收敛 ±ε -> 金色精确 -> 极窄白金超高伤害核心）
 	var spd := _bar_speed()

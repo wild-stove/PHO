@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "coupled_omega"
+display_name = "Ω"
+kind = 0
+capacity_cost = 1
+effect = 21
+amount = 0.35
+duration = 0.0
+radius = 120.0
+threshold = 0.5
+description = "# 行动碎片存在时间延长 +35%，并轻微向奇点同相靠拢。\n耦合简正模式同步。"

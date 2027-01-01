@@ -16,6 +16,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	super(delta)
 	if _recoil > 0.0:
 		_recoil = maxf(0.0, _recoil - delta * 3.0)
 		queue_redraw()
@@ -46,3 +47,10 @@ func _draw() -> void:
 	if _tex != null:
 		var tilt := -_recoil * 4.0
 		draw_texture_rect(_tex, Rect2(Vector2(-32.0 + tilt, -46.0), Vector2(64.0, 80.0)), false)
+	if inside_count() > 0 and enabled:
+		var f := NpcVisual._font()
+		var w := f.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var pill := Rect2(-w * 0.5 - 8.0, -72.0, w + 16.0, 22.0)
+		draw_rect(pill, Color(0.07, 0.11, 0.19, 0.92), true)
+		draw_rect(pill, Color("#5ef2e6"), false, 1.4)
+		draw_string(f, Vector2(-w * 0.5, -56.0), prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#ffffff"))

@@ -65,9 +65,17 @@ var _fg_cells: Array = []
 var _occluder: Lv1WallOccluder = null
 var _time: float = 0.0
 var _ring_angle: float = 0.0
+var _console_tex: Texture2D = null
 
 func _ready() -> void:
 	z_index = -5
+	var svg_path := "res://art/props/striker_console.svg"
+	if FileAccess.file_exists(svg_path):
+		var img := Image.new()
+		if img.load_svg_from_buffer(FileAccess.get_file_as_bytes(svg_path), 1.0) == OK:
+			_console_tex = ImageTexture.create_from_image(img)
+	elif ResourceLoader.exists(svg_path):
+		_console_tex = load(svg_path) as Texture2D
 	_occluder = Lv1WallOccluder.new()
 	_occluder.name = "WallOccluder"
 	add_child(_occluder)
@@ -337,15 +345,20 @@ func _draw() -> void:
 	# 42 复 T6 张角控制台指示盘（位于左半 180° 静止安全扇环内，稳稳操作不旋转）
 	_draw_spread_console(f, Vector2(292.0, 800.0))
 
-func _draw_spread_console(f: Font, pos: Vector2) -> void:
+func _draw_spread_console(_f: Font, pos: Vector2) -> void:
 	var lm := get_parent().get_node_or_null("RotaryLandmark")
 	var ratio := float(lm.call("omega_ratio")) if lm != null else 1.0
 	var ready_hit := (lm != null and bool(lm.call("is_in_strike_window")))
 	var in_slow := ratio < 0.72
-	draw_rect(Rect2(pos.x - 32.0, pos.y - 26.0, 64.0, 44.0), Color("#181e2c"), true)
-	draw_rect(Rect2(pos.x - 32.0, pos.y - 26.0, 64.0, 44.0), C_CYAN if (in_slow or ready_hit) else C_AMBER, false, 2.0)
-	draw_string(f, Vector2(pos.x - 24.0, pos.y - 8.0), "击锤" if not ready_hit else "敲!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_CYAN if ready_hit else C_BONE)
-	# 底部实时角速度表 ω(t)
-	draw_rect(Rect2(pos.x - 26.0, pos.y + 4.0, 52.0, 8.0), Color("#0c101a"), true)
-	var bw := clampf(ratio * 34.0, 6.0, 52.0)
-	draw_rect(Rect2(pos.x - 26.0, pos.y + 4.0, bw, 8.0), C_CYAN if in_slow else Color("#e85d4a"), true)
+	# 底座状态光圈（无文字，纯视觉信号：准星对齐亮电青，慢速谷底常亮青绿）
+	var ring_col := C_CYAN if (ready_hit or in_slow) else Color(0.94, 0.70, 0.24, 0.35)
+	draw_circle(pos + Vector2(0.0, 4.0), 34.0 if ready_hit else 28.0, Color(ring_col.r, ring_col.g, ring_col.b, 0.18 if ready_hit else 0.08))
+	draw_arc(pos + Vector2(0.0, 4.0), 31.0, 0.0, TAU, 28, ring_col, 2.2 if ready_hit else 1.3)
+	if _console_tex != null:
+		draw_texture_rect(_console_tex, Rect2(pos - Vector2(28.0, 32.0), Vector2(56.0, 56.0)), false)
+	# 底部紧凑分段角速度表 ω(t)（无汉字）
+	var bar_bg := Rect2(pos.x - 24.0, pos.y + 24.0, 48.0, 6.0)
+	draw_rect(bar_bg, Color("#0c101a"), true)
+	var bw := clampf(ratio * 32.0, 5.0, 48.0)
+	draw_rect(Rect2(bar_bg.position, Vector2(bw, 6.0)), C_CYAN if in_slow else C_AMBER, true)
+	draw_rect(bar_bg, Color("#687b9e"), false, 1.0)

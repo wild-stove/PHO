@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="7_bg"]
 [ext_resource type="Script" path="res://overworld/lv1_mech_gate.gd" id="8_gate"]
 [ext_resource type="Script" path="res://overworld/lv1_square_door.gd" id="9_door"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="10_bt"]
+[ext_resource type="Resource" path="res://data/npc/accel_boss.tres" id="11_npc"]
 
 [node name="Lv1CoreA" type="Node2D"]
 script = ExtResource("1_root")
@@ -54,13 +56,10 @@ draw_marker = true
 
 [node name="InspectBossA" type="Node2D" parent="."]
 position = Vector2(640, 364)
-script = ExtResource("5_insp")
+script = ExtResource("10_bt")
 size = Vector2(120, 92)
-speaker = "a"
-prompt = "[E] 面对"
-art_lines = Array[String](["┌───┐", "│ a │", "└───┘"])
-art_color = Color(1.0, 0.72, 0.18, 1)
-lines = PackedStringArray("（Phase 3 战斗占位）主线大 BOSS a 静立于方形门前（三阶段：自由 × 蓝奇点四向重力跳台，胜后解锁 a⃗ 并开启方形门）。")
+definition = ExtResource("11_npc")
+visual_offset = Vector2(0, -10)
 
 [node name="InspectSquareDoor" type="Node2D" parent="."]
 position = Vector2(640, 286)

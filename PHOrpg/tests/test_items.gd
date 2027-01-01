@@ -10,9 +10,12 @@ func suite_name() -> String:
 func test_library_finds_all_ten() -> void:
 	ItemLibrary.reset_cache()
 	var ids := ItemLibrary.all_ids()
-	assert_eq(ids.size(), 11, "第0关共 11 件物品（6 个函数 + fx82ex 隐藏装备 + 4 件消耗品）")
+	assert_eq(ids.size(), 27, "第0+1关共 27 件物品（第0关11件 + 第1关16件）")
 	for id in ["lim", "i", "matrix", "grad", "epsdelta", "contour", "fx82ex",
-			"frag_series", "frag_diff", "frag_remainder", "frag_product"]:
+			"frag_series", "frag_diff", "frag_remainder", "frag_product",
+			"fx991", "frag_damping", "frag_tension", "frag_impulse", "frag_resonance",
+			"omega", "ang_mom", "non_inertial", "accel_a", "mu_roll", "coupled_omega", "theta_c",
+			"delta_r", "lagrangian", "action_s", "poisson"]:
 		assert_true(ids.has(id), "缺少 " + id)
 
 func test_six_equipment_and_four_consumables() -> void:
@@ -24,8 +27,8 @@ func test_six_equipment_and_four_consumables() -> void:
 			eq += 1
 		else:
 			cs += 1
-	assert_eq(eq, 7, "6 个函数 + fx82ex = 7 件装备")
-	assert_eq(cs, 4, "4 种碎片 = 4 件消耗品")
+	assert_eq(eq, 19, "第0关7件 + 第1关12件 = 19 件装备")
+	assert_eq(cs, 8, "第0关4种 + 第1关4种 = 8 件消耗品")
 
 func test_equipment_names_are_the_function_itself() -> void:
 	ItemLibrary.reset_cache()
@@ -46,8 +49,10 @@ func test_every_item_has_a_distinct_effect() -> void:
 	for id in ItemLibrary.all_ids():
 		var e := int(ItemLibrary.get_item(id).effect)
 		assert_true(e != 0, id + " 的效果不能是 NONE")
-		assert_false(seen.has(e), id + " 的效果与别人重复了")
-		seen.append(e)
+		# CASIO 历代计算器收藏线共享 CALC_ATTACK 效果，其余所有物品效果唯一
+		if e != int(ItemDefinition.Effect.CALC_ATTACK):
+			assert_false(seen.has(e), id + " 的效果与别人重复了")
+			seen.append(e)
 
 func test_unknown_id_degrades_to_the_id() -> void:
 	ItemLibrary.reset_cache()

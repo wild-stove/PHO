@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://overworld/lv1_inverted_landmark.gd" id="8_lm"]
 [ext_resource type="Script" path="res://overworld/lv1_kapitza_pad.gd" id="9_pad"]
 [ext_resource type="Script" path="res://overworld/lv1_kapitza_kick.gd" id="10_kick"]
+[ext_resource type="Script" path="res://battle/battle_trigger.gd" id="11_bt"]
+[ext_resource type="Resource" path="res://data/npc/non_inertial.tres" id="12_npc"]
+[ext_resource type="Script" path="res://overworld/lv1_bridge_hint.gd" id="13_bhint"]
 [ext_resource type="Script" path="res://overworld/lv1_mech_gate.gd" id="11_gate"]
 
 [node name="Lv1Inverted" type="Node2D"]
@@ -85,20 +88,17 @@ target_spawn = "from_inverted"
 duration_override = 0.50
 
 [node name="SaveInverted" type="Node2D" parent="."]
-position = Vector2(660, 1520)
+position = Vector2(744, 1530)
 script = ExtResource("4_save")
 size = Vector2(44, 52)
 draw_marker = true
 
 [node name="InspectNonInertial" type="Node2D" parent="."]
 position = Vector2(800, 896)
-script = ExtResource("5_insp")
+script = ExtResource("11_bt")
 size = Vector2(228, 72)
-speaker = "非惯性系"
-prompt = "[E] 观测"
-art_lines = Array[String](["┌ S' ┐", "│ ↕a │", "└────┘"])
-art_color = Color(0.37, 0.95, 0.9, 1)
-lines = PackedStringArray("（Phase 3 战斗占位）非惯性系守在中段收束通道正中，不可绕行（首次蓝奇点重力战）。")
+definition = ExtResource("12_npc")
+visual_offset = Vector2(0, -10)
 
 [node name="PadOmegaUp" type="Node2D" parent="."]
 position = Vector2(1060, 504)
@@ -117,10 +117,18 @@ adjust_rate = 10.0
 [node name="InspectKapitzaKick" type="Node2D" parent="."]
 position = Vector2(800, 672)
 script = ExtResource("10_kick")
-size = Vector2(68, 56)
+size = Vector2(84, 72)
 speaker = "起摆杠杆"
 prompt = "[E] 向上拉起细杆"
 lines = PackedStringArray("（占位文案）拉动杠杆将细杆从底部向上摆起。")
+
+[node name="InspectBridgeHint" type="Node2D" parent="."]
+position = Vector2(800, 268)
+script = ExtResource("13_bhint")
+size = Vector2(148, 56)
+speaker = "北桥机关"
+prompt = "[E] 检查断桥"
+lines = PackedStringArray("（占位文案）北方悬桥尚未升起：需先踩左右飞轮提高激振频率至临界值以上，再按 [E] 拉动中央起摆杠杆使细杆倒立稳住。")
 
 [node name="InspectLabBoard" type="Node2D" parent="."]
 position = Vector2(656, 672)
@@ -137,7 +145,7 @@ script = ExtResource("5_insp")
 size = Vector2(56, 56)
 speaker = "2/3"
 prompt = "[E] 对话"
-art_lines = Array[String](["(2/3)"])
+art_lines = Array[String]([" ╭───╮ ", " │2/3│ ", " ╰───╯ "])
 art_color = Color(0.95, 0.72, 0.25, 1)
 lines = PackedStringArray("（占位文案）坐在西侧悬桥头的 2/3。")
 

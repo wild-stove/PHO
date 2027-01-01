@@ -203,19 +203,30 @@ func _draw() -> void:
 	else:
 		_draw_half_rod(f, scr_o, scr_b, "b", true)
 
-	# 5) 正西冲击准星线（小球 a 扫入正西窗口时高亮青金，提示最佳敲击时机！）
+	# 5) 正西机械脉冲撞锤 + 紧凑准星（击打时活塞真实右冲，造型干净利落）
 	var in_win := is_in_strike_window()
 	var aim_pt := _proj3d(Vector3(-rad, 0.0, zh))
-	var col_aim := C_CYAN if in_win else Color(0.55, 0.66, 0.84, 0.42)
-	draw_line(Vector2(-PIT_RX + 14.0, aim_pt.y), aim_pt + Vector2(-14.0, 0.0), col_aim, 2.4 if in_win else 1.4)
-	draw_circle(aim_pt, 16.0 if in_win else 13.0, Color(col_aim.r, col_aim.g, col_aim.b, 0.22 if in_win else 0.08))
-	draw_arc(aim_pt, 16.0 if in_win else 13.0, 0.0, TAU, 20, col_aim, 2.0 if in_win else 1.2)
+	var col_aim := C_CYAN if in_win else Color(0.55, 0.66, 0.84, 0.48)
+	var punch := clampf(_strike_flash / 0.45, 0.0, 1.0) * 28.0 if _strike_flash > 0.0 else 0.0
+	var mount_x := -PIT_RX + 10.0
+	var tip_x := minf(mount_x + 44.0 + punch, aim_pt.x - 14.0)
+	# 固定气缸基座 + 弹簧导向杆 + 铜制扁锤头
+	draw_rect(Rect2(mount_x - 6.0, aim_pt.y - 11.0, 22.0, 22.0), Color("#253147"), true)
+	draw_rect(Rect2(mount_x - 6.0, aim_pt.y - 11.0, 22.0, 22.0), C_BEARING, false, 1.8)
+	draw_line(Vector2(mount_x + 16.0, aim_pt.y), Vector2(tip_x - 8.0, aim_pt.y), C_SHAFT, 3.2)
+	draw_rect(Rect2(tip_x - 8.0, aim_pt.y - 9.0, 12.0, 18.0), C_CYAN if in_win else C_AMBER, true)
+	draw_rect(Rect2(tip_x - 8.0, aim_pt.y - 9.0, 12.0, 18.0), Color("#0c111c"), false, 1.6)
+	# 极简十字准星（仅在窗口内高亮）
+	var r_ret := 14.0 if in_win else 11.0
+	draw_arc(aim_pt, r_ret, 0.0, TAU, 20, col_aim, 2.0 if in_win else 1.2)
+	for dir_v in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		draw_line(aim_pt + dir_v * (r_ret - 3.0), aim_pt + dir_v * (r_ret + 4.0), col_aim, 1.6)
 	if _strike_flash > 0.0:
-		var fr := 16.0 + (0.45 - _strike_flash) * 65.0
-		draw_arc(aim_pt, fr, 0.0, TAU, 24, Color(0.37, 0.95, 0.90, _strike_flash * 2.0), 3.0)
+		var fr := 14.0 + (0.45 - _strike_flash) * 65.0
+		draw_arc(aim_pt, fr, 0.0, TAU, 24, Color(0.37, 0.95, 0.90, _strike_flash * 2.0), 2.8)
 	elif _strike_flash < 0.0:
-		draw_line(aim_pt + Vector2(-10, -10), aim_pt + Vector2(10, 10), Color("#e85d4a"), 2.4)
-		draw_line(aim_pt + Vector2(-10, 10), aim_pt + Vector2(10, -10), Color("#e85d4a"), 2.4)
+		draw_line(aim_pt + Vector2(-8, -8), aim_pt + Vector2(8, 8), Color("#e85d4a"), 2.2)
+		draw_line(aim_pt + Vector2(-8, 8), aim_pt + Vector2(8, -8), Color("#e85d4a"), 2.2)
 
 func _draw_half_rod(f: Font, orig: Vector2, tip: Vector2, lbl: String, in_front: bool) -> void:
 	var col_rod := C_BONE if in_front else C_BONE.darkened(0.30)

@@ -203,6 +203,44 @@ func _enter_beat(b: int) -> void:
 				_:
 					_finish_now()
 
+		"lv1_noether_finale":
+			match b:
+				0:
+					_spawn_actor("noether", "noether", c + Vector2(0.0, -58.0), 1.35)
+					_set_cmd("诺特定理", "（占位文案）诺特定理现身：对称性即守恒。")
+					_set_pickup(c + Vector2(0.0, 82.0), "#", NpcVisual.COL_IVORY)
+				_:
+					_finish_now()
+
+		"lv1_fake_a_intro":
+			match b:
+				0:
+					_spawn_actor("fake_a", "fake_a", c + Vector2(0.0, -54.0), 1.25)
+					_set_cmd("a", "（占位文案）诺特定理退场后，失焦的假 BOSS a 出现并开始自行崩溃。")
+					_set_pickup(c + Vector2(0.0, 86.0), "#", NpcVisual.COL_VIO)
+				_:
+					_finish_now()
+
+		"lv1_fake_a_outro":
+			match b:
+				0:
+					_burst(c + Vector2(0.0, -54.0), ["a", "→", "·"], 32, NpcVisual.COL_VIO, 58.0, 165.0)
+					_spawn_actor("sigma", "sigma", c + Vector2(0.0, -56.0), 1.30)
+					_set_cmd("Σ", "（占位文案）Σ 收束台词 1/3。")
+					_set_pickup(c + Vector2(-110.0, 74.0), "▸", NpcVisual.COL_GOLD)
+				1:
+					_set_cmd("Σ", "（占位文案）Σ 收束台词 2/3。")
+					_set_pickup(c + Vector2(110.0, 74.0), "▸", NpcVisual.COL_GOLD)
+				2:
+					_set_cmd("Σ", "（占位文案）Σ 收束台词 3/3，圆心出口开启。")
+					_burst(c + Vector2(0.0, -56.0), ["Σ", "·", "✦"], 28, NpcVisual.COL_GOLD, 54.0, 160.0)
+					if _actors.has("sigma") and is_instance_valid(_actors["sigma"]):
+						(_actors["sigma"] as Node).queue_free()
+						_actors.erase("sigma")
+					_clear_pickup(1.5)
+				_:
+					_finish_now()
+
 		"lv0_sigma":
 			match b:
 				0:
