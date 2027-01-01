@@ -68,6 +68,22 @@ target_map = "lv1_corr_2"
 target_spawn = "from_inverted"
 duration_override = 0.45
 
+[node name="PortalToHemi" type="Node2D" parent="."]
+position = Vector2(14, 1152)
+script = ExtResource("3_portal")
+size = Vector2(36, 130)
+target_map = "lv1_side_hemi"
+target_spawn = "from_inverted"
+duration_override = 0.45
+
+[node name="PortalToCore" type="Node2D" parent="."]
+position = Vector2(800, 14)
+script = ExtResource("3_portal")
+size = Vector2(144, 36)
+target_map = "lv1_core_a"
+target_spawn = "from_inverted"
+duration_override = 0.50
+
 [node name="SaveInverted" type="Node2D" parent="."]
 position = Vector2(660, 1520)
 script = ExtResource("4_save")

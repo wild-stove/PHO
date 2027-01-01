@@ -1,0 +1,84 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="4_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_side_hemi_scenery.gd" id="5_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="6_bg"]
+
+[node name="Lv1SideHemi" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_side_hemi"
+default_spawn = "from_inverted"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1100, 840)
+transition_duration = 0.45
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("6_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("5_scen")
+
+[node name="WallEastRoadStop" type="Node2D" parent="."]
+position = Vector2(1120, 420)
+script = ExtResource("2_rect")
+size = Vector2(32, 160)
+
+[node name="from_inverted" type="Marker2D" parent="."]
+position = Vector2(1004, 420)
+
+[node name="BackToInverted" type="Node2D" parent="."]
+position = Vector2(1086, 420)
+script = ExtResource("3_portal")
+size = Vector2(36, 130)
+target_map = "lv1_inverted"
+target_spawn = "from_hemi"
+duration_override = 0.45
+
+[node name="InspectHemi" type="Node2D" parent="."]
+position = Vector2(144, 420)
+script = ExtResource("4_insp")
+size = Vector2(96, 96)
+speaker = "半球脱离"
+prompt = "[E] 观测"
+art_lines = Array[String](["  ╭─●─╮ ", " ╱  θc ╲", "════════"])
+art_color = Color(0.95, 0.72, 0.25, 1)
+lines = PackedStringArray("（Phase 3 战斗占位）临界穹顶台上的半球脱离挑战（蓝奇点重力战，解锁 θ_c）。")
+
+[node name="InspectBoard35" type="Node2D" parent="."]
+position = Vector2(688, 340)
+script = ExtResource("4_insp")
+size = Vector2(56, 56)
+speaker = "实验记录板"
+prompt = "[E] 查看"
+icon_id = "board_mech"
+lines = PackedStringArray("（占位文案）记录板写着：光滑水平桌面上的半球 M 与顶点滚落小球 m，先纯滚、后滑动，终在临界角 θ_c 脱离。")
+
+[node name="LampEN" type="Node2D" parent="."]
+position = Vector2(800, 372)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）临界穹顶台东入口北侧路灯。")
+
+[node name="LampES" type="Node2D" parent="."]
+position = Vector2(800, 468)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）临界穹顶台东入口南侧路灯。")
+
+[node name="LampWest" type="Node2D" parent="."]
+position = Vector2(220, 420)
+script = ExtResource("4_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）临界穹顶台西侧路灯。")

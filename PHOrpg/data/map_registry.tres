@@ -108,5 +108,13 @@ entries = {
 "lv1_inverted": {
 "scene": "res://maps/lv1_inverted.tscn",
 "spawn": "from_corr2"
+},
+"lv1_side_hemi": {
+"scene": "res://maps/lv1_side_hemi.tscn",
+"spawn": "from_inverted"
+},
+"lv1_core_a": {
+"scene": "res://maps/lv1_core_a.tscn",
+"spawn": "from_inverted"
 }
 }

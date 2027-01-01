@@ -279,3 +279,27 @@ func test_lv1_batch2_maps_and_kapitza() -> void:
 			assert_true(bool(lm.call("is_inverted_stable")), "高频 ω > ω_c 轻推后应稳定倒立于 θ ≈ π")
 			assert_false(bool(gate.get("enabled")), "卡皮察倒立稳定后北桥门应自动打开")
 		inst.free()
+
+func test_lv1_batch3_main_finale() -> void:
+	var reg: MapRegistry = load("res://data/map_registry.tres") as MapRegistry
+	for mid in ["lv1_side_hemi", "lv1_core_a"]:
+		assert_true(reg.has_map(mid), "Batch 3 地图 %s 应已注册" % mid)
+		var ps := load(String(reg.entries[mid]["scene"])) as PackedScene
+		assert_true(ps != null, "Batch 3 地图 %s 应能正常加载" % mid)
+		if ps != null:
+			var inst := ps.instantiate()
+			assert_true(bool(inst.get("topdown_mode")), "%s 应启用 Top-Down 模式" % mid)
+			inst.free()
+
+	# 验证方形门推开机关：初始门锁闭，调用 open_door() 后门打开
+	var core_ps := load("res://maps/lv1_core_a.tscn") as PackedScene
+	if core_ps != null:
+		var inst := core_ps.instantiate()
+		var door := inst.get_node_or_null("InspectSquareDoor")
+		var gate := inst.get_node_or_null("SquareDoorGate")
+		assert_true(door != null and gate != null, "lv1_core_a 应包含方形门交互与碰撞门")
+		if door != null and gate != null:
+			assert_true(bool(gate.get("enabled")), "方形门初始应关闭")
+			door.call("open_door")
+			assert_false(bool(gate.get("enabled")), "推开方形门后应解除通道阻挡")
+		inst.free()

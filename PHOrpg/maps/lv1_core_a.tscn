@@ -1,0 +1,89 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://overworld/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://overworld/static_rect.gd" id="2_rect"]
+[ext_resource type="Script" path="res://overworld/portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://overworld/save_point.gd" id="4_save"]
+[ext_resource type="Script" path="res://overworld/inspect_point.gd" id="5_insp"]
+[ext_resource type="Script" path="res://overworld/lv1_core_a_scenery.gd" id="6_scen"]
+[ext_resource type="Script" path="res://overworld/lv1_abyss_backdrop.gd" id="7_bg"]
+[ext_resource type="Script" path="res://overworld/lv1_mech_gate.gd" id="8_gate"]
+[ext_resource type="Script" path="res://overworld/lv1_square_door.gd" id="9_door"]
+
+[node name="Lv1CoreA" type="Node2D"]
+script = ExtResource("1_root")
+map_id = "lv1_core_a"
+default_spawn = "from_inverted"
+topdown_mode = true
+camera_limits = Rect2(0, 0, 1280, 720)
+transition_duration = 0.50
+
+[node name="AbyssBackdrop" type="Node2D" parent="."]
+script = ExtResource("7_bg")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("6_scen")
+
+[node name="SquareDoorGate" type="Node2D" parent="."]
+visible = false
+position = Vector2(640, 260)
+script = ExtResource("8_gate")
+size = Vector2(152, 24)
+
+[node name="WallSouthRoadStop" type="Node2D" parent="."]
+position = Vector2(640, 740)
+script = ExtResource("2_rect")
+size = Vector2(180, 32)
+
+[node name="from_inverted" type="Marker2D" parent="."]
+position = Vector2(640, 624)
+
+[node name="PortalToInverted" type="Node2D" parent="."]
+position = Vector2(640, 706)
+script = ExtResource("3_portal")
+size = Vector2(140, 36)
+target_map = "lv1_inverted"
+target_spawn = "from_core"
+duration_override = 0.45
+
+[node name="SaveCoreA" type="Node2D" parent="."]
+position = Vector2(456, 468)
+script = ExtResource("4_save")
+size = Vector2(44, 52)
+draw_marker = true
+
+[node name="InspectBossA" type="Node2D" parent="."]
+position = Vector2(640, 364)
+script = ExtResource("5_insp")
+size = Vector2(120, 92)
+speaker = "a"
+prompt = "[E] 面对"
+art_lines = Array[String](["┌───┐", "│ a │", "└───┘"])
+art_color = Color(1.0, 0.72, 0.18, 1)
+lines = PackedStringArray("（Phase 3 战斗占位）主线大 BOSS a 静立于方形门前（三阶段：自由 × 蓝奇点四向重力跳台，胜后解锁 a⃗ 并开启方形门）。")
+
+[node name="InspectSquareDoor" type="Node2D" parent="."]
+position = Vector2(640, 286)
+script = ExtResource("9_door")
+size = Vector2(136, 38)
+speaker = "方形门"
+prompt = "[E] 推开方形门"
+lines = PackedStringArray("门面刻着一枚在方框内缓缓平移的金色 a。击败 a 后由此通往下一章。")
+
+[node name="LampForeW" type="Node2D" parent="."]
+position = Vector2(456, 396)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）方形门前院西侧路灯。")
+
+[node name="LampForeE" type="Node2D" parent="."]
+position = Vector2(824, 396)
+script = ExtResource("5_insp")
+size = Vector2(44, 44)
+speaker = "路灯"
+prompt = "[E] 观测"
+icon_id = "lamp_mech"
+lines = PackedStringArray("（占位文案）方形门前院东侧路灯。")
