@@ -57,4 +57,4 @@ speaker = "δq"
 prompt = "[E] 对话"
 art_lines = Array[String]([" ╭──╮ ", " │δq│ ", " ╰──╯ "])
 art_color = Color(0.78, 0.72, 0.96, 1)
-lines = PackedStringArray("（占位文案）守在「质心」门外的广义虚位移 δq，暗紫岩壁上刻着闭合的等能相轨椭圆 (q, p)。")
+lines = PackedStringArray("又见面了。", "看墙上那个椭圆。横着是 q，竖着是 p。", "绕一圈，回到原处。中间什么也没丢。")

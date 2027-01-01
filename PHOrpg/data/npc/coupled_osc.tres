@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://battle/npc_definition.gd" id="1_def"]
 [ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
 [ext_resource type="Script" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Script" path="res://battle/battle_phase.gd" id="2_ph"]
 [ext_resource type="Resource" path="res://data/patterns/lv1_coup_low.tres" id="3_p1"]
 [ext_resource type="Resource" path="res://data/patterns/lv1_coup_high.tres" id="3_p2"]
 
@@ -10,6 +11,12 @@
 script = ExtResource("2_rule")
 min_understanding = 0.8
 max_hp_ratio = 1.0
+
+[sub_resource type="Resource" id="Phase1"]
+script = ExtResource("2_ph")
+phase_id = "p1_coupled"
+hp_below = 1.0
+lines = Array[String](["大的、小的、大的、小的。一起动。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -22,10 +29,11 @@ ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.55
 attack_window = 0.22
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_options = Array[String](["（盯着一颗珠子看）", "你们是一起在动。", "大的拖慢了小的。"])
 ponder_correct = 1
-intro_lines = Array[String](["（占位文案）coupled_osc 开场台词。"])
-ponder_lines = Array[String](["（占位文案）coupled_osc 寻思反馈 1。", "（占位文案）coupled_osc 寻思反馈 2。", "（占位文案）coupled_osc 理解就绪。"])
-outro_lines = Array[String](["（占位文案）coupled_osc 收束台词。"])
+intro_lines = Array[String](["大的慢，小的快。我们手拉着手。"])
+ponder_lines = Array[String](["……对。单看哪一颗，都看不懂我们。", "大家往同一边走，就慢。像一阵很长的呼吸。", "相邻的反着走，就快。大的和小的，谁也不让。", "把大的按住，小的还会照自己的频率动。"])
+outro_lines = Array[String](["我们停在各自的位置。弹簧还连着。"])
 understand_rule = SubResource("Rule")
 unlock_item = "coupled_omega"
+phases = Array[ExtResource("2_ph")]([SubResource("Phase1")])

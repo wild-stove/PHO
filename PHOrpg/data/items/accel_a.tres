@@ -13,4 +13,5 @@ amount = 1.0
 duration = 0.18
 radius = 0.0
 threshold = 0.5
-description = "解锁短距瞬时冲刺（快速位移 + 0.18s 穿透无敌，冷却 3.5s）。\nF = ma——爆发机动，而非面板加伤。"
+description = "按 Shift 短距瞬时冲刺，冲刺时获得 0.18 秒穿透无敌（冷却 3.5 秒）。
+不是速度，是速度的变化。"

@@ -17,14 +17,14 @@ max_hp_ratio = 1.0
 script = ExtResource("2_ph")
 phase_id = "p1_resonance"
 hp_below = 1.0
-lines = Array[String](["（占位文案）forced_osc 阶段 1。"])
+lines = Array[String](["风来了。一下，又一下。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "p2_overdrive"
 hp_below = 0.55
 min_understanding = 0.42
-lines = Array[String](["（占位文案）forced_osc 阶段 2。"])
+lines = Array[String](["风的节拍，和我自己的对上了。我停不下来。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -37,11 +37,11 @@ ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.56
 attack_window = 0.23
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_options = Array[String](["（用力推它一把）", "（反着它的节拍，轻轻摆）", "站着别动就好了。"])
 ponder_correct = 1
-intro_lines = Array[String](["（占位文案）forced_osc 开场台词。"])
-ponder_lines = Array[String](["（占位文案）forced_osc 寻思反馈 1。", "（占位文案）forced_osc 寻思反馈 2。", "（占位文案）forced_osc 理解就绪。"])
-outro_lines = Array[String](["（占位文案）forced_osc 收束台词。"])
+intro_lines = Array[String](["风每隔一会儿就推我一下。我只想站直。"])
+ponder_lines = Array[String](["……你在和我反着摆？", "风推过来的时候，你正好往回走。", "油池也在帮忙。多出来的摆动，一点一点被吃掉。", "我还在晃。可是不怕了。"])
+outro_lines = Array[String](["风停了。我还在晃，不过越来越小了。"])
 understand_rule = SubResource("Rule")
 unlock_item = "omega"
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2")])

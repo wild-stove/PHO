@@ -72,6 +72,17 @@ func apply(effect: int, amount: float, duration: float, target: Object) -> Strin
 			next_attack_bonus += amount * mul
 			return "下一次暴算 +%d" % int(round(amount * mul))
 		ItemDefinition.Effect.NEXT_RECALL_DOUBLE:
+			if mul > 1.5:
+				# 连乘叠连乘 -> 指数发散直接归零去世
+				if target != null:
+					if target.has_method("apply_damage"):
+						target.set("_invuln", 0.0)
+						target.call("apply_damage", 9999.0)
+					elif target.has_method("damage"):
+						target.call("damage", 9999.0)
+					elif "player_hp" in target:
+						target.set("player_hp", 0.0)
+				return "乘得太快，发散到无穷大了……"
 			next_recall_double = true
 			return "下一次回忆里用的碎片效果提升至 2.5 倍"
 		ItemDefinition.Effect.BULLET_DAMPING:

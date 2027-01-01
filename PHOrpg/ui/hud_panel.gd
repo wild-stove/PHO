@@ -203,7 +203,7 @@ func perform(action: Dictionary) -> String:
 				if calc_cnt >= 2 and is_inside_tree():
 					var bar := get_tree().get_first_node_in_group("world_cmd_bar")
 					if bar != null and bar.has_method("show_toast"):
-						bar.call("show_toast", "（占位彩蛋）复赛带两台计算器并没有什么用——只有最强那台生效。", Color("#ffcb57"), 3.8)
+						bar.call("show_toast", "只有最强的一台会生效。作者在复赛考场试过，还是寄了。", Color("#ffcb57"), 3.8)
 				return "穿上 %s（容量 %d / %d）" % [name, int(inv.used_capacity()), int(inv.equip_capacity)]
 			return "容量不够：已用 %d / %d，%s 要 %d —— 先脱下别的" % [
 				int(inv.used_capacity()), int(inv.equip_capacity), name, Inventory.cost_of(id)]
@@ -306,12 +306,35 @@ func _section_progress() -> Array:
 	for id in d.keys():
 		if not u.has(id):
 			only_defeated.append(id)
-	return [
+	var rows: Array = [
 		{"label": "已理解", "value": str(u.size()), "ratio": -1.0},
 		{"label": "暴算击败", "value": str(only_defeated.size()), "ratio": -1.0},
-		{"label": "理解过", "value": _id_list(_sorted_keys(u)), "ratio": -1.0},
-		{"label": "击败过", "value": _id_list(only_defeated), "ratio": -1.0},
 	]
+	rows.append_array(_wrap_id_rows("理解过", _sorted_keys(u)))
+	rows.append_array(_wrap_id_rows("击败过", only_defeated))
+	return rows
+
+func _wrap_id_rows(label: String, ids: Array) -> Array:
+	if ids.is_empty():
+		return [{"label": label, "value": "（无）", "ratio": -1.0}]
+	var max_w := maxf(width - PAD * 2.0 - 78.0, 120.0)
+	var f := ThemeDB.fallback_font
+	var lines_out: Array[String] = []
+	var cur := ""
+	for id in ids:
+		var nm := _display_name(String(id))
+		var cand := nm if cur == "" else (cur + "、" + nm)
+		if cur != "" and f.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > max_w:
+			lines_out.append(cur)
+			cur = nm
+		else:
+			cur = cand
+	if cur != "":
+		lines_out.append(cur)
+	var out: Array = []
+	for i in range(lines_out.size()):
+		out.append({"label": label if i == 0 else "", "value": lines_out[i], "ratio": -1.0})
+	return out
 
 func _sorted_keys(d: Dictionary) -> Array:
 	var out: Array = d.keys()

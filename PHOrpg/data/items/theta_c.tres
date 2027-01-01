@@ -13,4 +13,5 @@ amount = 1.0
 duration = 0.16
 radius = 48.0
 threshold = 0.5
-description = "蓝奇点重力落地前拥有更宽容的弹跳缓冲，并清除脚下贴地弹幕。\n临界角 cosθ = 2/3 脱离抛射。"
+description = "重力落地的瞬间，清除周围 48 像素内贴地的弹幕。
+余弦等于三分之二的地方，该离开了。"

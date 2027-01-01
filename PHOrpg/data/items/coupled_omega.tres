@@ -13,4 +13,5 @@ amount = 0.35
 duration = 0.0
 radius = 120.0
 threshold = 0.5
-description = "# 行动碎片存在时间延长 +35%，并轻微向奇点同相靠拢。\n耦合简正模式同步。"
+description = "# 的存在时间延长 35%，并会轻微向奇点靠拢。
+大的、小的，手拉着手，一起振动。"

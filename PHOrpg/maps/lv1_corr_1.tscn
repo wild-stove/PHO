@@ -160,7 +160,7 @@ size = Vector2(64, 64)
 speaker = "气压计纸带"
 prompt = "[E] 查看"
 icon_id = "ticker_timer"
-lines = PackedStringArray("（占位文案）风洞里的气压波动正逐渐转为匀速旋转气流。")
+lines = PackedStringArray("一卷气压计纸带，前半段的曲线起伏得很厉害。", "到后半段，慢慢平了下来。前面的风小了。")
 
 [node name="InspectRotaryHint" type="Node2D" parent="."]
 position = Vector2(1380, 430)
@@ -169,7 +169,7 @@ size = Vector2(64, 64)
 speaker = "测绘板"
 prompt = "[E] 查看"
 icon_id = "board_mech"
-lines = PackedStringArray("（占位文案）前方进入巨型圆形转速仪大厅，注意角动量守恒 L = Iω。")
+lines = PackedStringArray("一块测绘板，画着前方的一座圆厅，圆心是一台转速仪。", "旁边写着 L = Iω。下面一行：「收拢就快，张开就慢。」")
 
 [node name="LampWest" type="Node2D" parent="."]
 position = Vector2(240, 270)
@@ -178,7 +178,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）风廊西段路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampMid" type="Node2D" parent="."]
 position = Vector2(804, 286)
@@ -187,7 +187,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）风廊喉道中央路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampEast" type="Node2D" parent="."]
 position = Vector2(1344, 270)
@@ -196,4 +196,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）风廊东段路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

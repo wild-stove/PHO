@@ -67,7 +67,7 @@ script = ExtResource("9_door")
 size = Vector2(136, 38)
 speaker = "方形门"
 prompt = "[E] 推开方形门"
-lines = PackedStringArray("门面刻着一枚在方框内缓缓平移的金色 a。击败 a 后由此通往下一章。")
+lines = PackedStringArray("* 一扇方形的门，锁着。门面上有个 a 一直在动，停不下来。")
 
 [node name="LampForeW" type="Node2D" parent="."]
 position = Vector2(456, 396)
@@ -76,7 +76,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）方形门前院西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampForeE" type="Node2D" parent="."]
 position = Vector2(824, 396)
@@ -85,4 +85,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）方形门前院东侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

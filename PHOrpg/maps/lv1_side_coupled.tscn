@@ -50,10 +50,10 @@ visual_offset = Vector2(0, -10)
 position = Vector2(452, 608)
 script = ExtResource("4_insp")
 size = Vector2(56, 56)
-speaker = "实验记录板"
+speaker = "实验记录"
 prompt = "[E] 查看"
 icon_id = "board_mech"
-lines = PackedStringArray("（占位文案）记录板标注着：1 号大珠被销钉锁死后，仍有部分本征频率完全不依赖其质量变化。")
+lines = PackedStringArray("「1 号大珠锁死。」", "「剩下的珠子仍然有一个频率，和大珠的质量无关。」")
 
 [node name="LampSW" type="Node2D" parent="."]
 position = Vector2(452, 676)
@@ -62,7 +62,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）简正圆环厅入口西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampSE" type="Node2D" parent="."]
 position = Vector2(648, 676)
@@ -71,4 +71,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）简正圆环厅入口东侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

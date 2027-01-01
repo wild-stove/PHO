@@ -19,21 +19,21 @@ required_understood = Array[String](["forced_osc", "ang_momentum", "non_inertial
 script = ExtResource("2_ph")
 phase_id = "translation_inertia"
 hp_below = 1.0
-lines = Array[String](["第一阶段：平动惯性。"])
+lines = Array[String](["我一直在加速。你的脚步，总慢我半拍。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "equiv_gravity"
 hp_below = 0.68
 min_understanding = 0.32
-lines = Array[String](["第二阶段：等效重力场。"])
+lines = Array[String](["我往哪边加速，哪边就是下。"])
 
 [sub_resource type="Resource" id="Phase3"]
 script = ExtResource("2_ph")
 phase_id = "total_accel"
 hp_below = 0.36
 min_understanding = 0.66
-lines = Array[String](["第三阶段：合加速度 aτ + an。"])
+lines = Array[String](["一份向前，一份向心。我开始绕着你转。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -46,11 +46,11 @@ ponder_step = 0.15
 attack_sequence = Array[String](["confirm", "confirm", "confirm", "confirm"])
 attack_beat = 0.45
 attack_window = 0.2
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_options = Array[String](["（站稳，一动不动）", "（不再抵抗它的推动）", "（比它跑得更快）"])
 ponder_correct = 1
-intro_lines = Array[String](["（占位文案）accel_boss 开场台词。"])
-ponder_lines = Array[String](["（占位文案）accel_boss 寻思反馈 1。", "（占位文案）accel_boss 寻思反馈 2。", "（占位文案）accel_boss 理解就绪。"])
-outro_lines = Array[String](["（占位文案）accel_boss 收束台词。"])
+intro_lines = Array[String](["你追上来了。可你一停下，就又会被落下。"])
+ponder_lines = Array[String](["……你没有硬扛。", "想保持原状的，不只是物体。你一路上也是。", "我不是速度。我是速度的变化。", "力推一下，我就出现。质量越大，我越小。", "往哪边加速，就有一股力把你往反方向按。像重力一样。", "转弯的时候，我分成两份：一份沿着路，一份指向弯心。", "你从来不是被我拖着走。是你自己，换了状态。"])
+outro_lines = Array[String](["你追上我了。现在，换你往前走。"])
 understand_rule = SubResource("Rule")
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2"), SubResource("Phase3")])
 unlock_item = "accel_a"

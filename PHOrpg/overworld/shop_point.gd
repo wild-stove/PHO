@@ -19,6 +19,12 @@ const TAGLINE_POOL := [
 	"碎片要几块？现在下单，送一套押题卷。",
 ]
 
+const TAGLINE_POOL_COM := [
+	"同学来啦？力学是地基。地基不牢，碎片来凑。",
+	"我们只卖碎片。函数？那得你自己去拿。",
+	"报名吗？我们的学员，重心都很稳。",
+]
+
 var _ui: Node = null
 var _gate := InputGate.new()
 var _tagline_idx: int = 0
@@ -51,8 +57,12 @@ func open_shop() -> bool:
 		elif not TAGLINE_POOL.is_empty():
 			line = String(TAGLINE_POOL[_tagline_idx % TAGLINE_POOL.size()])
 			_tagline_idx += 1
-	elif shop_name == "质心" and Progress.coupons <= 0:
-		line = "卷用完了？走廊里多走几趟，或者多理解几个，随时回来。"
+	elif shop_name == "质心":
+		if Progress.coupons <= 0:
+			line = "没卷了？外面转一圈再来，卷会有的。"
+		elif not TAGLINE_POOL_COM.is_empty():
+			line = String(TAGLINE_POOL_COM[_tagline_idx % TAGLINE_POOL_COM.size()])
+			_tagline_idx += 1
 	_ui.call("begin_shop", shop_name, line)
 	return true
 

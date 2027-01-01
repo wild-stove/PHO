@@ -211,9 +211,12 @@ func test_null_inventory_is_tolerated() -> void:
 class FakeTarget:
 	extends RefCounted
 	var healed: float = 0.0
+	var player_hp: float = 20.0
 	func heal(amount: float) -> float:
 		healed += amount
-		return healed
+		return amount
+	func damage(amount: float) -> void:
+		player_hp = maxf(player_hp - amount, 0.0)
 
 func _fx() -> PlayerEffects:
 	return track(PlayerEffects.new()) as PlayerEffects
@@ -259,9 +262,11 @@ func test_next_recall_double_doubles_exactly_once() -> void:
 
 func test_double_does_not_double_itself() -> void:
 	var fx := _fx()
-	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, null)
-	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, null)
-	assert_true(fx.next_recall_double, "连乘叠连乘还是「下一次翻倍」，不是翻两番")
+	var t2 := FakeTarget.new()
+	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, t2)
+	fx.apply(ItemDefinition.Effect.NEXT_RECALL_DOUBLE, 0.0, 0.0, t2)
+	assert_false(fx.next_recall_double, "连乘叠连乘触发发散后不再保留连乘状态")
+	assert_true(t2.player_hp <= 0.0, "连乘叠连乘应直接令玩家归零去世")
 
 func test_proximity_haste_feeds_speed() -> void:
 	var fx := _fx()

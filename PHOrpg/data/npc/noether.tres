@@ -10,28 +10,28 @@
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
 min_understanding = 0.60
-max_hp_ratio = 0.40
+max_hp_ratio = 0.25
 required_understood = Array[String](["virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket"])
 
 [sub_resource type="Resource" id="Phase1"]
 script = ExtResource("2_ph")
 phase_id = "sym_translation"
 hp_below = 1.0
-lines = Array[String](["（占位文案）阶段 1：空间平移对称 -> 动量守恒。"])
+lines = Array[String](["往哪边挪，我都一样。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "sym_rotation"
-hp_below = 0.68
+hp_below = 0.65
 min_understanding = 0.22
-lines = Array[String](["（占位文案）阶段 2：空间旋转对称 -> 角动量守恒。"])
+lines = Array[String](["转一个角度，我还是一样。"])
 
 [sub_resource type="Resource" id="Phase3"]
 script = ExtResource("2_ph")
 phase_id = "sym_time"
-hp_below = 0.36
+hp_below = 0.32
 min_understanding = 0.44
-lines = Array[String](["（占位文案）阶段 3：时间平移对称 -> 能量守恒。"])
+lines = Array[String](["今天和明天，我也一样。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -39,15 +39,15 @@ id = "noether"
 display_name = "诺特定理"
 kind = 2
 patterns = Array[ExtResource("1_pat")]([ExtResource("3_p1"), ExtResource("3_p2")])
-max_hp = 11.5
+max_hp = 24.5
 ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm", "confirm"])
 attack_beat = 0.46
 attack_window = 0.20
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_options = Array[String](["（把它推离原位）", "（找出它不变的地方）", "（只盯着它怎么变）"])
 ponder_correct = 1
-intro_lines = Array[String](["（占位文案）noether 开场台词。"])
-ponder_lines = Array[String](["（占位文案）noether 寻思反馈 1。", "（占位文案）noether 寻思反馈 2。", "（占位文案）noether 理解就绪。"])
-outro_lines = Array[String](["（占位文案）noether 收束台词。"])
+intro_lines = Array[String](["我一直都一样。所以有些东西，一直都在。"])
+ponder_lines = Array[String](["平移一下，我还是我。所以动量，一直都在。", "转一个角度，我还是我。所以角动量，一直都在。", "今天和明天，我还是我。所以能量，一直都在。"])
+outro_lines = Array[String](["一种对称，一个守恒。一直是同一件事。"])
 understand_rule = SubResource("Rule")
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2"), SubResource("Phase3")])

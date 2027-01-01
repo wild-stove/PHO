@@ -16,14 +16,14 @@ max_hp_ratio = 0.55
 script = ExtResource("2_ph")
 phase_id = "p1_ortho_grid"
 hp_below = 1.0
-lines = Array[String](["（占位文案）virtual_work 阶段 1。"])
+lines = Array[String](["想象一下。不用真的挪。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "p2_zero_work_cage"
 hp_below = 0.55
 min_understanding = 0.22
-lines = Array[String](["（占位文案）virtual_work 阶段 2。"])
+lines = Array[String](["墙从四面压过来。可它一点功也不做。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -36,11 +36,11 @@ ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.54
 attack_window = 0.22
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
-ponder_correct = 1
-intro_lines = Array[String](["（占位文案）virtual_work 开场台词。"])
-ponder_lines = Array[String](["（占位文案）virtual_work 寻思反馈 1。", "（占位文案）virtual_work 寻思反馈 2。", "（占位文案）virtual_work 理解就绪。"])
-outro_lines = Array[String](["（占位文案）virtual_work 收束台词。"])
+ponder_options = Array[String](["（真的往前走一步）", "（用力推一下轨道）", "（沿着轨道，想象挪一下）"])
+ponder_correct = 2
+intro_lines = Array[String](["想象你挪了一点点。不用真的动。"])
+ponder_lines = Array[String](["……对。这一步只在想象里，时间不走。", "墙推你的方向，和你能挪的方向，永远垂直。所以它不做功。"])
+outro_lines = Array[String](["我收回去了。这一步，本来就没有真的走。"])
 understand_rule = SubResource("Rule")
 unlock_item = "delta_r"
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2")])

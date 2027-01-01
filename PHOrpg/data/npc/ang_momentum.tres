@@ -17,14 +17,14 @@ max_hp_ratio = 1.0
 script = ExtResource("2_ph")
 phase_id = "p1_spin"
 hp_below = 1.0
-lines = Array[String](["（占位文案）ang_momentum 阶段 1。"])
+lines = Array[String](["张开的时候，我转得很从容。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "p2_nutation"
 hp_below = 0.55
 min_understanding = 0.45
-lines = Array[String](["（占位文案）ang_momentum 阶段 2。"])
+lines = Array[String](["收拢了。现在，我转得很快。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -37,11 +37,11 @@ ponder_step = 0.19
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.54
 attack_window = 0.22
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
-ponder_correct = 1
-intro_lines = Array[String](["（占位文案）ang_momentum 开场台词。"])
-ponder_lines = Array[String](["（占位文案）ang_momentum 寻思反馈 1。", "（占位文案）ang_momentum 寻思反馈 2。", "（占位文案）ang_momentum 理解就绪。"])
-outro_lines = Array[String](["（占位文案）ang_momentum 收束台词。"])
+ponder_options = Array[String](["（拨一下，让它快点）", "张开就会停下吧？", "（不碰它，只看它转）"])
+ponder_correct = 2
+intro_lines = Array[String](["别碰我的轴。我在转，转得刚刚好。"])
+ponder_lines = Array[String](["……你没有碰我。很少有人忍得住。", "我把手收回来，就转得快一点。不用谁推。", "张开，就慢下来。转得慢，不是停。", "弹簧一直想把我拉回原来的角度。", "只要没人拧我的轴，我转的总量，一点也不会少。"])
+outro_lines = Array[String](["转速定下来了。剩下的，我自己守着。"])
 understand_rule = SubResource("Rule")
 unlock_item = "ang_mom"
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2")])

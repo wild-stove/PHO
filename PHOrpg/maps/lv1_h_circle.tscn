@@ -41,6 +41,6 @@ script = ExtResource("7_noether")
 size = Vector2(120, 100)
 speaker = "圆形门"
 prompt = "[E] 步入圆心"
-art_lines = Array[String](["  ( ○ )  "])
+art_lines = Array[String]([])
 art_color = Color(0.95, 0.94, 1.0, 1)
 lines = PackedStringArray("对称与守恒在此收束。")

@@ -177,11 +177,12 @@ func _draw() -> void:
 					max_cols = maxi(max_cols, String(l).length())
 				var x0 := -float(max_cols) * 0.5 * CELL_W
 				var y0 := -float(rows) * CELL_H + bob
-				draw_rect(Rect2(x0 - 4.0, y0 - 2.0, float(max_cols) * CELL_W + 8.0, float(rows) * CELL_H + 4.0), Color(0.04, 0.05, 0.11, 0.82), true)
 				var col := art_color if pickup_item_id == "" else art_color.lerp(Color.WHITE, 0.25 * pulse)
+				var shadow := Color(0.03, 0.03, 0.08, 0.72)
 				for r in range(rows):
 					var line := String(art_lines[r])
 					var py := y0 + float(r + 1) * CELL_H - 3.0
+					draw_string(f, Vector2(x0 + 1.0, py + 1.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, shadow)
 					draw_string(f, Vector2(x0, py), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
 				top_y = -float(rows) * CELL_H - 12.0
 

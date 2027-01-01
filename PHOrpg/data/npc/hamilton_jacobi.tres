@@ -16,14 +16,14 @@ max_hp_ratio = 0.35
 script = ExtResource("2_ph")
 phase_id = "p1_wavefront"
 hp_below = 1.0
-lines = Array[String](["（占位文案）hamilton_jacobi 阶段 1。"])
+lines = Array[String](["波纹一圈一圈漾开。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "p2_caustic_focus"
 hp_below = 0.55
 min_understanding = 0.3
-lines = Array[String](["（占位文案）hamilton_jacobi 阶段 2。"])
+lines = Array[String](["波纹变密了。每一道，都要垂直地穿过。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -36,11 +36,11 @@ ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.5
 attack_window = 0.21
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
+ponder_options = Array[String](["（沿着一圈波纹绕）", "（顺着波纹的法线走）", "（去找波的源头）"])
 ponder_correct = 1
-intro_lines = Array[String](["（占位文案）hamilton_jacobi 开场台词。"])
-ponder_lines = Array[String](["（占位文案）hamilton_jacobi 寻思反馈 1。", "（占位文案）hamilton_jacobi 寻思反馈 2。", "（占位文案）hamilton_jacobi 理解就绪。"])
-outro_lines = Array[String](["（占位文案）hamilton_jacobi 收束台词。"])
+intro_lines = Array[String](["看这些波纹。你的路，总是垂直地穿过它们。"])
+ponder_lines = Array[String](["……对。同一道波纹上，作用量处处一样。", "粒子的路，是光的路换了个说法。", "时间往前走一步，波纹就往外推一圈。推多少，能量说了算。"])
+outro_lines = Array[String](["最后一道波纹漾开了。你的路，穿过了它。"])
 understand_rule = SubResource("Rule")
 unlock_item = "action_s"
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2")])

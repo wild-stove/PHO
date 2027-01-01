@@ -13,4 +13,5 @@ amount = 7.0
 duration = 0.0
 radius = 0.0
 threshold = 0.5
-description = "立即回复 7 点生命。\n弹性势能瞬间释放，与级数碎片形成互补。"
+description = "立即回复 7 HP。
+轻轻一敲，会嗡嗡地响很久。频率刚好和你对上。"

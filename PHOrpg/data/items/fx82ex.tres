@@ -12,5 +12,5 @@ effect = 11
 amount = 0.25
 duration = 0.0
 radius = 0.0
-description = "暴算伤害永久提升。
+description = "暴算基础伤害 +0.25。多台计算器不叠加，只取最强的一台生效。
 樱桃粉外壳，两颗亮黄色的 DEL 和 AC 键。没有太阳能板，也没有积分和矩阵键——只能一步步硬算。"

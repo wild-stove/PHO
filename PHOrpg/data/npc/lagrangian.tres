@@ -16,14 +16,14 @@ max_hp_ratio = 0.4
 script = ExtResource("2_ph")
 phase_id = "p1_double_well"
 hp_below = 1.0
-lines = Array[String](["（占位文案）lagrangian 阶段 1。"])
+lines = Array[String](["两个井，一左一右。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "p2_geodesic_surge"
 hp_below = 0.55
 min_understanding = 0.3
-lines = Array[String](["（占位文案）lagrangian 阶段 2。"])
+lines = Array[String](["坎变高了。跳之前，先想好落在哪边。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -36,11 +36,11 @@ ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.52
 attack_window = 0.22
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
-ponder_correct = 1
-intro_lines = Array[String](["（占位文案）lagrangian 开场台词。"])
-ponder_lines = Array[String](["（占位文案）lagrangian 寻思反馈 1。", "（占位文案）lagrangian 寻思反馈 2。", "（占位文案）lagrangian 理解就绪。"])
-outro_lines = Array[String](["（占位文案）lagrangian 收束台词。"])
+ponder_options = Array[String](["（看完整条路，再看一步）", "（只看眼前这一步）", "（把两边的井填平）"])
+ponder_correct = 0
+intro_lines = Array[String](["动起来的，减去藏起来的。这就是我。"])
+ponder_lines = Array[String](["……你在看整条路。不是下一步。", "从这里到那里有很多条路。真正走的那条，稍微偏一点都不会变。", "两个井都能待。落在哪一个，要看整条路。"])
+outro_lines = Array[String](["我停在井底了。动能和势能，都安静下来了。"])
 understand_rule = SubResource("Rule")
 unlock_item = "lagrangian"
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2")])

@@ -13,4 +13,5 @@ amount = 0.32
 duration = 15.0
 radius = 0.0
 threshold = 0.5
-description = "接下来 15 秒内，全场弹幕速度降低 32%。\n粘滞阻尼 f = -γv，强行拖慢一切躁动的轨道。"
+description = "15 秒内，全场弹幕减速 32%。
+一小块浸过油的碎片。攥在手里，周围的东西都慢了下来。"

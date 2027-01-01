@@ -230,3 +230,46 @@ func test_all_16_lv1_maps_instantiate_cleanly() -> void:
 		assert_true(inst != null, "地图加载失败: " + mid)
 		if inst != null:
 			inst.free()
+
+func test_lv1_dialogue_bank_per_round_and_gates() -> void:
+	var bank_sc := load("res://data/lv1_dialogue_bank.gd") as Script
+	assert_true(bank_sc != null, "Lv1DialogueBank 脚本可正常加载")
+	var all_ids := [
+		"forced_osc", "ang_momentum", "non_inertial",
+		"rolling", "coupled_osc", "hemisphere", "accel_boss",
+		"virtual_work", "lagrangian", "hamilton_jacobi", "poisson_bracket",
+		"noether", "fake_a",
+		"lv1_friction", "lv1_constraint", "lv1_coord_q", "lv1_mom_p",
+	]
+	for nid in all_ids:
+		assert_true(bool(bank_sc.call("has_entry", nid)), "Lv1DialogueBank 缺少条目: " + nid)
+
+	# 分轮不同选项 + fx82ex 条件选项验证
+	var inv := Inventory.new()
+	var ses := BattleSession.new(load("res://data/npc/forced_osc.tres"), [])
+	ses.inventory = inv
+	ses.use_dialogue_bank = true
+	ses.start()
+	var opts_r1 := ses.ponder_options()
+	assert_eq(opts_r1.size(), 3, "forced_osc R1 应有 3 个选项")
+	var c1 := ses.ponder_correct()
+	assert_true(c1 >= 0 and c1 < opts_r1.size(), "forced_osc R1 应有合法正确项")
+	var res1 := ses.perform(BattleSession.Action.PONDER, {"choice": c1})
+	assert_true(bool(res1.get("correct", false)), "选对 R1 应判定正确")
+	var opts_r2_no_calc := ses.ponder_options()
+	assert_eq(opts_r2_no_calc.size(), 3, "未持有 fx82ex 时 forced_osc R2 应有 3 个选项")
+	assert_true(opts_r2_no_calc != opts_r1, "R2 选项应与 R1 完全不同")
+	inv.add("fx82ex", 1)
+	var opts_r2_with_calc := ses.ponder_options()
+	assert_eq(opts_r2_with_calc.size(), 4, "持有 fx82ex 时 forced_osc R2 应解锁第 4 个计算器选项")
+
+	# 前置门控 missing_req 与隐藏线血量门控 hp_gate_line
+	var ses_a := BattleSession.new(load("res://data/npc/accel_boss.tres"), [])
+	ses_a.use_dialogue_bank = true
+	ses_a.start()
+	assert_true(ses_a.enemy_line().find("听不见我") >= 0, "未理解三精英时 accel_boss 应显示 missing_req")
+
+	var ses_vw := BattleSession.new(load("res://data/npc/virtual_work.tres"), [])
+	ses_vw.use_dialogue_bank = true
+	ses_vw.start()
+	assert_true(ses_vw.enemy_line().find("太实了") >= 0, "满血时 virtual_work 应显示 hp_gate_line")

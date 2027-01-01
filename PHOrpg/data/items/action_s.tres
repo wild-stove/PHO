@@ -13,4 +13,5 @@ amount = 28.0
 duration = 0.0
 radius = 0.0
 threshold = 0.5
-description = "每次吃到 # 打开菜单并恢复战斗时，全场弹幕向外退开 28px。\n等相面波前向外推移。"
+description = "从菜单恢复战斗时，把全场弹幕向外推开 28 像素。
+波纹往外推一圈。路总是垂直地穿过它。"

@@ -66,7 +66,7 @@ speaker = "a"
 prompt = "[E] 停步"
 art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
 art_color = Color(0.75, 0.65, 1.0, 1)
-lines = PackedStringArray("（占位文案）隐藏线事件 5：a 在暗廊入口最后一次现身告别并退场，此后隐藏线锁定、身后西门合拢。")
+lines = PackedStringArray("从这里往后，不是我在推你了。", "这条路上，不靠力，也不靠我。……再见。")
 event_flag = "lv1_a_farewell_hidden"
 lock_route = "hidden"
 
@@ -74,9 +74,9 @@ lock_route = "hidden"
 position = Vector2(1380, 234)
 script = ExtResource("5_insp")
 size = Vector2(64, 64)
-speaker = "推演草稿"
+speaker = "草稿纸"
 prompt = "[E] 查看"
-lines = PackedStringArray("（占位文案）死胡同尽头散落着未写完的虚位移草稿，墨迹在约束岩壁上干涸。")
+lines = PackedStringArray("一张草稿纸，受力箭头画到第七根，纸就满了。", "角落写着一行小字：「换个变量试试。」")
 
 [node name="InspectVirtualWork" type="Node2D" parent="."]
 position = Vector2(744, 549)
@@ -100,7 +100,7 @@ speaker = "δq"
 prompt = "[E] 对话"
 art_lines = Array[String]([" ╭──╮ ", " │δq│ ", " ╰──╯ "])
 art_color = Color(0.78, 0.72, 0.96, 1)
-lines = PackedStringArray("（占位文案）沿着约束流形漂浮的广义虚位移 δq。")
+lines = PackedStringArray("我是 δq。很小，而且不是真的。", "我只在想象里挪一下。时间不会跟着走。")
 
 [node name="SigmaShadowFlash" type="Node2D" parent="."]
 position = Vector2(1278, 1036)
@@ -113,8 +113,8 @@ drift_dir = Vector2(0, 1)
 position = Vector2(1668, 432)
 script = ExtResource("5_insp")
 size = Vector2(64, 64)
-speaker = "拾取"
+speaker = "CASIO fx-991CN X"
 prompt = "[E] 拾取"
 icon_id = "fx991"
 pickup_item_id = "fx991"
-lines = PackedStringArray("（占位文案）你在东上孤立圆台里捡到了 CASIO fx-991CN X。")
+lines = PackedStringArray("东边一座孤零零的圆台上，放着一台计算器。漆面磨得发亮。", "CASIO fx-991CN X。背面电池仓的螺丝，已经拧花了。", "不知道它陪谁进过考场。你把它揣进了口袋。")

@@ -207,7 +207,7 @@ func _enter_beat(b: int) -> void:
 			match b:
 				0:
 					_spawn_actor("noether", "noether", c + Vector2(0.0, -58.0), 1.35)
-					_set_cmd("诺特定理", "（占位文案）诺特定理现身：对称性即守恒。")
+					_set_cmd("诺特定理", "你一路上没丢掉的东西，都是我留下的。")
 					_set_pickup(c + Vector2(0.0, 82.0), "#", NpcVisual.COL_IVORY)
 				_:
 					_finish_now()
@@ -216,7 +216,7 @@ func _enter_beat(b: int) -> void:
 			match b:
 				0:
 					_spawn_actor("fake_a", "fake_a", c + Vector2(0.0, -54.0), 1.25)
-					_set_cmd("a", "（占位文案）诺特定理退场后，失焦的假 BOSS a 出现并开始自行崩溃。")
+					_set_cmd("旁白", "* a 从圆心浮了出来。它找不到能推的东西，轮廓越来越模糊。")
 					_set_pickup(c + Vector2(0.0, 86.0), "#", NpcVisual.COL_VIO)
 				_:
 					_finish_now()
@@ -226,13 +226,13 @@ func _enter_beat(b: int) -> void:
 				0:
 					_burst(c + Vector2(0.0, -54.0), ["a", "→", "·"], 32, NpcVisual.COL_VIO, 58.0, 165.0)
 					_spawn_actor("sigma", "sigma", c + Vector2(0.0, -56.0), 1.30)
-					_set_cmd("Σ", "（占位文案）Σ 收束台词 1/3。")
+					_set_cmd("Σ", "……你来了。")
 					_set_pickup(c + Vector2(-110.0, 74.0), "▸", NpcVisual.COL_GOLD)
 				1:
-					_set_cmd("Σ", "（占位文案）Σ 收束台词 2/3。")
+					_set_cmd("Σ", "从另一条路。没有力推着，也走到了终点。")
 					_set_pickup(c + Vector2(110.0, 74.0), "▸", NpcVisual.COL_GOLD)
 				2:
-					_set_cmd("Σ", "（占位文案）Σ 收束台词 3/3，圆心出口开启。")
+					_set_cmd("Σ", "下一个地方，我们再见。")
 					_burst(c + Vector2(0.0, -56.0), ["Σ", "·", "✦"], 28, NpcVisual.COL_GOLD, 54.0, 160.0)
 					if _actors.has("sigma") and is_instance_valid(_actors["sigma"]):
 						(_actors["sigma"] as Node).queue_free()
@@ -244,10 +244,10 @@ func _enter_beat(b: int) -> void:
 		"lv1_chapter_clear_main":
 			match b:
 				0:
-					_set_cmd("第 1 章 · 惯性牢笼（主线通关）", "（占位文案）你穿过方形门，惯性牢笼在身后缓缓静止。")
+					_set_cmd("旁白", "* 方形的门在身后合上。你已经不是进来时的那个状态了。")
 					_set_pickup(c + Vector2(0.0, 74.0), "▸", NpcVisual.COL_GOLD)
 				1:
-					_set_cmd("第 1 章 · 惯性牢笼（主线通关）", "（占位文案）第 1 章主线体验到此结束，敬请期待第 2 章。")
+					_set_cmd("旁白", "前方：一个越走越乱的地方。")
 					_clear_pickup(2.0)
 				_:
 					_finish_now()
@@ -255,10 +255,10 @@ func _enter_beat(b: int) -> void:
 		"lv1_chapter_clear_hidden":
 			match b:
 				0:
-					_set_cmd("第 1 章 · 惯性牢笼（隐藏线通关）", "（占位文案）你步入泛起青光的圆心，对称的回声在身后收束。")
+					_set_cmd("旁白", "* 圆心的光暗了下去。一路上守恒的东西，一样也没少。")
 					_set_pickup(c + Vector2(0.0, 74.0), "▸", NpcVisual.COL_CYAN)
 				1:
-					_set_cmd("第 1 章 · 惯性牢笼（隐藏线通关）", "（占位文案）第 1 章隐藏线体验到此结束，敬请期待第 2 章。")
+					_set_cmd("旁白", "前方：一个越走越乱的地方。")
 					_clear_pickup(2.0)
 				_:
 					_finish_now()
@@ -495,6 +495,88 @@ func _draw() -> void:
 			var xl := lerpf(horizon.x, base_l.x, u)
 			var xr := lerpf(horizon.x, base_r.x, u)
 			draw_line(Vector2(xl, y), Vector2(xr, y), Color(1.0, 0.80, 0.34, 0.25 + 0.5 * u), 1.5)
+
+	# 第 1 章主线离章：方形门缓缓合拢，有序点阵向前方热力学无序粒子场散开
+	elif story_id == "lv1_chapter_clear_main":
+		# 柔和深蓝灰分层背景（告别全黑底）
+		for band in range(8):
+			var u0 := float(band) / 8.0
+			var u1 := float(band + 1) / 8.0
+			var col_b := Color(0.06, 0.08, 0.15, 0.88).lerp(Color(0.14, 0.11, 0.18, 0.88), u0)
+			draw_rect(Rect2(ARENA.position.x, lerpf(ARENA.position.y, ARENA.end.y, u0),
+				ARENA.size.x, ARENA.size.y * (u1 - u0) + 1.0), col_b, true)
+		var close_p := clampf((_beat_t * 0.45) if _beat == 0 else 1.0, 0.0, 1.0)
+		var door_c := Vector2(ARENA.position.x + 215.0, c.y - 12.0)
+		var door_w := 148.0
+		var door_h := 168.0
+		var door_rect := Rect2(door_c - Vector2(door_w * 0.5, door_h * 0.5), Vector2(door_w, door_h))
+		# 门后暖光随合拢渐暗
+		draw_rect(door_rect, Color(1.0, 0.82, 0.42, 0.18 * (1.0 - close_p * 0.65)), true)
+		# 左右门扇向中线合拢
+		var leaf_w := door_w * 0.5 * (0.22 + 0.78 * close_p)
+		draw_rect(Rect2(door_rect.position, Vector2(leaf_w, door_h)), Color(0.11, 0.14, 0.22, 0.92), true)
+		draw_rect(Rect2(Vector2(door_rect.end.x - leaf_w, door_rect.position.y), Vector2(leaf_w, door_h)), Color(0.11, 0.14, 0.22, 0.92), true)
+		draw_rect(door_rect, NpcVisual.COL_GOLD, false, 2.2)
+		# 门缝光柱
+		var gap := maxf(door_w - leaf_w * 2.0, 2.0)
+		draw_rect(Rect2(door_c.x - gap * 0.5, door_rect.position.y + 4.0, gap, door_h - 8.0),
+			Color(1.0, 0.88, 0.56, 0.35 + 0.35 * (1.0 - close_p)), true)
+		# 从左到右：有序惯性点阵 -> 熵增布朗散射粒子（“一个越走越乱的地方”）
+		var order_glyphs := ["F", "a", "→", "=", "m", "·"]
+		var chaos_glyphs := ["S", "k", "T", "Δ", "~", "·"]
+		for gx in range(14):
+			for gy in range(6):
+				var frac := float(gx) / 13.0
+				var bx := lerpf(ARENA.position.x + 330.0, ARENA.end.x - 36.0, frac)
+				var by := lerpf(ARENA.position.y + 52.0, ARENA.end.y - 52.0, float(gy) / 5.0)
+				var seed_a := float(gx * 19 + gy * 37)
+				var disorder := pow(frac, 1.75)
+				var jitter := Vector2(
+					sin(_beat_t * (1.6 + disorder * 3.8) + seed_a) * 42.0 * disorder,
+					cos(_beat_t * (1.9 + disorder * 3.3) + seed_a * 1.3) * 34.0 * disorder
+				)
+				var pt := Vector2(bx, by) + jitter
+				var gch: String = order_glyphs[(gx + gy) % order_glyphs.size()] if frac < 0.45 else chaos_glyphs[(gx * 3 + gy) % chaos_glyphs.size()]
+				var gcol := Color(0.58, 0.72, 0.92, 0.48).lerp(Color(1.0, 0.64, 0.38, 0.78), disorder)
+				draw_string(f, pt, gch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, gcol)
+
+	# 第 1 章隐藏线离章：圆心诺特对称环柔和敛光，外圈对称破缺并向无序热浴弥散
+	elif story_id == "lv1_chapter_clear_hidden":
+		for band in range(8):
+			var u0 := float(band) / 8.0
+			var u1 := float(band + 1) / 8.0
+			var col_b := Color(0.07, 0.06, 0.16, 0.88).lerp(Color(0.06, 0.12, 0.18, 0.88), u0)
+			draw_rect(Rect2(ARENA.position.x, lerpf(ARENA.position.y, ARENA.end.y, u0),
+				ARENA.size.x, ARENA.size.y * (u1 - u0) + 1.0), col_b, true)
+		var dim_p := clampf((_beat_t * 0.4) if _beat == 0 else 0.85, 0.0, 0.85)
+		var ring_c := c + Vector2(0.0, -28.0)
+		var pulse_h := 0.5 + 0.5 * sin(_beat_t * 2.4)
+		# 内圈守恒对称环
+		for ri in range(3):
+			var rad := 44.0 + float(ri) * 38.0
+			var alpha := (0.68 - float(ri) * 0.15) * (1.0 - dim_p * 0.45) + 0.12 * pulse_h
+			draw_arc(ring_c, rad, 0.0, TAU, 48, Color(0.37, 0.95, 0.90, alpha), 1.8)
+		# 守恒量符号沿内圈匀速公转（一路上守恒的东西，一样也没少）
+		var cons := ["p", "L", "E", "○"]
+		for ci in range(cons.size()):
+			var ang := _beat_t * 0.65 + float(ci) * PI * 0.5
+			var cp := ring_c + Vector2(cos(ang), sin(ang)) * 64.0
+			draw_string(f, cp - Vector2(5.0, -5.0), cons[ci], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.94, 1.0, 0.88))
+		# 外圈波纹向外扩散并逐渐失序成随机热运动符号
+		var ent_glyphs := ["S", "Δ", "k", "T", "~", "·"]
+		for k in range(36):
+			var base_ang := float(k) * TAU / 36.0
+			var wave := fmod(_beat_t * 0.24 + float(k % 6) / 6.0, 1.0)
+			var rad_out := lerpf(130.0, 390.0, wave)
+			var chaos := pow(wave, 1.6)
+			var jit := Vector2(
+				sin(_beat_t * 3.1 + float(k) * 2.3) * 32.0 * chaos,
+				cos(_beat_t * 2.7 + float(k) * 1.7) * 24.0 * chaos
+			)
+			var ep := ring_c + Vector2(cos(base_ang) * rad_out, sin(base_ang) * rad_out * 0.52) + jit
+			if ARENA.grow(-18.0).has_point(ep):
+				var ecol := Color(0.37, 0.95, 0.90, (1.0 - wave) * 0.72).lerp(Color(1.0, 0.68, 0.42, (1.0 - wave * 0.7) * 0.78), chaos)
+				draw_string(f, ep, ent_glyphs[k % ent_glyphs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ecol)
 
 	# 绘制可吃掉的推进节点（与战斗内 # 拾取圆环同源视觉语言）
 	if _pickup_active:

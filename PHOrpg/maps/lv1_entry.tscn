@@ -97,19 +97,19 @@ duration_override = 0.45
 position = Vector2(340, 355)
 script = ExtResource("4_insp")
 size = Vector2(64, 64)
-speaker = "观测板"
+speaker = "路牌"
 prompt = "[E] 查看"
 icon_id = "board_mech"
-lines = PackedStringArray("（占位文案）惯性参考系起点。左侧可返回高树，前方通往阻尼平原。")
+lines = PackedStringArray("路牌上写着：「不受外力，就保持原状。」", "下面有人用粉笔补了一行：「包括你。」")
 
 [node name="InspectOverlook" type="Node2D" parent="."]
 position = Vector2(868, 188)
 script = ExtResource("4_insp")
 size = Vector2(68, 60)
-speaker = "观景望远镜"
+speaker = "观景台"
 prompt = "[E] 眺望"
 icon_id = "telescope"
-lines = PackedStringArray("（占位文案）透过黄铜望远镜看去，远处的弹簧框架与大角度巨摆正在失控地剧烈抽动。")
+lines = PackedStringArray("往东看，远处立着一座很高的塔。塔顶挂着一个巨大的摆。", "风一吹，塔往这边晃，摆往那边荡。")
 
 [node name="LampWest" type="Node2D" parent="."]
 position = Vector2(210, 344)
@@ -118,7 +118,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）铸铁工业路灯，桥头微风几乎静止。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampBalcony" type="Node2D" parent="."]
 position = Vector2(740, 186)
@@ -127,7 +127,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）观景台栏杆旁的工业路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampEast" type="Node2D" parent="."]
 position = Vector2(1120, 294)
@@ -136,13 +136,13 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）通往东侧平原的引桥路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="InspectPapers" type="Node2D" parent="."]
 position = Vector2(1180, 375)
 script = ExtResource("4_insp")
 size = Vector2(68, 60)
-speaker = "打点计时器"
+speaker = "草稿纸"
 prompt = "[E] 查看"
 icon_id = "ticker_timer"
-lines = PackedStringArray("（占位文案）一条点距均匀的纸带，说明此刻几乎没有外力。")
+lines = PackedStringArray("一张草稿纸被风贴在了栏杆上。", "上面只剩一行 F = ma。后面的推导，被风撕走了。")

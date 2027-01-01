@@ -129,7 +129,7 @@ size = Vector2(56, 56)
 speaker = "打点计时器"
 prompt = "[E] 查看纸带"
 icon_id = "ticker_timer"
-lines = PackedStringArray("（占位文案）纸带上的墨点每隔几格便左右错开半毫，仿佛整条长廊都在随某种非惯性节拍缓慢侧滑。")
+lines = PackedStringArray("一台打点计时器对着空地，纸带拖得很长。", "点子越来越稀。有什么东西，一直在加速。")
 
 [node name="LampWest" type="Node2D" parent="."]
 position = Vector2(420, 294)
@@ -138,7 +138,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）惯性斜廊西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampMid" type="Node2D" parent="."]
 position = Vector2(800, 260)
@@ -147,7 +147,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）惯性斜廊中段路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampEast" type="Node2D" parent="."]
 position = Vector2(1180, 294)
@@ -156,4 +156,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）惯性斜廊东侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

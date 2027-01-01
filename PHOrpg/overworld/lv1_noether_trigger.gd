@@ -80,6 +80,6 @@ func _unlock_center_exit() -> void:
 		var scen := parent_n.get_node_or_null("Scenery")
 		if scen != null and scen.has_method("set_center_exit_open"):
 			scen.call("set_center_exit_open", true)
-	speaker = "圆心出口"
-	prompt = "[E] 观测圆心"
-	lines = PackedStringArray(["（占位文案）圆心已开启第 2 章出口。"])
+	speaker = "圆心"
+	prompt = "[E] 步入圆心"
+	lines = PackedStringArray(["* 圆心的光暗了下去。前方的路已经敞开。"])

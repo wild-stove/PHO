@@ -50,10 +50,10 @@ visual_offset = Vector2(0, -10)
 position = Vector2(688, 340)
 script = ExtResource("4_insp")
 size = Vector2(56, 56)
-speaker = "实验记录板"
+speaker = "实验记录"
 prompt = "[E] 查看"
 icon_id = "board_mech"
-lines = PackedStringArray("（占位文案）记录板写着：光滑水平桌面上的半球 M 与顶点滚落小球 m，先纯滚、后滑动，终在临界角 θ_c 脱离。")
+lines = PackedStringArray("「光滑桌面，一个半球。小球从顶点出发。」", "「先纯滚，后来打滑，最后在 θ_c 处离开球面。」")
 
 [node name="LampEN" type="Node2D" parent="."]
 position = Vector2(800, 372)
@@ -62,7 +62,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）临界穹顶台东入口北侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampES" type="Node2D" parent="."]
 position = Vector2(800, 468)
@@ -71,7 +71,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）临界穹顶台东入口南侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampWest" type="Node2D" parent="."]
 position = Vector2(220, 420)
@@ -80,4 +80,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）临界穹顶台西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

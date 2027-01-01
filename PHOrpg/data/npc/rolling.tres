@@ -3,12 +3,19 @@
 [ext_resource type="Script" path="res://battle/npc_definition.gd" id="1_def"]
 [ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
 [ext_resource type="Script" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Script" path="res://battle/battle_phase.gd" id="2_ph"]
 [ext_resource type="Resource" path="res://data/patterns/lv1_roll_cue.tres" id="3_p1"]
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
 min_understanding = 0.8
 max_hp_ratio = 1.0
+
+[sub_resource type="Resource" id="Phase1"]
+script = ExtResource("2_ph")
+phase_id = "p1_rolling"
+hp_below = 1.0
+lines = Array[String](["刚被打出去。我还在滑。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -21,10 +28,11 @@ ponder_step = 0.22
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.56
 attack_window = 0.23
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
-ponder_correct = 1
-intro_lines = Array[String](["（占位文案）rolling 开场台词。"])
-ponder_lines = Array[String](["（占位文案）rolling 寻思反馈 1。", "（占位文案）rolling 寻思反馈 2。", "（占位文案）rolling 理解就绪。"])
-outro_lines = Array[String](["（占位文案）rolling 收束台词。"])
+ponder_options = Array[String](["（打它正中间）", "滑着也挺快的。", "（等它自己滚起来）"])
+ponder_correct = 2
+intro_lines = Array[String](["刚被打出去的时候，我总是在滑。"])
+ponder_lines = Array[String](["……地面在拽我。拽着拽着，就转起来了。", "转得刚好跟上走的速度，就不滑了。", "撞完别的球，我会偏出去差不多三十度。", "要是一开始就打在那个高度，我根本不用滑。"])
+outro_lines = Array[String](["不滑了。剩下的路，我滚着走。"])
 understand_rule = SubResource("Rule")
 unlock_item = "mu_roll"
+phases = Array[ExtResource("2_ph")]([SubResource("Phase1")])

@@ -13,4 +13,5 @@ amount = 1.2
 duration = 0.0
 radius = 0.0
 threshold = 0.5
-description = "下一次暴算触发 1.65 倍极限冲量，并额外附加 +1.2 瞬时直伤。\nI = ∫Fdt，一击定音。"
+description = "下一次暴算必定 1.65 倍暴击，并额外造成 1.2 点直接伤害。
+很短的一下。所有的力气，都压在那一瞬间里。"

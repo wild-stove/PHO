@@ -102,7 +102,7 @@ speaker = "a"
 prompt = "[E] 停步"
 art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
 art_color = Color(1.0, 0.72, 0.22, 1)
-lines = PackedStringArray("（占位文案）主线事件 9：a 在倒立回廊中段二次现身，短暂回头示意终点将近，随后退场。")
+lines = PackedStringArray("快到了。", "再往前，就是我停下来的地方。")
 event_flag = "lv1_a_cameo_inverted"
 
 [node name="InspectNonInertial" type="Node2D" parent="."]
@@ -132,24 +132,24 @@ script = ExtResource("10_kick")
 size = Vector2(84, 72)
 speaker = "起摆杠杆"
 prompt = "[E] 向上拉起细杆"
-lines = PackedStringArray("（占位文案）拉动杠杆将细杆从底部向上摆起。")
+lines = PackedStringArray("* 抖得不够快。细杆晃了晃，倒回了下面。")
 
 [node name="InspectBridgeHint" type="Node2D" parent="."]
 position = Vector2(800, 268)
 script = ExtResource("13_bhint")
 size = Vector2(148, 56)
-speaker = "北桥机关"
+speaker = "北桥"
 prompt = "[E] 检查断桥"
-lines = PackedStringArray("（占位文案）北方悬桥尚未升起：需先踩左右飞轮提高激振频率至临界值以上，再按 [E] 拉动中央起摆杠杆使细杆倒立稳住。")
+lines = PackedStringArray("* 桥还沉在下面。先踩左右两只飞轮把频率提上去，再拉中间的杠杆。")
 
 [node name="InspectLabBoard" type="Node2D" parent="."]
 position = Vector2(656, 672)
 script = ExtResource("5_insp")
 size = Vector2(56, 56)
-speaker = "实验记录板"
+speaker = "实验记录"
 prompt = "[E] 查看"
 icon_id = "board_mech"
-lines = PackedStringArray("（占位文案）记录板写着：z(t)=Acos(ωt)。仅当竖直激振频率足够高，再从底部向上拉起，细杆方能在正上方稳稳倒立。")
+lines = PackedStringArray("「底座位移：z(t) = A cos ωt。」", "「ω 够大，倒立稳定。不够，就倒下来。」")
 
 [node name="CritterTwoThirds" type="Node2D" parent="."]
 position = Vector2(410, 1152)
@@ -159,7 +159,7 @@ speaker = "2/3"
 prompt = "[E] 对话"
 art_lines = Array[String]([" ╭───╮ ", " │2/3│ ", " ╰───╯ "])
 art_color = Color(0.95, 0.72, 0.25, 1)
-lines = PackedStringArray("（占位文案）坐在西侧悬桥头的 2/3。")
+lines = PackedStringArray("我是三分之二。", "附近有个光滑的半球。小球从顶上滑下来，滑到我这儿就会离开。", "别问为什么是我。去问能量守恒和向心力。")
 
 [node name="LampSW" type="Node2D" parent="."]
 position = Vector2(660, 1510)
@@ -168,7 +168,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）倒立回廊南入口西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampSE" type="Node2D" parent="."]
 position = Vector2(940, 1510)
@@ -177,7 +177,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）倒立回廊南入口东侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampNW" type="Node2D" parent="."]
 position = Vector2(540, 680)
@@ -186,7 +186,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）北高台西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampNE" type="Node2D" parent="."]
 position = Vector2(1060, 680)
@@ -195,7 +195,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）北高台东侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampTopW" type="Node2D" parent="."]
 position = Vector2(640, 324)
@@ -204,7 +204,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）北桥头西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampTopE" type="Node2D" parent="."]
 position = Vector2(960, 324)
@@ -213,4 +213,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）北桥头东侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

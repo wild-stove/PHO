@@ -3,12 +3,19 @@
 [ext_resource type="Script" path="res://battle/npc_definition.gd" id="1_def"]
 [ext_resource type="Script" path="res://battle/bullet_pattern.gd" id="1_pat"]
 [ext_resource type="Script" path="res://battle/understanding_rule.gd" id="2_rule"]
+[ext_resource type="Script" path="res://battle/battle_phase.gd" id="2_ph"]
 [ext_resource type="Resource" path="res://data/patterns/lv1_hemi_arc.tres" id="3_p1"]
 
 [sub_resource type="Resource" id="Rule"]
 script = ExtResource("2_rule")
 min_understanding = 0.9
 max_hp_ratio = 1.0
+
+[sub_resource type="Resource" id="Phase1"]
+script = ExtResource("2_ph")
+phase_id = "p1_hemisphere"
+hp_below = 1.0
+lines = Array[String](["重力转过来了。哪边是顶，哪边是底？"])
 
 [resource]
 script = ExtResource("1_def")
@@ -21,10 +28,11 @@ ponder_step = 0.19
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.52
 attack_window = 0.22
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
-ponder_correct = 1
-intro_lines = Array[String](["（占位文案）hemisphere 开场台词。"])
-ponder_lines = Array[String](["（占位文案）hemisphere 寻思反馈 1。", "（占位文案）hemisphere 寻思反馈 2。", "（占位文案）hemisphere 理解就绪。"])
-outro_lines = Array[String](["（占位文案）hemisphere 收束台词。"])
+ponder_options = Array[String](["（陪它往下滑一段）", "（把它按在球面上）", "它会一直贴着吧。"])
+ponder_correct = 0
+intro_lines = Array[String](["我在最高的地方。往哪边都是下坡。"])
+ponder_lines = Array[String](["……开始滑了。半球托着我。", "越往下，它托得越轻。", "速度越来越快，球面快要弯不住我了。", "等它一点也托不住的时候，我就离开。", "余弦等于三分之二。那是我和它分开的地方。"])
+outro_lines = Array[String](["我离开球面了。半球还在那里，一点没变。"])
 understand_rule = SubResource("Rule")
 unlock_item = "theta_c"
+phases = Array[ExtResource("2_ph")]([SubResource("Phase1")])

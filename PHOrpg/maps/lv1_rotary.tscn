@@ -92,7 +92,7 @@ script = ExtResource("9_rsw")
 size = Vector2(76, 76)
 speaker = "冲量击锤"
 prompt = "[E] 瞄准敲击小球 a"
-lines = PackedStringArray("盯住正西准星圈，等小球 a 扫入高亮瞬间按 [E] 施加瞬时冲量。")
+lines = PackedStringArray("* 锤子落了空。小球 a 不在正西的准星里。")
 
 [node name="RouteLockMain" type="Node2D" parent="."]
 position = Vector2(140, 800)
@@ -108,7 +108,7 @@ speaker = "a"
 prompt = "[E] 停步"
 art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
 art_color = Color(1.0, 0.72, 0.22, 1)
-lines = PackedStringArray("（占位文案）主线事件 5：a 在旋转回廊入口初次现身，短暂停留并示意向前追随，随后退场。")
+lines = PackedStringArray("……你来了。", "跟上来。别一直保持原样。")
 event_flag = "lv1_a_cameo_rotary"
 lock_route = "main"
 
@@ -123,11 +123,11 @@ visual_offset = Vector2(0, -10)
 position = Vector2(1500, 404)
 script = ExtResource("5_insp")
 size = Vector2(64, 64)
-speaker = "拾取"
+speaker = "CASIO fx-991CN X"
 prompt = "[E] 拾取"
 icon_id = "fx991"
 pickup_item_id = "fx991"
-lines = PackedStringArray("（占位文案）你在东北检修台的角落里捡到了 CASIO fx-991CN X。")
+lines = PackedStringArray("东北角的台子上，躺着一台计算器。漆面被磨得发亮。", "CASIO fx-991CN X。背面电池仓的螺丝，已经拧花了。", "不知道它陪谁进过考场。你把它揣进了口袋。")
 
 [node name="CritterOmega0" type="Node2D" parent="."]
 position = Vector2(1260, 960)
@@ -137,7 +137,7 @@ speaker = "ω₀"
 prompt = "[E] 对话"
 art_lines = Array[String]([" ↻ω₀↻ ", " ╰──╯ "])
 art_color = Color(0.95, 0.72, 0.25, 1)
-lines = PackedStringArray("（占位文案）沿着外环转得晕头转向的初始角速度 ω₀。")
+lines = PackedStringArray("我是固有频率。谁都改不了我。", "敲那个锤子的时候，顺着我的节拍来。", "拍子对了，它就越摆越大。")
 
 [node name="LampWest" type="Node2D" parent="."]
 position = Vector2(180, 744)
@@ -146,7 +146,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）旋转回廊西入口路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampNW" type="Node2D" parent="."]
 position = Vector2(436, 270)
@@ -155,7 +155,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）西北检修台路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampSouth" type="Node2D" parent="."]
 position = Vector2(736, 1140)
@@ -164,7 +164,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）南弧主道西侧路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampEast" type="Node2D" parent="."]
 position = Vector2(1452, 744)
@@ -173,4 +173,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）东出口引桥路灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

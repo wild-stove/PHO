@@ -140,18 +140,18 @@ draw_marker = true
 position = Vector2(850, 314)
 script = ExtResource("5_insp")
 size = Vector2(108, 44)
-speaker = "长椅"
+speaker = "旧木长椅"
 prompt = "[E] 稍作歇息"
-lines = PackedStringArray("（占位文案）质心门店前的一张旧木长椅，在这里听不见风声，也没有转盘的拉扯。")
+lines = PackedStringArray("一张旧木长椅，正对着「质心」的门。", "椅面上磨出一块发白的印子，刚好在正中间。")
 
 [node name="InspectFlyer" type="Node2D" parent="."]
 position = Vector2(360, 280)
 script = ExtResource("5_insp")
 size = Vector2(50, 50)
-speaker = "传单"
+speaker = "质心传单"
 prompt = "[E] 阅读"
 icon_id = "flyer_com"
-lines = PackedStringArray("（占位文案）贴在墙上的「质心」传单：现称力学与级数碎片，不售函数。")
+lines = PackedStringArray("「质心 · 保送班　找到你的平衡点！」", "「报名即送机构卷。」下面一行小字：「送的是卷，不是分。」")
 
 [node name="LampHubLeft" type="Node2D" parent="."]
 position = Vector2(510, 276)
@@ -160,7 +160,7 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）门廊西侧的暖黄立灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")
 
 [node name="LampHubRight" type="Node2D" parent="."]
 position = Vector2(770, 276)
@@ -169,4 +169,4 @@ size = Vector2(44, 44)
 speaker = "路灯"
 prompt = "[E] 观测"
 icon_id = "lamp_mech"
-lines = PackedStringArray("（占位文案）门廊东侧的暖黄立灯。")
+lines = PackedStringArray("一盏路灯，被风吹得微微偏向一边。", "灯泡还在晃。晃着晃着，幅度越来越小。")

@@ -66,7 +66,7 @@ position = Vector2(480, 396)
 script = ExtResource("5_shop")
 size = Vector2(280, 66)
 shop_name = "质心"
-tagline = "（占位文案）欢迎光临质心。碎片都是现称的，函数我们这儿不卖。"
+tagline = "同学来啦？力学是地基。地基不牢，碎片来凑。"
 interior_counter_mode = true
 
 [node name="ExitDoor" type="Node2D" parent="."]
@@ -83,7 +83,7 @@ script = ExtResource("6_insp")
 size = Vector2(240, 48)
 speaker = "黑板"
 prompt = "[E] 看黑板"
-lines = PackedStringArray("黑板上画着工整的受力分析图与质心公式 r_c = Σ(m_i·r_i) / Σm_i。")
+lines = PackedStringArray("黑板上写着 r_c = Σ mᵢrᵢ / Σ mᵢ。", "下面画了一个小点：「没有外力，我就不动。」")
 
 [node name="InspectBookCheng" type="Node2D" parent="."]
 position = Vector2(746, 270)
@@ -91,7 +91,7 @@ script = ExtResource("6_insp")
 size = Vector2(58, 72)
 speaker = "书架"
 prompt = "[E] 翻看"
-lines = PackedStringArray("程稼夫《中学奥林匹克竞赛物理教程 · 力学篇》。书脊翻得很软，里面夹着一张阻尼摆草稿纸。")
+lines = PackedStringArray("程稼夫《中学奥林匹克竞赛物理教程 · 力学篇》。", "页边写满了批注，有几页被翻得起了毛。")
 
 [node name="InspectBookShu" type="Node2D" parent="."]
 position = Vector2(746, 370)
@@ -99,7 +99,7 @@ script = ExtResource("6_insp")
 size = Vector2(58, 72)
 speaker = "书架"
 prompt = "[E] 翻看"
-lines = PackedStringArray("舒幼生《力学》。页边密密麻麻记着非惯性系与刚体转动的推导。")
+lines = PackedStringArray("舒幼生《力学》。", "书签夹在习题那一部分。再往后的页，还很新。")
 
 [node name="InspectBookLandau" type="Node2D" parent="."]
 position = Vector2(746, 464)
@@ -107,4 +107,4 @@ script = ExtResource("6_insp")
 size = Vector2(58, 68)
 speaker = "书架"
 prompt = "[E] 翻看"
-lines = PackedStringArray("朗道 & 栗弗席兹《力学》。薄得吓人，翻开第一页迎面就是最小作用量原理。")
+lines = PackedStringArray("朗道、栗弗席兹《力学》。很薄的一本。", "第一节讲的就是广义坐标。扉页上有人写：「看不懂，先放着。」")

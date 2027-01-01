@@ -164,8 +164,34 @@ var _rng := RandomNumberGenerator.new()
 var managed_fragments: bool = false
 ## true 时启用结构化占位台词与选项（完成结构前统一显示「还要 N 次寻思」与「第 n 次寻思正确/错误选项」）
 var structured_ponder_ui: bool = false
-## true 时启用第 0 章正式按轮寻思剧本库（Lv0DialogueBank）；单元测试默认 false 以免覆盖 mock 选项
+## true 时启用正式按轮寻思剧本库（Lv0DialogueBank / Lv1DialogueBank）；单元测试默认 false 以免覆盖 mock 选项
 var use_dialogue_bank: bool = false
+
+const _Lv1DialogueBank := preload("res://data/lv1_dialogue_bank.gd")
+
+func _bank_has(npc_id: String) -> bool:
+	return Lv0DialogueBank.has_entry(npc_id) or _Lv1DialogueBank.has_entry(npc_id)
+
+func _bank_entry(npc_id: String) -> Dictionary:
+	if Lv0DialogueBank.has_entry(npc_id):
+		return Lv0DialogueBank.entry_of(npc_id)
+	if _Lv1DialogueBank.has_entry(npc_id):
+		return _Lv1DialogueBank.entry_of(npc_id)
+	return {}
+
+func _bank_round(npc_id: String, round_idx: int) -> Dictionary:
+	if Lv0DialogueBank.has_entry(npc_id):
+		return Lv0DialogueBank.round_of(npc_id, round_idx)
+	if _Lv1DialogueBank.has_entry(npc_id):
+		return _Lv1DialogueBank.round_of(npc_id, round_idx)
+	return {}
+
+func _bank_options(npc_id: String, round_idx: int) -> Array:
+	if Lv0DialogueBank.has_entry(npc_id):
+		return Lv0DialogueBank.filtered_options(npc_id, round_idx, inventory)
+	if _Lv1DialogueBank.has_entry(npc_id):
+		return _Lv1DialogueBank.filtered_options(npc_id, round_idx, inventory)
+	return []
 
 func add_fragment(f: ActionFragment) -> void:
 	if f != null:
@@ -322,10 +348,10 @@ func ponder_options() -> Array:
 		if ci == 0:
 			return ["第%d次寻思正确选项" % n, "第%d次寻思错误选项" % n]
 		return ["第%d次寻思错误选项" % n, "第%d次寻思正确选项" % n]
-	if use_dialogue_bank and Lv0DialogueBank.has_entry(d.id):
+	if use_dialogue_bank and _bank_has(d.id):
 		var t := target_actor()
 		var r_idx := t.ponder_count if t != null else 0
-		var opts := Lv0DialogueBank.filtered_options(d.id, r_idx, inventory)
+		var opts := _bank_options(d.id, r_idx)
 		if not opts.is_empty():
 			var texts: Array = []
 			for o in opts:
@@ -339,10 +365,10 @@ func ponder_correct() -> int:
 		return -1
 	if structured_ponder_ui:
 		return 0 if d.ponder_correct == 0 else 1
-	if use_dialogue_bank and Lv0DialogueBank.has_entry(d.id):
+	if use_dialogue_bank and _bank_has(d.id):
 		var t := target_actor()
 		var r_idx := t.ponder_count if t != null else 0
-		var opts := Lv0DialogueBank.filtered_options(d.id, r_idx, inventory)
+		var opts := _bank_options(d.id, r_idx)
 		for i in range(opts.size()):
 			if bool(opts[i].get("correct", false)):
 				return i
@@ -422,14 +448,14 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 			out["bonus"] = bonus
 			out["damage"] = act.attack(acc, bonus)
 			if act.is_defeated():
-				var bank := Lv0DialogueBank.entry_of(act.definition.id) if act.definition != null else {}
+				var bank := _bank_entry(act.definition.id) if act.definition != null else {}
 				out["line"] = String(bank.get("defeat_outro", act.outro_line()))
 		Action.PONDER:
 			var choice := int(payload.get("choice", -1))
 			var correct := false
 			var reply := ""
-			if use_dialogue_bank and not structured_ponder_ui and act.definition != null and Lv0DialogueBank.has_entry(act.definition.id):
-				var opts := Lv0DialogueBank.filtered_options(act.definition.id, act.ponder_count, inventory)
+			if use_dialogue_bank and not structured_ponder_ui and act.definition != null and _bank_has(act.definition.id):
+				var opts := _bank_options(act.definition.id, act.ponder_count)
 				if choice >= 0 and choice < opts.size():
 					correct = bool(opts[choice].get("correct", false))
 					reply = String(opts[choice].get("reply", ""))
@@ -459,7 +485,7 @@ func perform(action: int, payload: Dictionary = {}) -> Dictionary:
 				if uact != null:
 					uact.spared = true
 					spared_list.append(ui)
-					var ubank := Lv0DialogueBank.entry_of(uact.definition.id) if uact.definition != null else {}
+					var ubank := _bank_entry(uact.definition.id) if uact.definition != null else {}
 					out["line"] = String(ubank.get("understand_outro", uact.outro_line()))
 			out["spared_indices"] = spared_list
 		_:
@@ -502,6 +528,11 @@ func _use_recall_item(item_id: String) -> Dictionary:
 	var target: Object = player_state if player_state != null else self
 	var what: String = String(fx.call("apply", int(def.effect), float(def.amount), float(def.duration), target))
 	inventory.remove(item_id)
+	# 若碎片反噬导致玩家直接归零（如连乘叠连乘发散），立刻同步战斗血量并判负
+	if target != self and "player_hp" in target and float(target.get("player_hp")) <= 0.0:
+		player_hp = 0.0
+		player_defeated.emit()
+		finish(Reason.PLAYER_DEFEATED)
 	return {"used": true, "line": "%s：%s" % [nm, what]}
 
 func recall_line(item_id: String) -> String:
@@ -585,8 +616,8 @@ func enemy_line_for(idx: int) -> String:
 		return ""
 	if structured_ponder_ui:
 		return _structured_enemy_line_for(idx)
-	if use_dialogue_bank and t.definition != null and Lv0DialogueBank.has_entry(t.definition.id):
-		var bank := Lv0DialogueBank.entry_of(t.definition.id)
+	if use_dialogue_bank and t.definition != null and _bank_has(t.definition.id):
+		var bank := _bank_entry(t.definition.id)
 		if t.is_defeated():
 			return String(bank.get("defeat_outro", t.outro_line()))
 		if t.spared:
@@ -595,14 +626,18 @@ func enemy_line_for(idx: int) -> String:
 			return String(bank.get("ready", t.ponder_line()))
 		if t.last_reply != "":
 			return t.last_reply
-		# 缺前置时优先展示缺前置台词
+		# 缺前置或血量未降至刻度以下时优先展示门控台词
 		if t.definition.understand_rule != null:
 			for req in t.definition.understand_rule.required_understood:
 				if not understood.has(req):
 					var mr := String(bank.get("missing_req", ""))
 					if mr != "":
 						return mr
-		var r := Lv0DialogueBank.round_of(t.definition.id, t.ponder_count)
+			if t.hp_ratio() > t.definition.understand_rule.max_hp_ratio + 0.0001:
+				var hg := String(bank.get("hp_gate_line", ""))
+				if hg != "":
+					return hg
+		var r := _bank_round(t.definition.id, t.ponder_count)
 		if t.ponder_count == 0:
 			return String(bank.get("intro", String(r.get("prompt", t.intro_line()))))
 		return String(r.get("prompt", t.ponder_line()))

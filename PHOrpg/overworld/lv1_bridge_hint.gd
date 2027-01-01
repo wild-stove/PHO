@@ -17,10 +17,10 @@ func _is_bridge_raised() -> bool:
 func _sync_copy() -> void:
 	if _is_bridge_raised():
 		prompt = "[E] 观测悬桥"
-		lines = PackedStringArray(["（占位文案）高频微颤中的倒立细杆已经稳住，北方悬桥已完全升起，可直接通行。"])
+		lines = PackedStringArray(["* 桥已经连上了。对岸有风吹过来。"])
 	else:
 		prompt = "[E] 检查断桥"
-		lines = PackedStringArray(["（占位文案）北方悬桥尚未升起：需先踩左右飞轮提高激振频率至临界值以上，再按 [E] 拉动中央起摆杠杆使细杆倒立稳住。"])
+		lines = PackedStringArray(["* 桥还沉在下面。先踩左右两只飞轮把频率提上去，再拉中间的杠杆。"])
 
 func _process(delta: float) -> void:
 	_sync_copy()

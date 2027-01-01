@@ -13,4 +13,5 @@ amount = 0.15
 duration = 0.3
 radius = 0.0
 threshold = 0.5
-description = "常驻减伤 15%，并微弱标出弹幕未来 0.30s 轨迹。\n最小作用量原理——一眼看穿极值路径。"
+description = "常驻：受到的伤害降低 15%。
+动起来的，减去藏起来的。"

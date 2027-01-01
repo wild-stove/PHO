@@ -13,4 +13,5 @@ amount = 0.25
 duration = 0.0
 radius = 36.0
 threshold = 0.5
-description = "每次寻思或回忆后，恢复缓冲延长 +0.25s 并清除 36px 内贴脸弹幕。\n正则变换守恒结构。"
+description = "寻思或回忆结束后，额外缓冲 0.25 秒，并清除 36 像素内贴脸的弹幕。
+和 H 一括得零的东西，一直都在。"

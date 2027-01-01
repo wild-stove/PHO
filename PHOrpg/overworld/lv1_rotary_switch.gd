@@ -16,11 +16,11 @@ func strike() -> Dictionary:
 			if am != null:
 				am.call("play_sfx", "confirm", -4.0)
 		if bool(res.get("pumped", false)):
-			lines = PackedStringArray(["顺势叠加！章动振幅变大，张开到极大角时圆盘会降得更慢！"])
+			lines = PackedStringArray(["* 锤子顺着摆动敲了上去。振幅变大了，慢下来的那一段更长了。"])
 		else:
-			lines = PackedStringArray(["撞在了回摆半程，反而抵消了一部分章动——要趁细杆向外张开时顺势再敲！"])
+			lines = PackedStringArray(["* 锤子撞在它回摆的半路上。振幅反而小了。"])
 	else:
-		lines = PackedStringArray(["击空了！盯住正西准星圈，等小球 a 扫入高亮瞬间再按 [E] 施加冲量。"])
+		lines = PackedStringArray(["* 锤子落了空。小球 a 不在正西的准星里。"])
 	return res
 
 func _activate() -> void:

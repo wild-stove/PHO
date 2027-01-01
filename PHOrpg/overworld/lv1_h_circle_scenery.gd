@@ -192,5 +192,10 @@ func _draw() -> void:
 	var col := C_CYAN if _center_exit_open else C_SILVER
 	draw_arc(CENTER, 46.0, 0.0, TAU, 48, col * Color(1, 1, 1, 0.45 + 0.25 * pulse), 2.0)
 	draw_arc(CENTER, 24.0, 0.0, TAU, 36, col * Color(1, 1, 1, 0.72), 2.0)
+	for k in range(8):
+		var ang := float(k) * PI * 0.25
+		var dir := Vector2(cos(ang), sin(ang))
+		draw_line(CENTER + dir * 28.0, CENTER + dir * 42.0, col * Color(1, 1, 1, 0.32 + 0.22 * pulse), 1.4)
+	draw_circle(CENTER, 5.0 + 1.5 * pulse, col * Color(1, 1, 1, 0.78))
 	if _center_exit_open:
 		draw_circle(CENTER, 18.0, C_CYAN * Color(1, 1, 1, 0.35 + 0.2 * pulse))

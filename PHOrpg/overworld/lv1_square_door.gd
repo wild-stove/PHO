@@ -30,7 +30,7 @@ func open_door() -> void:
 		var scen := parent_n.get_node_or_null("Scenery")
 		if scen != null and scen.has_method("set_door_open"):
 			scen.call("set_door_open", true)
-	lines = PackedStringArray(["（占位文案）方形门已向两侧滑开，按 [E] 步入下一章。"])
+	lines = PackedStringArray(["* 门滑开了。门后的路，通向下一个地方。"])
 	prompt = "[E] 步入方形门"
 
 func _activate() -> void:

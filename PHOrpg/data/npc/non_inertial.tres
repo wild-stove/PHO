@@ -17,14 +17,14 @@ max_hp_ratio = 1.0
 script = ExtResource("2_ph")
 phase_id = "p1_frame_s1"
 hp_below = 1.0
-lines = Array[String](["（占位文案）non_inertial 阶段 1。"])
+lines = Array[String](["底座在抖。抖得越快，我站得越稳。"])
 
 [sub_resource type="Resource" id="Phase2"]
 script = ExtResource("2_ph")
 phase_id = "p2_frame_flip"
 hp_below = 0.55
 min_understanding = 0.45
-lines = Array[String](["（占位文案）non_inertial 阶段 2。"])
+lines = Array[String](["下，不再是下面了。"])
 
 [resource]
 script = ExtResource("1_def")
@@ -37,11 +37,11 @@ ponder_step = 0.19
 attack_sequence = Array[String](["confirm", "confirm", "confirm"])
 attack_beat = 0.52
 attack_window = 0.22
-ponder_options = Array[String](["（占位）错误选项 A", "（占位）正确寻思选项", "（占位）错误选项 B"])
-ponder_correct = 1
-intro_lines = Array[String](["（占位文案）non_inertial 开场台词。"])
-ponder_lines = Array[String](["（占位文案）non_inertial 寻思反馈 1。", "（占位文案）non_inertial 寻思反馈 2。", "（占位文案）non_inertial 理解就绪。"])
-outro_lines = Array[String](["（占位文案）non_inertial 收束台词。"])
+ponder_options = Array[String](["（站到它的参考系里看）", "你明明是倒着的。", "（伸手把它扶正）"])
+ponder_correct = 0
+intro_lines = Array[String](["从我这儿看，是你在晃。"])
+ponder_lines = Array[String](["……你换到我这边来了。", "脚下一直在抖。抖得够快，我反而站得稳。", "车一加速，你会往后靠。那不是谁推的你。", "哪边是下，要看你站在哪里。", "倒着，也是一种平衡。只要别停下来。"])
+outro_lines = Array[String](["四面的重力，回到同一个方向了。你也站稳了吧。"])
 understand_rule = SubResource("Rule")
 unlock_item = "non_inertial"
 phases = Array[ExtResource("2_ph")]([SubResource("Phase1"), SubResource("Phase2")])

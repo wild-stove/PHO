@@ -33,9 +33,9 @@ func kick() -> Dictionary:
 		if am != null:
 			am.call("play_sfx", "confirm", -5.0)
 	if bool(res.get("above_critical", false)):
-		lines = PackedStringArray(["细杆向上甩起，在高频微颤中稳稳立于正上方，北方悬桥随之升起。"])
+		lines = PackedStringArray(["* 底座抖得够快了。细杆倒立着稳住，北边的桥升了起来。"])
 	else:
-		lines = PackedStringArray(["细杆向上甩起，但底座激振频率还不够高，晃了两下便倒回了下方。"])
+		lines = PackedStringArray(["* 抖得不够快。细杆晃了晃，倒回了下面。"])
 	queue_redraw()
 	return res
 
