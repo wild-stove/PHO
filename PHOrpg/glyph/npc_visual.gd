@@ -670,7 +670,7 @@ func _draw() -> void:
 			_draw_ring(38.0, 32.0, ["∫", "∂", "dx", "∮", "Σ", "dy"], 16, _a(COL_CYAN, 0.82), _time * 0.85)
 			_draw_ring(22.0, 20.0, ["f", "x", "d", "t"], 13, _a(COL_IVORY, 0.72), -_time * 1.25)
 			_draw_str_c(_p(0.0, bob), "◉", 46, _a(COL_GOLD, 0.25 + 0.15 * pulse))
-			_draw_str_c(_p(0.0, bob), "✦", 34, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(0.0, bob), "★", 34, _a(COL_GOLD, 1.0))
 			_draw_str_c(_p(0.0, -44.0 + bob * 0.5), "│", 18, _a(COL_GOLD, 0.65))
 
 		"int_face":
@@ -913,20 +913,21 @@ func _draw() -> void:
 		# ---- 第 1 关《惯性牢笼》全 16 名 NPC 符号形象 ----
 		"forced_osc":
 			var sw := sin(_time * 3.4) * 14.0
-			_draw_str_c(_p(sw, -28.0 + bob), "∿∿∿", 32, _a(COL_GOLD, 0.85))
+			_draw_str_c(_p(sw, -28.0 + bob), "~~~", 32, _a(COL_GOLD, 0.85))
 			_draw_str_c(_p(0.0, 4.0 + bob), "◉", 58, _a(COL_GOLD, 1.0))
-			_draw_str_c(_p(-sw, 36.0 + bob), "∿ω∿", 24, _a(COL_CYAN, 0.85))
+			_draw_str_c(_p(-sw, 36.0 + bob), "~ω~", 24, _a(COL_CYAN, 0.85))
 
 		"ang_momentum":
-			_draw_ring(52.0, 38.0, ["↻", "●", "↻", "●"], 22, _a(COL_CYAN, 0.78), 1.6)
-			_draw_str_c(_p(0.0, bob), "L⃗", 64, _a(COL_GOLD, 1.0))
+			_draw_ring(52.0, 38.0, ["◎", "●", "◎", "●"], 22, _a(COL_CYAN, 0.78), 1.6)
+			_draw_str_c(_p(0.0, bob), "L", 64, _a(COL_GOLD, 1.0))
+			_draw_str_c(_p(4.0, -34.0 + bob), "→", 22, _a(COL_GOLD, 0.96))
 			_draw_str_c(_p(0.0, 44.0), "r × p", 16, _a(COL_IVORY, 0.82))
 
 		"non_inertial":
 			var fl := 1.0 if fmod(_time, 1.6) < 0.8 else -1.0
 			_draw_str_c(_p(-22.0 * fl, -6.0 + bob), "S'", 54, _a(COL_CYAN, 1.0))
 			_draw_str_c(_p(24.0 * fl, 6.0 - bob), "S''", 48, _a(COL_GOLD, 0.72))
-			_draw_str_c(_p(0.0, 46.0), "-ma₀", 16, _a(COL_CRIM, 0.88))
+			_draw_str_c(_p(0.0, 46.0), "-ma0", 16, _a(COL_CRIM, 0.88))
 
 		"rolling":
 			_draw_str_c(_p(-24.0, -8.0 + bob), "●", 42, _a(COL_IVORY, 1.0))
@@ -947,7 +948,7 @@ func _draw() -> void:
 			_draw_ring(64.0, 44.0, ["→", "↓", "←", "↑"], 22, _a(ph_col, 0.72), 1.8 if phase_index >= 2 else 0.7)
 			_draw_str_c(_p(0.0, -4.0 + bob), "a", 86, _a(ph_col, 0.24))
 			_draw_str_c(_p(0.0, -6.0 + bob), "a", 72, _a(ph_col, 1.0))
-			_draw_str_c(_p(0.0, -48.0 + bob), "───►", 18, _a(COL_IVORY, 0.92))
+			_draw_str_c(_p(0.0, -48.0 + bob), "───▶", 18, _a(COL_IVORY, 0.92))
 
 		"virtual_work":
 			_draw_str_c(_p(0.0, -6.0 + bob), "δW", 62, _a(COL_VIO, 0.92))
@@ -970,16 +971,16 @@ func _draw() -> void:
 			var jit := sin(_time * 28.0) * 4.5
 			var flick := 0.35 + 0.45 * absf(sin(_time * 13.0))
 			_draw_str_c(_p(jit - 18.0, -24.0 + bob), "─", 22, _a(COL_VIO, flick * 0.7))
-			_draw_str_c(_p(-jit + 22.0, -20.0 - bob), "►", 22, _a(COL_GOLD, flick * 0.6))
+			_draw_str_c(_p(-jit + 22.0, -20.0 - bob), "▶", 22, _a(COL_GOLD, flick * 0.6))
 			_draw_str_c(_p(jit, -4.0 + bob), "a", 74, _a(COL_VIO, flick))
 			_draw_str_c(_p(-jit * 1.4, -4.0 + bob), "a", 74, _a(COL_CRIM, flick * 0.38))
 			_draw_str_c(_p(0.0, 38.0), "× · ×", 16, _a(COL_IVORY, 0.48))
 
 		"noether":
 			draw_arc(Vector2.ZERO, 54.0 * scale_factor, 0.0, TAU, 36, _a(COL_IVORY, 0.55), 1.8)
-			_draw_str_c(_p(-26.0, bob), "⟨", 56, _a(COL_VIO, 0.92))
+			_draw_str_c(_p(-26.0, bob), "〈", 56, _a(COL_VIO, 0.92))
 			_draw_str_c(_p(0.0, bob), "○", 54, _a(COL_IVORY, 1.0))
-			_draw_str_c(_p(26.0, bob), "⟩", 56, _a(COL_VIO, 0.92))
+			_draw_str_c(_p(26.0, bob), "〉", 56, _a(COL_VIO, 0.92))
 
 		"lv1_friction":
 			_draw_str_c(_p(0.0, bob), "f", 62, _a(COL_GOLD, 1.0))

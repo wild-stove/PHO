@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_item")
 id = "accel_a"
-display_name = "a⃗"
+display_name = "a→"
 kind = 0
 capacity_cost = 2
 effect = 19

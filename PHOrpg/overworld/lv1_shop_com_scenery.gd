@@ -135,7 +135,7 @@ func _bake_room() -> void:
 					bg_f = C_RUG_BG
 					fg_f = C_RUG_TRIM
 					if (c == 22 or c == 43) and (r == 18 or r == 26):
-						ch_f = "◈"
+						ch_f = "◆"
 					elif r == 18 or r == 26:
 						ch_f = "═"
 					else:
@@ -204,7 +204,7 @@ func _draw() -> void:
 	draw_rect(Rect2(bb.position.x + 64.0, bb.end.y - 5.0, 12.0, 3.0), C_CHALK_GOLD, true)
 	draw_rect(Rect2(bb.end.x - 56.0, bb.end.y - 7.0, 26.0, 6.0), Color("#3b2a1e"), true)
 	# 黑板手写物理公式与质心小点
-	draw_string(f, bb_in.position + Vector2(14.0, 20.0), "★ 质 心    r_c = Σ mᵢrᵢ / Σ mᵢ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_CHALK_GOLD)
+	draw_string(f, bb_in.position + Vector2(14.0, 20.0), "★ 质 心    r_c = Σ m_i r_i / Σ m_i", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_CHALK_GOLD)
 	draw_string(f, bb_in.position + Vector2(14.0, 41.0), "ΣF = M·a_c    仅售碎片 · 函数自取", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_CHALK)
 	# 右侧小质心图示（三个质点连线指向中心高亮质心点）
 	var d_c := Vector2(bb_in.end.x - 64.0, bb_in.get_center().y)

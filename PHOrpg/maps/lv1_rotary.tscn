@@ -47,11 +47,16 @@ position = Vector2(1820, 793)
 script = ExtResource("2_rect")
 size = Vector2(32, 144)
 
+[node name="WallNorthBranchStop" type="Node2D" parent="."]
+position = Vector2(366, 102)
+script = ExtResource("2_rect")
+size = Vector2(144, 32)
+
 [node name="from_corr1" type="Marker2D" parent="."]
 position = Vector2(100, 800)
 
 [node name="from_coupled" type="Marker2D" parent="."]
-position = Vector2(1520, 354)
+position = Vector2(366, 210)
 
 [node name="from_hub" type="Marker2D" parent="."]
 position = Vector2(1690, 800)
@@ -73,9 +78,9 @@ target_spawn = "from_rotary"
 duration_override = 0.45
 
 [node name="PortalToCoupled" type="Node2D" parent="."]
-position = Vector2(1520, 302)
+position = Vector2(366, 134)
 script = ExtResource("3_portal")
-size = Vector2(110, 32)
+size = Vector2(120, 32)
 target_map = "lv1_side_coupled"
 target_spawn = "from_rotary"
 duration_override = 0.45
@@ -106,7 +111,7 @@ script = ExtResource("13_acameo")
 size = Vector2(76, 120)
 speaker = "a"
 prompt = "[E] 停步"
-art_lines = Array[String]([" ──► ", "  a  ", " ──► "])
+art_lines = Array[String]([" ──▶ ", "  a  ", " ──▶ "])
 art_color = Color(1.0, 0.72, 0.22, 1)
 lines = PackedStringArray("……你来了。", "跟上来。别一直保持原样。")
 event_flag = "lv1_a_cameo_rotary"
@@ -133,9 +138,9 @@ lines = PackedStringArray("东北角的台子上，躺着一台计算器。漆�
 position = Vector2(1260, 960)
 script = ExtResource("5_insp")
 size = Vector2(64, 64)
-speaker = "ω₀"
+speaker = "ω0"
 prompt = "[E] 对话"
-art_lines = Array[String]([" ↻ω₀↻ ", " ╰──╯ "])
+art_lines = Array[String]([" ◎ω0◎ ", " ╰──╯ "])
 art_color = Color(0.95, 0.72, 0.25, 1)
 lines = PackedStringArray("我是固有频率。谁都改不了我。", "敲那个锤子的时候，顺着我的节拍来。", "拍子对了，它就越摆越大。")
 

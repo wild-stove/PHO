@@ -206,7 +206,7 @@ func play_voice(speaker: String) -> void:
 			pitch = 0.84
 		"γ":
 			pitch = 0.96
-		"ω₀":
+		"ω₀", "ω0":
 			pitch = 1.22
 		"2/3":
 			pitch = 1.36

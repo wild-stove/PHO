@@ -83,7 +83,7 @@ script = ExtResource("6_insp")
 size = Vector2(240, 48)
 speaker = "黑板"
 prompt = "[E] 看黑板"
-lines = PackedStringArray("黑板上写着 r_c = Σ mᵢrᵢ / Σ mᵢ。", "下面画了一个小点：「没有外力，我就不动。」")
+lines = PackedStringArray("黑板上写着 r_c = Σ m_i r_i / Σ m_i。", "下面画了一个小点：「没有外力，我就不动。」")
 
 [node name="InspectBookCheng" type="Node2D" parent="."]
 position = Vector2(746, 270)
