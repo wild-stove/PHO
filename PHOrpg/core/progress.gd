@@ -42,11 +42,12 @@ var has_last_pos: bool = false
 ## 玩家血量与等级 —— **全局且入档**。
 ## 参考 Undertale：仅「暴算」击杀获得经验并提升 LV（主要提升血量上限 + 微幅暴算伤害）；
 ## 走「理解」路线不涨 LV，但额外获得「机构卷」以商店碎片续航。
-## 面向 8 章长线拉平：第 0 章全暴算打完约停在 LV 2~3（24~28 HP），避免开局数值膨胀。
-const LV_THRESHOLDS := [0, 120, 300, 560, 900, 1320, 1820, 2400]
-const LV_OVERFLOW_STEP := 650
+## 面向 8 章长线拉平并保留暴算线「越算越顺手」的正反馈：
+## 第 0 章全暴算约到 LV 4（32 HP / +0.24），0+1 章全暴算约到 LV 5（36 HP / +0.32）。
+const LV_THRESHOLDS := [0, 80, 200, 380, 620, 920, 1280, 1700]
+const LV_OVERFLOW_STEP := 500
 const LV_HP_STEP := 4.0
-const LV_ATK_STEP := 0.05
+const LV_ATK_STEP := 0.08
 
 ## 区域随机小怪击杀上限（参考 Undertale「但谁也没有来」：防止玩家在同一章节无限刷小怪变强）
 const ZONE_KILL_CAPS := {

@@ -62,7 +62,7 @@ position = Vector2(800, 1710)
 position = Vector2(96, 1152)
 
 [node name="from_core" type="Marker2D" parent="."]
-position = Vector2(800, 96)
+position = Vector2(800, 344)
 
 [node name="PortalToCorr2" type="Node2D" parent="."]
 position = Vector2(800, 1786)

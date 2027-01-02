@@ -69,17 +69,17 @@ func test_reset_run_clears_everything() -> void:
 func test_lv_curve_and_zone_kill_cap_persist() -> void:
 	assert_eq(p.player_lv, 1)
 	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.0))
-	# 第 0 章拉平后的 LV 曲线：120 XP 升 LV2，300 XP 升 LV3，攻击步长 0.05
-	p.gain_exp(110)
-	assert_eq(p.player_lv, 1, "110 XP 尚未到 LV2")
+	# B 方案 LV 曲线：80 XP 升 LV2，200 XP 升 LV3，攻击步长 0.08
+	p.gain_exp(70)
+	assert_eq(p.player_lv, 1, "70 XP 尚未到 LV2")
 	p.gain_exp(10)
-	assert_eq(p.player_lv, 2, "120 XP 应升 LV2")
+	assert_eq(p.player_lv, 2, "80 XP 应升 LV2")
 	assert_true(is_equal_approx(p.player_max_hp, 24.0))
-	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.05))
-	p.gain_exp(180)
-	assert_eq(p.player_lv, 3, "300 XP 应升 LV3")
+	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.08))
+	p.gain_exp(120)
+	assert_eq(p.player_lv, 3, "200 XP 应升 LV3")
 	assert_true(is_equal_approx(p.player_max_hp, 28.0))
-	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.10))
+	assert_true(is_equal_approx(p.lv_attack_bonus(), 0.16))
 
 	# 区域刷怪配额上限（Undertale 防无限刷级机制）
 	assert_false(p.is_zone_exhausted("lv0"))
